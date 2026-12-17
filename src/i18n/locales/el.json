@@ -726,7 +726,7 @@
   "Employee already works another shift at this time": "Έχει ήδη άλλη βάρδια αυτή την ώρα",
   "Employee created successfully.": "Το άτομο μπήκε.",
   "Employee note": "Σημείωση ατόμου",
-  "Employee overview": "Εικόνα ατόμου",
+  "Employee overview": "Επισκόπηση προσωπικού",
   "Employee profile": "Προφίλ ατόμου",
   "Employee profile required": "Χρειάζεται προφίλ ατόμου",
   "Employees": "Άτομα",
@@ -4860,6 +4860,7 @@
   "Annual leave days": "Μέρες άδειας / έτος",
   "Annual leave days must be a number between 0 and 366, or empty.": "Οι μέρες άδειας πρέπει να είναι αριθμός από 0 έως 366 ή κενό.",
   "Availability legend": "Επεξήγηση διαθεσιμότητας",
+  "status": "κατάσταση",
   "Loading leave balance…": "Φόρτωση υπολοίπου άδειας…",
   "Leave balance unavailable": "Το υπόλοιπο άδειας δεν είναι διαθέσιμο"
 }

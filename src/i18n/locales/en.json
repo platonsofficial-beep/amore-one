@@ -4860,6 +4860,7 @@
   "Annual leave days": "Annual leave days",
   "Annual leave days must be a number between 0 and 366, or empty.": "Annual leave days must be a number between 0 and 366, or empty.",
   "Availability legend": "Availability legend",
+  "status": "status",
   "Loading leave balance…": "Loading leave balance…",
   "Leave balance unavailable": "Leave balance unavailable"
 }

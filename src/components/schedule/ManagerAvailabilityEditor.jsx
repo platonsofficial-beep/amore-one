@@ -67,8 +67,8 @@ export function ManagerAvailabilityEditor({
 
               return (
                 <section key={dayOfWeek} className="manager-availability-day">
-                  <h4>{DAY_LABELS[dayOfWeek]}</h4>
-                  <div className="manager-availability-status-row" role="group" aria-label={`${DAY_LABELS[dayOfWeek]} status`}>
+                  <h4>{t(DAY_LABELS[dayOfWeek])}</h4>
+                  <div className="manager-availability-status-row" role="group" aria-label={`${t(DAY_LABELS[dayOfWeek])} ${t("status")}`}>
                     {STATUS_OPTIONS.map((status) => (
                       <button
                         key={status.key}
@@ -89,7 +89,7 @@ export function ManagerAvailabilityEditor({
                         value={timeInputValue(entry.startTime)}
                         onChange={(value) => onChangeDay?.(dayOfWeek, { startTime: value })}
                         disabled={isSaving}
-                        ariaLabel={`${DAY_LABELS[dayOfWeek]} ${t("From")}`}
+                        ariaLabel={`${t(DAY_LABELS[dayOfWeek])} ${t("From")}`}
                       />
                     </div>
                     <div className="manager-availability-time-field">
@@ -98,7 +98,7 @@ export function ManagerAvailabilityEditor({
                         value={timeInputValue(entry.endTime)}
                         onChange={(value) => onChangeDay?.(dayOfWeek, { endTime: value })}
                         disabled={isSaving}
-                        ariaLabel={`${DAY_LABELS[dayOfWeek]} ${t("To")}`}
+                        ariaLabel={`${t(DAY_LABELS[dayOfWeek])} ${t("To")}`}
                       />
                     </div>
                   </div>
