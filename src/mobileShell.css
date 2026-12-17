@@ -628,6 +628,16 @@
   color: var(--one-navy-900);
 }
 
+/* Schedule segments: Shifts / My week / Leave stay on one row,
+   including longer Greek labels («Η εβδομάδα μου»). */
+.mobile-schedule-segments .mobile-segmented-btn {
+  padding: 8px 4px;
+  font-size: 0.78rem;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: break-word;
+}
+
 .mobile-segmented-count {
   color: inherit;
   font-size: 0.74rem;

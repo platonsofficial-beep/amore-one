@@ -34,25 +34,46 @@ function renderMenu(props = {}) {
   }
 }
 
-describe('MobileMenuView Request Leave entry', () => {
-  it('shows Request Leave for staff when canRequestLeave is true', () => {
-    const onOpenRequestLeave = vi.fn()
+describe('MobileMenuView leave/availability duplicates', () => {
+  it('does not show Request Leave or My Availability on staff menu (they live under Schedule)', () => {
     const { container, unmount } = renderMenu({
       canRequestLeave: true,
-      onOpenRequestLeave,
+      onOpenRequestLeave: vi.fn(),
+      onOpenAvailability: vi.fn(),
     })
 
-    const button = Array.from(container.querySelectorAll('button.mobile-menu-btn'))
-      .find((node) => node.textContent === 'Request Leave')
+    const labels = Array.from(container.querySelectorAll('button.mobile-menu-btn'))
+      .map((node) => node.textContent)
 
-    expect(button).toBeTruthy()
-    expect(button?.getAttribute('aria-haspopup')).toBe('dialog')
+    expect(labels).not.toContain('Request Leave')
+    expect(labels).not.toContain('My Availability')
+    unmount()
+  })
 
-    act(() => {
-      button.click()
+  it('does not show My Availability on host menu (it lives under Schedule)', () => {
+    const { container, unmount } = renderMenu({
+      menuVariant: 'host',
+      onOpenAvailability: vi.fn(),
     })
 
-    expect(onOpenRequestLeave).toHaveBeenCalledTimes(1)
+    const labels = Array.from(container.querySelectorAll('button.mobile-menu-btn'))
+      .map((node) => node.textContent)
+
+    expect(labels).not.toContain('My Availability')
+    unmount()
+  })
+
+  it('does not show Request Leave on manager menu', () => {
+    const { container, unmount } = renderMenu({
+      menuVariant: 'manager',
+      canRequestLeave: true,
+      onOpenRequestLeave: vi.fn(),
+    })
+
+    const labels = Array.from(container.querySelectorAll('button'))
+      .map((node) => node.textContent)
+
+    expect(labels.some((text) => text.includes('Request Leave'))).toBe(false)
     unmount()
   })
 
@@ -71,47 +92,6 @@ describe('MobileMenuView Request Leave entry', () => {
     expect(staff.container.textContent).toContain('Time clock')
     expect(staff.container.textContent).not.toContain('Attendance')
     staff.unmount()
-  })
-
-  it('hides Request Leave when canRequestLeave is false', () => {
-    const { container, unmount } = renderMenu({
-      canRequestLeave: false,
-      onOpenRequestLeave: vi.fn(),
-    })
-
-    const labels = Array.from(container.querySelectorAll('button.mobile-menu-btn'))
-      .map((node) => node.textContent)
-
-    expect(labels).not.toContain('Request Leave')
-    unmount()
-  })
-
-  it('does not show Request Leave on manager menu even when gated true', () => {
-    const { container, unmount } = renderMenu({
-      menuVariant: 'manager',
-      canRequestLeave: true,
-      onOpenRequestLeave: vi.fn(),
-    })
-
-    const labels = Array.from(container.querySelectorAll('button'))
-      .map((node) => node.textContent)
-
-    expect(labels.some((text) => text.includes('Request Leave'))).toBe(false)
-    unmount()
-  })
-
-  it('does not show Request Leave on host menu even when gated true', () => {
-    const { container, unmount } = renderMenu({
-      menuVariant: 'host',
-      canRequestLeave: true,
-      onOpenRequestLeave: vi.fn(),
-    })
-
-    const labels = Array.from(container.querySelectorAll('button.mobile-menu-btn'))
-      .map((node) => node.textContent)
-
-    expect(labels).not.toContain('Request Leave')
-    unmount()
   })
 })
 

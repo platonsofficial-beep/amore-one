@@ -59,15 +59,12 @@ export function MobileMenuView({
   profileName = '',
   venueName = '',
   menuVariant = 'staff',
-  canRequestLeave = false,
   canViewLeaveInbox = false,
   onOpenProfile,
   onNavigateModule,
   onOpenFullSchedule,
   onOpenSettings,
-  onOpenRequestLeave,
   onOpenLeaveInbox,
-  onOpenAvailability,
   onOpenTasks,
   onOpenChat,
   chatUnread = 0,
@@ -123,11 +120,6 @@ export function MobileMenuView({
         <section className="mobile-menu-section" aria-label={t("Account")}>
           <h2 className="mobile-menu-section-title">{t("Account")}</h2>
           <div className="mobile-menu-actions">
-            {onOpenAvailability ? (
-              <button type="button" className="mobile-menu-btn" onClick={onOpenAvailability}>
-                {t("My Availability")}
-              </button>
-            ) : null}
             {onOpenTasks ? (
               <button type="button" className="mobile-menu-btn" onClick={onOpenTasks}>
                 {t("Operations")}
@@ -301,21 +293,6 @@ export function MobileMenuView({
       <section className="mobile-menu-section" aria-label={t("Account")}>
         <h2 className="mobile-menu-section-title">{t("Account")}</h2>
         <div className="mobile-menu-actions">
-          {canRequestLeave ? (
-            <button
-              type="button"
-              className="mobile-menu-btn"
-              onClick={() => onOpenRequestLeave?.()}
-              aria-haspopup="dialog"
-            >
-              {t("Request Leave")}
-            </button>
-          ) : null}
-          {onOpenAvailability ? (
-            <button type="button" className="mobile-menu-btn" onClick={onOpenAvailability}>
-              {t("My Availability")}
-            </button>
-          ) : null}
           {onOpenTasks ? (
             <button type="button" className="mobile-menu-btn" onClick={onOpenTasks}>
               {t("Operations")}

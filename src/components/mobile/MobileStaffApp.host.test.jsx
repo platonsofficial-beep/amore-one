@@ -116,17 +116,28 @@ describe('MobileStaffApp host shell', () => {
       profile.click()
     })
 
+    // Availability lives only under Schedule now — no duplicate in Profile.
     const availability = Array.from(container.querySelectorAll('.mobile-menu-btn'))
       .find((node) => node.textContent.includes('My Availability'))
-    expect(availability).toBeTruthy()
+    expect(availability).toBeUndefined()
+
+    const schedule = Array.from(container.querySelectorAll('.mobile-bottom-nav-item'))
+      .find((node) => node.textContent.includes('Schedule'))
     act(() => {
-      availability.click()
+      schedule.click()
+    })
+    const myWeek = Array.from(container.querySelectorAll('.mobile-schedule-segments button'))
+      .find((node) => node.textContent === 'My week')
+    expect(myWeek).toBeTruthy()
+    act(() => {
+      myWeek.click()
     })
 
-    expect(onTabChange).toHaveBeenCalledTimes(3)
+    expect(onTabChange).toHaveBeenCalledTimes(4)
     expect(onTabChange).toHaveBeenNthCalledWith(1, 'home')
     expect(onTabChange).toHaveBeenNthCalledWith(2, 'menu')
-    expect(onTabChange).toHaveBeenNthCalledWith(3, 'availability')
+    expect(onTabChange).toHaveBeenNthCalledWith(3, 'schedule')
+    expect(onTabChange).toHaveBeenNthCalledWith(4, 'availability')
     expect(container.textContent).toContain('Weekly availability')
     expect(container.querySelector('.mobile-availability-leave-dialog')).toBeNull()
     unmount()
@@ -161,6 +172,16 @@ describe('MobileStaffApp host shell', () => {
     expect(container.textContent).toContain('Weekly availability')
     expect(container.querySelector('.mobile-bottom-nav-item.is-active')?.textContent).toContain('Schedule')
     unmount()
+  })
+})
+
+describe('schedule segments layout', () => {
+  it('keeps Shifts / My week / Leave in three columns on one row', () => {
+    const chatCss = readFileSync(resolve(process.cwd(), 'src/components/chat/chat.css'), 'utf8')
+    const shellCss = readFileSync(resolve(process.cwd(), 'src/mobileShell.css'), 'utf8')
+    expect(chatCss).toMatch(/\.mobile-schedule-segments\s*\{[^}]*grid-template-columns:\s*repeat\(3, minmax\(0, 1fr\)\)/)
+    expect(chatCss).not.toMatch(/\.mobile-schedule-segments\s*\{[^}]*repeat\(2,/)
+    expect(shellCss).toContain('.mobile-schedule-segments .mobile-segmented-btn')
   })
 })
 

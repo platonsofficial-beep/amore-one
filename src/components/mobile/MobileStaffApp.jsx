@@ -457,7 +457,6 @@ export function MobileStaffApp({
                 setClockOpen(true)
                 onPersonalDestination?.('clock')
               } : undefined}
-              onOpenAvailability={isHostShell || isStaffShell ? () => handleTabChange('availability') : undefined}
               onOpenTasks={isHostShell ? () => handleTabChange('tasks') : undefined}
             />
           )

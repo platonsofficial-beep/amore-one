@@ -27670,8 +27670,6 @@ function App() {
                         menuProps={{
                           ...sharedMenuProps,
                           menuVariant: 'staff',
-                          canRequestLeave: canRequestOwnLeave,
-                          onOpenRequestLeave: () => setIsRequestLeaveModalOpen(true),
                         }}
                         expandedView={mobileExpandedView}
                         expandedTitle={mobileExpandedTitle}
@@ -27726,8 +27724,6 @@ function App() {
                       }}
                       menuProps={{
                         ...sharedMenuProps,
-                        canRequestLeave: canRequestOwnLeave,
-                        onOpenRequestLeave: () => setIsRequestLeaveModalOpen(true),
                       }}
                       onOpenStock={!isHostAccount && canAccessMobileExpandedModule(permissionAccess, 'stock')
                         ? () => handleMobileNavigateModule('stock')
