@@ -627,6 +627,9 @@ revoke all on function public.start_venue_trial(uuid, text) from public, anon;
 revoke all on function public.attach_new_venue_billing(uuid, uuid) from public, anon;
 revoke all on function public.create_signup_venue(text, text, text, text) from public, anon;
 revoke all on function public.venue_plan_allows_another(uuid) from public, anon;
+-- Internal guard functions: called by triggers only, never through the API.
+revoke all on function public.assert_employee_plan_cap(uuid, uuid) from public, anon, authenticated;
+revoke all on function public.enforce_workspace_subscription_write() from public, anon, authenticated;
 grant execute on function public.subscription_grace_days() to authenticated;
 grant execute on function public.workspace_allows_writes(uuid) to authenticated;
 grant execute on function public.start_venue_trial(uuid, text) to authenticated;

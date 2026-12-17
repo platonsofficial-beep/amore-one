@@ -113,5 +113,7 @@ create policy guest_profiles_delete
 
 revoke all on function public.can_view_guest_history(uuid) from public, anon;
 revoke all on function public.can_blacklist_guest(uuid) from public, anon;
+-- Trigger-only function: nobody needs to call it through the API.
+revoke all on function public.guard_guest_blacklist() from public, anon, authenticated;
 grant execute on function public.can_view_guest_history(uuid) to authenticated;
 grant execute on function public.can_blacklist_guest(uuid) to authenticated;
