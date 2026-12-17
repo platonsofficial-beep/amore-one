@@ -56600,3 +56600,30 @@ html.one-phone-landscape .stock-meta-segments > span {
 }
 .stock-storage-receive-picker-name { color: var(--one-text); }
 .stock-storage-receive-picker-meta { color: var(--one-text-muted); }
+
+/* Package B: no clipped filters, order item copy stacks on narrow screens */
+.stock-status-filters {
+  flex-wrap: wrap;
+  overflow-x: visible;
+}
+@media (max-width: 560px) {
+  .stock-create-order-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stock-create-order-item-copy {
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+  }
+  .stock-create-order-item-copy strong,
+  .stock-create-order-item-copy span {
+    overflow-wrap: anywhere;
+  }
+  .stock-create-order-item-controls {
+    justify-content: flex-start;
+  }
+  .stock-create-order-group-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
