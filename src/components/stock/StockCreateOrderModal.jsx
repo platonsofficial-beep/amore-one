@@ -81,7 +81,7 @@ function SupplierOrderGroup({
         <div>
           <h4 className="stock-create-order-group-title">{formatSupplierDisplayName(supplier)}</h4>
           <p className="stock-create-order-group-meta">
-            {items.length} product{items.length === 1 ? '' : 's'} · {formatStockPurchasePrice(groupTotal)}
+            {t('{{count}} product', { count: items.length })} · {formatStockPurchasePrice(groupTotal)}
           </p>
         </div>
         <button
@@ -116,12 +116,12 @@ function SupplierOrderGroup({
                   )}
                 />
               </label>
-              <span className="stock-create-order-item-unit">{formatInventoryUnitLabelForQuantity(item.quantity, item.unit) || 'units'}</span>
+              <span className="stock-create-order-item-unit">{formatInventoryUnitLabelForQuantity(item.quantity, item.unit) || t('units')}</span>
               <button
                 type="button"
                 className="icon-btn stock-create-order-remove-item"
                 onClick={() => onRemoveItem(groupKey, item.stockItemId, item.itemName)}
-                aria-label={`Remove ${item.itemName}`}
+                aria-label={t('Remove {{name}}', { name: item.itemName })}
               >
                 ✕
               </button>
@@ -236,22 +236,22 @@ export function StockCreateOrderModal({
 
   // Removing is a one-tap mistake waiting to happen: ask first, then offer Undo.
   const handleRemoveItem = (groupKey, stockItemId, itemName = '') => {
-    const name = `${itemName ?? ''}`.trim() || 'this product'
+    const name = `${itemName ?? ''}`.trim() || t('this product')
     setPendingRemoval({
-      title: `Remove ${name} from this order?`,
+      title: t('Remove {{name}} from this order?', { name }),
       body: t("You can add it again from Stock later."),
-      toast: `Removed ${name}`,
+      toast: t('Removed {{name}}', { name }),
       apply: () => removeItemNow(groupKey, stockItemId),
     })
   }
 
   const handleRemoveGroup = (groupKey, supplierName = '', productCount = 0) => {
-    const name = `${supplierName ?? ''}`.trim() || 'this supplier'
+    const name = `${supplierName ?? ''}`.trim() || t('this supplier')
     const count = Number(productCount) || 0
     setPendingRemoval({
-      title: `Remove ${name}?`,
-      body: `Its ${count} product${count === 1 ? '' : 's'} will be removed from this order.`,
-      toast: `Removed ${name}`,
+      title: t('Remove {{name}}?', { name }),
+      body: t('Its {{count}} product will be removed from this order.', { count }),
+      toast: t('Removed {{name}}', { name }),
       apply: () => removeGroupNow(groupKey),
     })
   }
@@ -290,7 +290,7 @@ export function StockCreateOrderModal({
       .filter((group) => group.items.length > 0)
 
     if (validGroups.length === 0) {
-      setError('No products selected for ordering.')
+      setError(t('No products selected for ordering.'))
       return
     }
 

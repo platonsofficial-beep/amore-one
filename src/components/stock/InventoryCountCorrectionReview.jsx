@@ -4,6 +4,8 @@ import {
   getInventoryCountPostedReview,
 } from '../../services/inventoryCountService'
 import { t } from '../../i18n/i18n'
+import { translateStockPlaceName } from '../../lib/stockLabels'
+import { formatInventoryUnitLabel } from '../../lib/inventoryUnitDisplay'
 
 function formatQuantity(value) {
   if (value === null || value === undefined || value === '') return '—'
@@ -291,7 +293,7 @@ function CorrectionSummaryPanel({
                     <td>
                       <div className="inventory-count-correction-item-name">{change.itemName}</div>
                       <div className="inventory-count-correction-item-meta">
-                        {change.storageLocation}
+                        {translateStockPlaceName(change.storageLocation)}
                       </div>
                     </td>
                     <td>{formatQuantity(change.oldQuantity)}</td>
@@ -469,10 +471,10 @@ export function InventoryCountCorrectionReview({
           <p className="inventory-count-correction-review-eyebrow">{t("Correction Review")}</p>
           <div className="inventory-count-correction-review-title-row">
             <h2 className="inventory-count-correction-review-title">
-              {session?.countTypeLabel || t("Inventory Count")} — Suggest Correction
+              {t(session?.countTypeLabel || 'Inventory Count')} — {t('Suggest Correction')}
             </h2>
             <span className="inventory-count-session-pill is-status is-posted">
-              {session?.statusLabel || 'Posted'}
+              {t(session?.statusLabel || 'Posted')}
             </span>
           </div>
           <p className="inventory-count-correction-review-subtitle">
@@ -538,18 +540,18 @@ export function InventoryCountCorrectionReview({
                       <td>
                         <div className="inventory-count-correction-item-name">{row.itemName}</div>
                         <div className="inventory-count-correction-item-meta">
-                          {row.unit || '—'}
-                          {row.lineStatus === 'skipped' ? ' · Skipped' : ''}
-                          {row.hasAppliedCorrection ? ' · Corrected' : ''}
+                          {formatInventoryUnitLabel(row.unit) || '—'}
+                          {row.lineStatus === 'skipped' ? ` · ${t('Skipped')}` : ''}
+                          {row.hasAppliedCorrection ? ` · ${t('Corrected')}` : ''}
                         </div>
                       </td>
-                      <td>{row.storageLocation}</td>
+                      <td>{translateStockPlaceName(row.storageLocation)}</td>
                       <td>
                         {formatQuantity(row.effectiveQuantity)}
                         {row.hasAppliedCorrection
                           && !quantitiesEqual(row.originalCountedQuantity, row.effectiveQuantity) ? (
                           <div className="inventory-count-correction-item-meta">
-                            Posted {formatQuantity(row.originalCountedQuantity)}
+                            {t('Posted {{amount}}', { amount: formatQuantity(row.originalCountedQuantity) })}
                           </div>
                         ) : null}
                       </td>
@@ -559,7 +561,7 @@ export function InventoryCountCorrectionReview({
                             type="text"
                             inputMode="decimal"
                             className="inventory-count-correction-qty-input"
-                            aria-label={`Corrected quantity for ${row.itemName}`}
+                            aria-label={t('Corrected quantity for {{name}}', { name: row.itemName })}
                             value={row.correctedInput}
                             disabled={isApplying}
                             onChange={(event) => {

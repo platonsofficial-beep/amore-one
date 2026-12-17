@@ -25,6 +25,8 @@ import { InventoryImportLocationAllocationEditor } from './InventoryImportLocati
 import { formatOperationalImportPreviewValue } from './InventoryOperationalImportPreview'
 import { WorkspaceStorageSelector } from './WorkspaceStorageSelector'
 import { t } from '../../i18n/i18n'
+import { translateStockCatalogTerm } from '../../lib/stockLabels'
+import { formatInventoryUnitLabel } from '../../lib/inventoryUnitDisplay'
 
 /**
  * @typedef {{
@@ -439,12 +441,12 @@ export function InventoryNewProductReview({
         <>
           <p className="inventory-new-product-review-summary" role="status">
             <span>
-              Units suggested:
+              {t('Units suggested:')}
               {' '}
               {cards.unitsSuggested}
             </span>
             <span>
-              Need unit selection:
+              {t('Need unit selection:')}
               {' '}
               {cards.needUnitSelection}
             </span>
@@ -556,7 +558,7 @@ export function InventoryNewProductReview({
                         <input
                           type="checkbox"
                           checked={isSelected}
-                          aria-label={`Select ${merged.productName || 'product'}`}
+                          aria-label={t('Select {{name}}', { name: merged.productName || t('product') })}
                           onChange={() => toggleKey(key)}
                         />
                       </label>
@@ -569,7 +571,7 @@ export function InventoryNewProductReview({
                         </p>
                       </div>
                       <span className="inventory-new-product-review-badge">
-                        {merged.skipped ? 'Skipped' : t("New Product")}
+                        {merged.skipped ? t('Skipped') : t('New Product')}
                       </span>
                     </div>
 
@@ -587,7 +589,7 @@ export function InventoryNewProductReview({
                         />
                         {validation.errors.productName ? (
                           <span className="inventory-new-product-review-error" role="alert">
-                            {validation.errors.productName}
+                            {t(validation.errors.productName)}
                           </span>
                         ) : null}
                       </label>
@@ -607,13 +609,13 @@ export function InventoryNewProductReview({
                           ) : null}
                           {categories.map((category) => (
                             <option key={category} value={category}>
-                              {category}
+                              {translateStockCatalogTerm(category)}
                             </option>
                           ))}
                         </select>
                         {validation.errors.category ? (
                           <span className="inventory-new-product-review-error" role="alert">
-                            {validation.errors.category}
+                            {t(validation.errors.category)}
                           </span>
                         ) : null}
                       </label>
@@ -633,7 +635,7 @@ export function InventoryNewProductReview({
                           <option value="">{t("Select unit")}</option>
                           {INVENTORY_NEW_PRODUCT_UNITS.map((unit) => (
                             <option key={unit} value={unit}>
-                              {unit}
+                              {formatInventoryUnitLabel(unit)}
                             </option>
                           ))}
                         </select>
@@ -644,7 +646,7 @@ export function InventoryNewProductReview({
                         ) : null}
                         {validation.errors.unit ? (
                           <span className="inventory-new-product-review-error" role="alert">
-                            {validation.errors.unit}
+                            {t(validation.errors.unit)}
                           </span>
                         ) : null}
                       </label>
@@ -703,9 +705,7 @@ export function InventoryNewProductReview({
           {bulkTargetCount > 0 ? (
             <div className="inventory-new-product-bulk-bar" role="toolbar" aria-label={t("Bulk actions")}>
               <span className="inventory-new-product-bulk-count">
-                {bulkTargetCount}
-                {' '}
-                selected
+                {t('{{count}} selected', { count: bulkTargetCount })}
               </span>
               <button type="button" onClick={() => setBulkPanel(bulkPanel === 'storage' ? null : 'storage')}>
                 {t("Assign Storage Destination")}
@@ -725,7 +725,7 @@ export function InventoryNewProductReview({
                   applyBulk(
                     bulkTargetKeys,
                     () => ({ skipped: true }),
-                    `Skipped ${bulkTargetCount} product${bulkTargetCount === 1 ? '' : 's'}.`,
+                    t('Skipped {{count}} product.', { count: bulkTargetCount }),
                   )
                   clearSelection()
                 }}
@@ -742,7 +742,7 @@ export function InventoryNewProductReview({
                     workspaceId={workspaceId}
                     value=""
                     variant="select"
-                    emptyLabel="Choose storage destination"
+                    emptyLabel={t('Choose storage destination')}
                     aria-label={t("Bulk assign storage destination")}
                     onChange={(locationKey) => {
                       if (!locationKey) return
@@ -784,7 +784,7 @@ export function InventoryNewProductReview({
                             skipped: false,
                           }
                         },
-                        `Storage destination assigned to ${bulkTargetCount} product${bulkTargetCount === 1 ? '' : 's'}.`,
+                        t('Storage destination assigned to {{count}} product.', { count: bulkTargetCount }),
                       )
                     }}
                   />
@@ -802,13 +802,13 @@ export function InventoryNewProductReview({
                       applyBulk(
                         bulkTargetKeys,
                         () => ({ unit, skipped: false }),
-                        `Unit assigned to ${bulkTargetCount} product${bulkTargetCount === 1 ? '' : 's'}.`,
+                        t('Unit assigned to {{count}} product.', { count: bulkTargetCount }),
                       )
                     }}
                   >
                     <option value="">{t("Choose unit")}</option>
                     {INVENTORY_NEW_PRODUCT_UNITS.map((unit) => (
-                      <option key={unit} value={unit}>{unit}</option>
+                      <option key={unit} value={unit}>{formatInventoryUnitLabel(unit)}</option>
                     ))}
                   </select>
                 </div>
@@ -825,13 +825,13 @@ export function InventoryNewProductReview({
                       applyBulk(
                         bulkTargetKeys,
                         () => ({ category, skipped: false }),
-                        `Category assigned to ${bulkTargetCount} product${bulkTargetCount === 1 ? '' : 's'}.`,
+                        t('Category assigned to {{count}} product.', { count: bulkTargetCount }),
                       )
                     }}
                   >
                     <option value="">{t("Choose category")}</option>
                     {sharedCategories.map((category) => (
-                      <option key={category} value={category}>{category}</option>
+                      <option key={category} value={category}>{translateStockCatalogTerm(category)}</option>
                     ))}
                   </select>
                 </div>
@@ -855,7 +855,7 @@ export function InventoryNewProductReview({
                           supplierId: matched?.id ?? null,
                           skipped: false,
                         }),
-                        `Supplier assigned to ${bulkTargetCount} product${bulkTargetCount === 1 ? '' : 's'}.`,
+                        t('Supplier assigned to {{count}} product.', { count: bulkTargetCount }),
                       )
                     }}
                   >

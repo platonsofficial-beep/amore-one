@@ -283,7 +283,7 @@ export function StockInvoiceSection({
                 type="button"
                 className="stock-invoice-thumb"
                 onClick={() => setViewer(file)}
-                aria-label={`View ${file.fileName || 'invoice file'}`}
+                aria-label={t('View {{name}}', { name: file.fileName || t('invoice file') })}
               >
                 {file.previewUrl && file.contentType !== 'application/pdf' ? (
                   <img src={file.previewUrl} alt="" />

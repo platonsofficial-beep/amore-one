@@ -33758,6 +33758,21 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
   border: 1px solid rgba(74, 222, 128, 0.24);
 }
 
+.stock-order-status-badge.tone-danger {
+  color: var(--one-danger);
+  background: color-mix(in srgb, var(--one-danger) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--one-danger) 36%, transparent);
+}
+
+.stock-order-card.is-overdue {
+  border-color: color-mix(in srgb, var(--one-danger) 42%, transparent);
+}
+
+.stock-order-card-delivery.is-overdue {
+  color: var(--one-danger);
+  font-weight: 600;
+}
+
 .stock-order-status-badge.tone-muted {
   color: var(--one-text-muted);
   background: var(--one-overlay-06);

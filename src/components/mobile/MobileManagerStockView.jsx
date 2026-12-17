@@ -19,6 +19,7 @@ import { StockItemFormModal } from '../stock/StockItemFormModal'
 import { formatInventoryUnit } from '../../lib/inventoryUnitDisplay'
 import { buildProductDisplayNameFromItem, formatProductSizeDetail } from '../../lib/stockProductIdentity'
 import { t } from '../../i18n/i18n'
+import { translateStockCatalogTerm } from '../../lib/stockLabels'
 
 function buildMobileOrderGroupsForItem(item) {
   const line = buildSuggestedOrderLine(item)
@@ -89,7 +90,7 @@ function MobileStockDetailSheet({
 
   if (!item) return null
   const supplierLabel = `${item.supplier ?? ''}`.trim()
-  const categoryLabel = `${item.category ?? ''}`.trim() || 'Uncategorized'
+  const categoryLabel = translateStockCatalogTerm(`${item.category ?? ''}`.trim()) || t('Uncategorized')
   const currentQuantity = Number(item.currentQuantity) || 0
   const minimumQuantity = Number(item.minimumQuantity) || 0
   const showAddToOrder = (item.status === 'low' || item.status === 'out') && canManageStock
@@ -486,7 +487,7 @@ export function MobileManagerStockView({
                 className={`mobile-manager-stock-chip${categoryFilter === category ? ' is-active' : ''}`}
                 onClick={() => handleCategoryChip(category)}
               >
-                {category}
+                {translateStockCatalogTerm(category)}
               </button>
             ))}
         </div>
@@ -515,8 +516,8 @@ export function MobileManagerStockView({
       ) : (
         <div className="mobile-manager-stock-list">
           {visibleItems.map((group) => (
-            <section key={group.key} className="mobile-manager-stock-group" aria-label={group.label}>
-              <h3 className="mobile-manager-stock-group-title">{group.label}</h3>
+            <section key={group.key} className="mobile-manager-stock-group" aria-label={translateStockCatalogTerm(group.label)}>
+              <h3 className="mobile-manager-stock-group-title">{translateStockCatalogTerm(group.label)}</h3>
               <ul>
                 {group.items.map((item) => (
                   <li key={item.id}>

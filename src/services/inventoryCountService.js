@@ -961,22 +961,22 @@ export function formatInventoryCountHomeProgress(session) {
   const totalLocations = Number(session?.totalLocations) || 0
 
   if (status === 'counting_complete') {
-    return 'All locations completed · Waiting for Finish'
+    return t('All locations completed · Waiting for Finish')
   }
 
   if (totalItems > 0) {
-    return `${countedItems} / ${totalItems} items counted`
+    return t('{{counted}} / {{total}} items counted', { count: countedItems, counted: countedItems, total: totalItems })
   }
 
   if (totalLocations > 0 && completedLocations >= totalLocations) {
-    return 'All locations completed'
+    return t('All locations completed')
   }
 
   if (totalLocations > 0) {
-    return `${completedLocations} / ${totalLocations} locations`
+    return t('{{completed}} / {{total}} locations', { completed: completedLocations, total: totalLocations })
   }
 
-  return 'No items yet'
+  return t('No items yet')
 }
 
 /**
@@ -2101,7 +2101,7 @@ export function mapInventoryCountFinishPreviewSkippedLine(row) {
     unit: `${row.unit ?? ''}`.trim(),
     lineStatus: `${row.line_status ?? row.lineStatus ?? 'skipped'}`.trim() || 'skipped',
     warning: `${row.warning ?? ''}`.trim()
-      || 'Skipped lines are not posted and keep live quantity unchanged.',
+      || t('Skipped lines are not posted and keep live quantity unchanged.'),
   }
 }
 

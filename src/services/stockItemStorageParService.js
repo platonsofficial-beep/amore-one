@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabaseClient'
+import { t } from '../i18n/i18n'
 import { listWorkspaceStorages } from './workspaceStorageService'
 import {
   STORAGE_PAR_UNAVAILABLE_MESSAGE,
@@ -18,7 +19,7 @@ function requireId(value, message) {
 
 function mapParWriteError(error, fallbackMessage) {
   if (isStockStorageParSchemaMissing(error)) {
-    return new Error(STORAGE_PAR_UNAVAILABLE_MESSAGE)
+    return new Error(t(STORAGE_PAR_UNAVAILABLE_MESSAGE))
   }
   const message = `${error?.message ?? ''}`
   const lower = message.toLowerCase()

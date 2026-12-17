@@ -24,7 +24,7 @@ import { WorkspaceStorageSelector } from './WorkspaceStorageSelector'
 import './stockQuickTake.css'
 import { formatQuantityWithUnit, isStockPackSchemaAvailable, normalizeUnitsPerPack } from '../../lib/stockPackUnits'
 import { t } from '../../i18n/i18n'
-import { translateStockCatalogTerm } from '../../lib/stockLabels'
+import { translateStockCatalogTerm, translateStockPlaceName } from '../../lib/stockLabels'
 
 function StockFormSection({ title, children }) {
   return (
@@ -85,7 +85,7 @@ export function StockItemFormModal({
   const parStorageLabel = useMemo(() => {
     const key = `${form.storageLocation ?? ''}`.trim()
     const match = findWorkspaceStorageForLocation(workspaceStorages, key)
-    return `${match?.name ?? ''}`.trim() || key || 'default storage'
+    return translateStockPlaceName(`${match?.name ?? ''}`.trim() || key) || t('default storage')
   }, [form.storageLocation, workspaceStorages])
 
   useEffect(() => {
@@ -188,7 +188,7 @@ export function StockItemFormModal({
       (option) => option.disabled && option.value === normalizeSupplierName(form.supplier),
     )
     if (inactiveSupplierSelected) {
-      setError('Select an active supplier before saving.')
+      setError(t('Select an active supplier before saving.'))
       return
     }
 
@@ -323,8 +323,8 @@ export function StockItemFormModal({
 
               {form.unitPreset === STOCK_UNIT_CUSTOM_VALUE && form.customUnit ? (
                 <p className="stock-unit-selected">
-                  Current: {form.customUnit}. Select a physical unit above to update.
-                  Size belongs in Size; packaging belongs in Packaging Note.
+                  {t('Current: {{unit}}. Select a physical unit above to update.', { unit: form.customUnit })}{' '}
+                  {t('Size belongs in Size; packaging belongs in Packaging Note.')}
                 </p>
               ) : (
                 <p className="stock-unit-selected">{t('Selected: {{unit}}', { unit: translateStockCatalogTerm(resolvedUnit) || '—' })}</p>
@@ -377,11 +377,14 @@ export function StockItemFormModal({
                       onChange={(event) => setForm((current) => ({ ...current, unitsPerPack: event.target.value }))}
                       placeholder="6"
                     />
-                    <span className="stock-pack-size-unit">{resolvedUnit ? formatQuantityWithUnit(2, resolvedUnit).replace(/^2 /, '') : 'units'}</span>
+                    <span className="stock-pack-size-unit">{resolvedUnit ? formatQuantityWithUnit(2, resolvedUnit).replace(/^2 /, '') : t('units')}</span>
                   </div>
                   <small className="stock-pack-size-hint">
                     {`${form.packUnit ?? ''}`.trim() && normalizeUnitsPerPack(form.unitsPerPack)
-                      ? `Staff can take whole ${formatQuantityWithUnit(2, `${form.packUnit}`.trim()).replace(/^2 /, '')}. Stock is still kept in ${resolvedUnit ? formatQuantityWithUnit(2, resolvedUnit).replace(/^2 /, '') : 'units'}.`
+                      ? t('Staff can take whole {{pack}}. Stock is still kept in {{unit}}.', {
+                        pack: formatQuantityWithUnit(2, `${form.packUnit}`.trim()).replace(/^2 /, ''),
+                        unit: resolvedUnit ? formatQuantityWithUnit(2, resolvedUnit).replace(/^2 /, '') : t('units'),
+                      })
                       : t("Lets staff take whole cases. Stock is still kept in the unit above.")}
                   </small>
                 </div>
@@ -470,7 +473,7 @@ export function StockItemFormModal({
 
               {!isEditing ? (
                 <label className="stock-form-field stock-form-field-full">
-                  <span>{`Par in ${parStorageLabel}`}</span>
+                  <span>{t('Par in {{place}}', { place: parStorageLabel })}</span>
                   <input
                     type="number"
                     min="0"
@@ -522,7 +525,7 @@ export function StockItemFormModal({
               {t("Cancel")}
             </button>
             <button type="submit" className="primary-btn stock-item-form-submit" disabled={isSaving || !isWorkspaceReady}>
-              {isSaving ? 'Saving…' : isEditing ? t("Save changes") : isDuplicating ? t("Create duplicate") : t("+ Create stock item")}
+              {isSaving ? t('Saving…') : isEditing ? t("Save changes") : isDuplicating ? t("Create duplicate") : t("+ Create stock item")}
             </button>
           </div>
         </form>

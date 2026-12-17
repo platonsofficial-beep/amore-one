@@ -163,23 +163,23 @@ export function StockOrderCleanupDialog({
     const liveConfirmExact = liveConfirm === PURCHASE_ORDER_CLEANUP_CONFIRM_PHRASE
 
     if (phase !== 'ready' || !preview || !hasOrders) {
-      setError('Purchase order preview is not ready yet.')
+      setError(t('Purchase order preview is not ready yet.'))
       return
     }
 
     if (!liveConfirmExact) {
-      setError(`Type ${PURCHASE_ORDER_CLEANUP_CONFIRM_PHRASE} exactly to continue.`)
+      setError(t('Type {{phrase}} exactly to continue.', { phrase: PURCHASE_ORDER_CLEANUP_CONFIRM_PHRASE }))
       return
     }
 
     if (!livePassword) {
-      setError('Enter your account password to continue.')
+      setError(t('Enter your account password to continue.'))
       return
     }
 
     const email = `${user?.email ?? session?.user?.email ?? ''}`.trim()
     if (!email) {
-      setError('Unable to verify your account right now.')
+      setError(t('Unable to verify your account right now.'))
       return
     }
 
@@ -191,7 +191,7 @@ export function StockOrderCleanupDialog({
     try {
       await signInWithPassword(email, livePassword)
     } catch {
-      setError('Incorrect password. Please try again.')
+      setError(t('Incorrect password. Please try again.'))
       setIsBusy(false)
       setPhase('ready')
       inFlightRef.current = false

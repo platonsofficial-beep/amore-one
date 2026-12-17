@@ -26,7 +26,7 @@ export function validateCreateWorkspaceStorageName(rawName) {
     return {
       ok: false,
       value: trimmed,
-      error: `Storage name must be ${STORAGE_NAME_MAX_LENGTH} characters or fewer.`,
+      error: t('Storage name must be {{count}} characters or fewer.', { count: STORAGE_NAME_MAX_LENGTH }),
     }
   }
   return { ok: true, value: trimmed, error: '' }

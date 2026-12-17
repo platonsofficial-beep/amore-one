@@ -47,7 +47,7 @@ function requireWorkspaceId(workspaceId) {
 export async function loadStockLiveSnapshot(workspaceId) {
   const normalizedWorkspaceId = requireWorkspaceId(workspaceId)
 
-  const [parResult, balanceResult, sessionResult] = await Promise.all([
+  const [parResult, balanceResult, sessionResult, pendingSessionResult] = await Promise.all([
     supabase
       .from(PARS_TABLE)
       .select(STOCK_STORAGE_PAR_COLUMNS)
@@ -63,12 +63,24 @@ export async function loadStockLiveSnapshot(workspaceId) {
       .eq('status', 'posted')
       .order('posted_at', { ascending: false, nullsFirst: false })
       .limit(1),
+    supabase
+      .from(INVENTORY_COUNT_SESSIONS_TABLE)
+      .select('id, status')
+      .eq('workspace_id', normalizedWorkspaceId)
+      .in('status', ['paused', 'in_progress', 'counting_complete']),
   ])
 
   const lastInventoryCountAt = readLatestPostedInventoryCountAt(sessionResult)
+  // A paused/unfinished count is pending work: surface it on home/overview.
+  const pendingCountSessions = pendingSessionResult?.error
+    ? 0
+    : (pendingSessionResult?.data ?? []).length
+  const pausedCountSessions = pendingSessionResult?.error
+    ? 0
+    : (pendingSessionResult?.data ?? []).filter((row) => row?.status === 'paused').length
 
   if (parResult.error && isStockStorageParSchemaMissing(parResult.error)) {
-    return { belowParCount: 0, parsReady: false, lastInventoryCountAt }
+    return { belowParCount: 0, parsReady: false, lastInventoryCountAt, pendingCountSessions, pausedCountSessions }
   }
   if (parResult.error) {
     throw new Error(parResult.error.message || 'Unable to load shelf pars right now.')
@@ -84,5 +96,7 @@ export async function loadStockLiveSnapshot(workspaceId) {
     }),
     parsReady: true,
     lastInventoryCountAt,
+    pendingCountSessions,
+    pausedCountSessions,
   }
 }

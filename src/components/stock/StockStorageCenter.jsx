@@ -10,7 +10,6 @@ import { useEscapeToClose } from '../../lib/useEscapeToClose'
 import {
   DEPARTMENTS_UNAVAILABLE_MESSAGE,
   SUPPLY_STORAGE_LABEL,
-  SUPPLY_STORAGE_LABEL_EL,
   groupActiveStoragesByDepartment,
   isWorkspaceDepartmentSchemaMissing,
   validateWorkspaceDepartmentName,
@@ -117,8 +116,8 @@ function StorageSummaryCard({
               <span
                 className="stock-storage-supply-pill"
                 data-testid="supply-storage-pill"
-                title={`${SUPPLY_STORAGE_LABEL} · ${SUPPLY_STORAGE_LABEL_EL}`}
-                aria-label={`${SUPPLY_STORAGE_LABEL}. ${SUPPLY_STORAGE_LABEL_EL}`}
+                title={t(SUPPLY_STORAGE_LABEL)}
+                aria-label={t(SUPPLY_STORAGE_LABEL)}
               >
                 {t("Supply")}
               </span>
@@ -173,7 +172,7 @@ function StorageSummaryCard({
             <select
               className="stock-storage-department-select"
               data-action="assign-department"
-              aria-label={`Department for ${storage.name || 'storage'}`}
+              aria-label={t('Department for {{place}}', { place: translateStockPlaceName(storage.name || storage.locationKey) || t('storage') })}
               value={knownIds.has(currentDepartmentId) ? currentDepartmentId : ''}
               disabled={actionsDisabled}
               onChange={(event) => onAssignDepartment?.(storage, event.target.value)}
@@ -181,12 +180,12 @@ function StorageSummaryCard({
               <option value="">{t("Unassigned")}</option>
               {options.map((department) => (
                 <option key={department.id} value={department.id}>
-                  {department.active === false ? `${department.name} · archived` : department.name}
+                  {department.active === false ? t('{{name}} · archived', { name: department.name }) : department.name}
                 </option>
               ))}
             </select>
           </label>
-          <div className="stock-storage-role-chips" role="group" aria-label={`Roles for ${storage.name || 'storage'}`}>
+          <div className="stock-storage-role-chips" role="group" aria-label={t('Roles for {{place}}', { place: translateStockPlaceName(storage.name || storage.locationKey) || t('storage') })}>
             <button
               type="button"
               className="stock-storage-supply-toggle"
@@ -353,7 +352,7 @@ function DepartmentNameDialog({ mode, initialName = '', onClose, onSubmit }) {
               {t("Cancel")}
             </button>
             <button type="submit" className="primary-btn" disabled={isSaving}>
-              {isSaving ? 'Saving…' : t("Save department")}
+              {isSaving ? t('Saving…') : t('Save department')}
             </button>
           </div>
         </form>
@@ -758,16 +757,16 @@ export function StockStorageCenter({
                 key={group.id}
                 className="stock-department-group"
                 data-department-group={group.id}
-                aria-label={group.name}
+                aria-label={translateStockPlaceName(group.name)}
               >
                 <div className="stock-department-group-header">
                   {group.storages.length === 1
                     && `${group.storages[0]?.name || group.storages[0]?.locationKey || ''}`.trim().toLowerCase()
                       === `${group.name || ''}`.trim().toLowerCase() ? (
-                      <span className="sr-only">{group.name}</span>
+                      <span className="sr-only">{translateStockPlaceName(group.name)}</span>
                     ) : (
                       <h3 className="stock-storage-center-section-title">
-                        {group.active ? group.name : `${group.name} · archived`}
+                        {group.active ? translateStockPlaceName(group.name) : t('{{name}} · archived', { name: translateStockPlaceName(group.name) })}
                       </h3>
                     )}
                   {canManage && !group.isUnassigned ? (

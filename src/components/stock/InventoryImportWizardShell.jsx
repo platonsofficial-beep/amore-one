@@ -67,6 +67,8 @@ import {
   WorkspaceStorageSelector,
 } from './WorkspaceStorageSelector'
 import { t } from '../../i18n/i18n'
+import { translateStockCatalogTerm, translateStockPlaceName } from '../../lib/stockLabels'
+import { formatInventoryUnitLabel } from '../../lib/inventoryUnitDisplay'
 
 /**
  * @returns {string}
@@ -179,7 +181,7 @@ export function listInventoryImportPreviewContinueMessages({
   }
 
   if (messages.length === 0) {
-    messages.push('Finish required validation before continuing.')
+    messages.push(t('Finish required validation before continuing.'))
   }
 
   return messages
@@ -224,22 +226,20 @@ export function listInventoryImportReviewDataContinueMessages({
   const messages = []
 
   if (previewStatus !== 'ready' && previewStatus !== 'error') {
-    messages.push('Review remaining products.')
+    messages.push(t('Review remaining products.'))
   }
 
   if (Number.isFinite(unresolvedPossibleMatches) && unresolvedPossibleMatches > 0) {
     messages.push(
-      unresolvedPossibleMatches === 1
-        ? '1 possible match requires review'
-        : `${unresolvedPossibleMatches} possible matches require review`,
+      t('{{count}} possible match requires review', { count: unresolvedPossibleMatches }),
     )
   }
 
   if (messages.length === 0) {
-    messages.push('Finish required validation before continuing.')
+    messages.push(t('Finish required validation before continuing.'))
   }
 
-  messages.push('Finish all required validations to continue')
+  messages.push(t('Finish all required validations to continue'))
   return messages
 }
 
@@ -1526,7 +1526,7 @@ export function InventoryImportWizardShell({
                           <td>
                             <select
                               className="inventory-import-column-map-select"
-                              aria-label={`ONE field for ${sourceDisplay}`}
+                              aria-label={t('ONE field for {{name}}', { name: sourceDisplay })}
                               data-column-index={header.columnIndex}
                               value={field?.id || 'unmapped'}
                               onChange={(event) => {
@@ -1535,7 +1535,7 @@ export function InventoryImportWizardShell({
                             >
                               {INVENTORY_IMPORT_COLUMN_FIELD_OPTIONS.map((option) => (
                                 <option key={option.id} value={option.id}>
-                                  {option.label}
+                                  {t(option.label)}
                                 </option>
                               ))}
                             </select>
@@ -1544,7 +1544,7 @@ export function InventoryImportWizardShell({
                             <span
                               className={`inventory-import-wizard-status-pill is-${inventoryImportHeaderStatusPillClass(status)}`}
                             >
-                              {status}
+                              {t(status)}
                             </span>
                           </td>
                         </tr>
@@ -1658,7 +1658,7 @@ export function InventoryImportWizardShell({
                           {standardRowReview.rows.map((row) => (
                             <tr key={`std-${row.sourceRowNumber}`}>
                               <td>{row.productName || '—'}</td>
-                              <td>{row.unit || '—'}</td>
+                              <td>{formatInventoryUnitLabel(row.unit) || '—'}</td>
                               <td>{row.quantity || '—'}</td>
                               <td>
                                 {row.status}
@@ -1815,24 +1815,21 @@ export function InventoryImportWizardShell({
                         {t("Fallback location for unresolved new products")}
                       </label>
                       <p className="inventory-import-policy-field-copy">
-                        Applies only to new products without a recognized location.
-                        Existing linked products keep their current location.
+                        {t('Applies only to new products without a recognized location. Existing linked products keep their current location.')}
                       </p>
                       <WorkspaceStorageSelector
                         id="inventory-import-location-fallback"
                         className="inventory-import-policy-select"
                         workspaceId={workspaceId}
                         value={importSessionPolicy.newProductLocationFallback ?? ''}
-                        emptyLabel="No fallback selected"
+                        emptyLabel={t('No fallback selected')}
                         aria-label={t("Fallback location for unresolved new products")}
                         onChange={(locationKey) => {
                           handleLocationFallbackChange(locationKey)
                         }}
                       />
                       <p className="inventory-import-policy-affected" role="status">
-                        {locationFallbackAffectedCount === 1
-                          ? '1 unresolved new product will use this fallback'
-                          : `${locationFallbackAffectedCount} unresolved new products will use this fallback`}
+                        {t('{{count}} unresolved new product will use this fallback', { count: locationFallbackAffectedCount })}
                       </p>
                     </div>
                   ) : null}
@@ -1846,23 +1843,22 @@ export function InventoryImportWizardShell({
                         {t("Location quantity columns")}
                       </p>
                       <p className="inventory-import-policy-field-copy">
-                        Storage quantities use each product&apos;s selected location.
-                        BAR maps to the workspace storage named Bar when present.
+                        {t('Storage quantities use each product’s selected location. BAR maps to the workspace storage named Bar when present.')}
                       </p>
                       <ul className="inventory-import-eligibility-summary-list">
                         <li>
-                          Storage → product / fallback location
+                          {t('Storage → product / fallback location')}
                           {importSessionPolicy.newProductLocationFallback
-                            ? ` (${importSessionPolicy.newProductLocationFallback})`
+                            ? ` (${translateStockPlaceName(importSessionPolicy.newProductLocationFallback)})`
                             : ''}
                         </li>
                         <li>
                           BAR →
                           {' '}
                           {barBindingStatus?.status === 'mapped'
-                            ? `Bar (${barBindingStatus.storage?.id})`
+                            ? `${translateStockPlaceName('Bar')} (${barBindingStatus.storage?.id})`
                             : barBindingStatus?.status === 'ambiguous'
-                              ? 'ambiguous Bar storage — resolve in workspace storages'
+                              ? t('ambiguous Bar storage — resolve in workspace storages')
                               : 'unmapped (add a Bar storage to import BAR quantities)'}
                         </li>
                       </ul>
@@ -1992,13 +1988,13 @@ export function InventoryImportWizardShell({
                           <tr key={row.productKey} data-standard-product={row.productKey}>
                             <td>
                               <div>{row.name || '—'}</div>
-                              <div>{row.unit || '—'} · {row.category || 'Other'}</div>
+                              <div>{formatInventoryUnitLabel(row.unit) || '—'} · {translateStockCatalogTerm(row.category || 'Other')}</div>
                             </td>
                             <td>
                               <div
                                 className="inventory-import-standard-actions"
                                 role="group"
-                                aria-label={`Action for ${row.name || 'this row'}`}
+                                aria-label={t('Action for {{name}}', { name: row.name || t('this row') })}
                               >
                                 {row.createOffered ? (
                                   <button
@@ -2051,7 +2047,7 @@ export function InventoryImportWizardShell({
                               {row.locationQuantities.length === 0
                                 ? '—'
                                 : row.locationQuantities.map((location) => (
-                                  `${location.destinationLocationKey} ${location.parsedQuantity}`
+                                  `${translateStockPlaceName(location.destinationLocationKey)} ${location.parsedQuantity}`
                                 )).join(', ')}
                             </td>
                             <td>{row.messages.join(' ') || '—'}</td>
@@ -2120,19 +2116,19 @@ export function InventoryImportWizardShell({
                   {t("Import Complete")}
                 </p>
                 <p className="inventory-operational-review-empty-copy">
-                  Products created: {applyImportResult.createdCount ?? 0}
+                  {t('Products created: {{count}}', { count: applyImportResult.createdCount ?? 0 })}
                 </p>
                 <p className="inventory-operational-review-empty-copy">
-                  Products linked: {applyImportResult.linkedCount ?? 0}
+                  {t('Products linked: {{count}}', { count: applyImportResult.linkedCount ?? 0 })}
                 </p>
                 <p className="inventory-operational-review-empty-copy">
-                  Skipped rows: {applyImportResult.skippedCount ?? 0}
+                  {t('Skipped rows: {{count}}', { count: applyImportResult.skippedCount ?? 0 })}
                 </p>
                 <p className="inventory-operational-review-empty-copy">
-                  Opening stock movements: {applyImportResult.movementCount ?? 0}
+                  {t('Opening stock movements: {{count}}', { count: applyImportResult.movementCount ?? 0 })}
                 </p>
                 <p className="inventory-operational-review-empty-copy">
-                  Total processed: {applyProcessedTotal ?? 0}
+                  {t('Total processed: {{count}}', { count: applyProcessedTotal ?? 0 })}
                 </p>
                 <p className="inventory-operational-review-empty-copy">
                   {t("Done returns to Import. This import stays under Recent imports, where Undo remains available when it is still allowed.")}

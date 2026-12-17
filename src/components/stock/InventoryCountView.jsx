@@ -19,7 +19,7 @@ import { translateStockPlaceName } from '../../lib/stockLabels'
 
 function translateCountProgress(label) {
   const text = `${label ?? ''}`
-  const items = /^(\d+) \/ (\d+) items counted$/.exec(text)
+  const items = /^(\d+) (?:\/|από) (\d+) (?:items counted|είδη καταμετρήθηκαν)$/.exec(text)
   if (items) {
     return t('{{counted}} / {{total}} items counted', {
       count: Number(items[1]),
@@ -27,19 +27,20 @@ function translateCountProgress(label) {
       total: items[2],
     })
   }
-  const locations = /^(\d+) \/ (\d+) locations$/.exec(text)
+  const locations = /^(\d+) \/ (\d+) (?:locations|τοποθεσίες)$/.exec(text)
   if (locations) {
     return t('{{completed}} / {{total}} locations', {
       completed: locations[1],
       total: locations[2],
     })
   }
-  if (
-    text === 'All locations completed · Waiting for Finish'
-    || text === 'All locations completed'
-    || text === 'No items yet'
-    || text === 'No locations'
-  ) return t(text)
+  const exact = [
+    'All locations completed · Waiting for Finish',
+    'All locations completed',
+    'No items yet',
+    'No locations',
+  ].find((key) => text === key || text === t(key))
+  if (exact) return t(exact)
   return text
 }
 
@@ -95,7 +96,7 @@ function InventoryCountSessionCardMeta({ session, onDelete, deleteDisabled = fal
   const lastUpdate = session.updatedAt || session.postedAt || session.pausedAt || session.startedAt
   const operator = `${session.operatorName ?? ''}`.trim() || '—'
   const shelfCount = staffShelfCountPresentation(session)
-  const title = shelfCount?.title || session.countTypeLabel
+  const title = shelfCount?.title || t(session.countTypeLabel)
   const titleLabel = title ? t(title) : title
   const canDelete = typeof onDelete === 'function' && session?.status !== 'posted'
   const statusLabel = formatInventoryCountSessionStatusLabel(session)
@@ -116,7 +117,7 @@ function InventoryCountSessionCardMeta({ session, onDelete, deleteDisabled = fal
             <button
               type="button"
               className="inventory-count-session-delete-btn"
-              aria-label={`Delete ${title} inventory count`}
+              aria-label={t('Delete {{title}} inventory count', { title: titleLabel || title })}
               title={t("Delete inventory count")}
               disabled={deleteDisabled}
               onClick={(event) => {
@@ -244,7 +245,7 @@ function InventoryCountSessionCard({
     return (
       <div
         className={`inventory-count-session-card is-${session.status}${canManage ? ' has-actions' : ''}`}
-        aria-label={`${staffShelfCountPresentation(session)?.title || session.countTypeLabel}, ${displayStatusLabel}`}
+        aria-label={`${staffShelfCountPresentation(session)?.title || t(session.countTypeLabel)}, ${displayStatusLabel}`}
       >
         <InventoryCountSessionCardMeta
           session={session}
@@ -268,7 +269,7 @@ function InventoryCountSessionCard({
             onClick={() => onPost?.(session)}
             disabled={isBusy}
           >
-            {busyAction === 'post' ? 'Posting…' : t("Post Count")}
+            {busyAction === 'post' ? t('Posting…') : t("Post Count")}
           </button>
           <button
             type="button"
@@ -276,7 +277,7 @@ function InventoryCountSessionCard({
             onClick={() => onCancel?.(session)}
             disabled={isBusy}
           >
-            {busyAction === 'cancel' ? 'Cancelling…' : t("Cancel Count")}
+            {busyAction === 'cancel' ? t('Cancelling…') : t("Cancel Count")}
           </button>
         </div>
         ) : null}
@@ -293,7 +294,7 @@ function InventoryCountSessionCard({
       role={canOpen ? 'button' : undefined}
       tabIndex={canOpen && !isBusy ? 0 : undefined}
       aria-disabled={canOpen ? undefined : true}
-      aria-label={`${staffShelfCountPresentation(session)?.title || session.countTypeLabel}, ${displayStatusLabel}`}
+      aria-label={`${staffShelfCountPresentation(session)?.title || t(session.countTypeLabel)}, ${displayStatusLabel}`}
       data-inventory-count-card-openable={canOpen ? 'true' : 'false'}
       onClick={() => {
         if (canOpen && !isBusy) onOpen?.(session)
@@ -312,7 +313,7 @@ function InventoryCountSessionCard({
         deleteDisabled={isBusy}
         timeZone={timeZone}
       />
-      {staffCanContinue ? (
+      {staffCanContinue || (canOpen && session.status === 'paused') ? (
         <div className="inventory-count-session-card-actions">
           <button
             type="button"
@@ -323,7 +324,7 @@ function InventoryCountSessionCard({
               if (!isBusy) onOpen?.(session)
             }}
           >
-            {t("Continue count")}
+            {t("Continue")}
           </button>
         </div>
       ) : null}
@@ -846,8 +847,8 @@ export function InventoryCountView({
       {searchNeedle ? (
         <p className="inventory-count-search-status" role="status">
           {visibleSessionCount === 0
-            ? `No counts match “${searchNeedle}”.`
-            : `Showing ${visibleSessionCount} of ${totalSessionCount} count${totalSessionCount === 1 ? '' : 's'}.`}
+            ? t('No counts match “{{search}}”.', { search: searchNeedle })
+            : t('Showing {{visible}} of {{total}} count.', { count: totalSessionCount, visible: visibleSessionCount, total: totalSessionCount })}
         </p>
       ) : null}
 
@@ -869,7 +870,6 @@ export function InventoryCountView({
               title={t("Active counts")}
               sessions={visibleActiveSessions}
               emptyTitle={searchNeedle && activeSessions.length > 0 ? t("No active counts match this search.") : t("No active counts.")}
-              emptyTitle={t("No active counts.")}
               emptyCopy=""
               isLoading={isLoadingSessions}
               onOpenSession={openSession}

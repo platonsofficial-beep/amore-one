@@ -12,6 +12,7 @@ import { formatStockQuantity } from '../../lib/stockUtils'
 import { getStockItemLocationBalances } from '../../services/stockLocationBalanceService'
 import { listWorkspaceStorages } from '../../services/workspaceStorageService'
 import { t } from '../../i18n/i18n'
+import { translateStockPlaceName } from '../../lib/stockLabels'
 
 const NEW_DESTINATION_HELPER =
   'First transfer to this storage will automatically create its inventory balance.'
@@ -69,7 +70,7 @@ export function StockTransferModal({
 
   const isBusy = isSaving || isSubmitting
   const sourceId = `${sourceStorage?.id ?? ''}`.trim()
-  const sourceLabel = sourceStorage?.name || sourceStorage?.locationKey || 'Storage'
+  const sourceLabel = translateStockPlaceName(sourceStorage?.name || sourceStorage?.locationKey) || t('Storage')
   const maxQuantity = Number(sourceQuantity) || 0
 
   const destinationOptions = useMemo(
@@ -79,13 +80,13 @@ export function StockTransferModal({
       && entry.active !== false
     )).map((entry) => {
       const id = `${entry.id}`.trim()
-      const label = entry.name || entry.locationKey || entry.id
+      const label = translateStockPlaceName(entry.name || entry.locationKey) || entry.id
       const hasBalance = destinationVersions.has(id)
       return {
         id,
         label,
         hasBalance,
-        displayLabel: hasBalance ? label : `${label} (New)`,
+        displayLabel: hasBalance ? label : t('{{place}} (New)', { place: label }),
         quantityVersion: hasBalance ? destinationVersions.get(id) : 1,
       }
     }),
@@ -157,22 +158,22 @@ export function StockTransferModal({
     const parsed = Number(quantity)
 
     if (!destId) {
-      setError('Choose a destination storage.')
+      setError(t('Choose a destination storage.'))
       return
     }
     if (!Number.isFinite(parsed) || parsed <= 0) {
-      setError('Enter a positive quantity to transfer.')
+      setError(t('Enter a positive quantity to transfer.'))
       return
     }
     if (parsed > maxQuantity) {
-      setError(`Transfer cannot exceed on-hand quantity (${formatStockQuantity(maxQuantity, item?.unit)}).`)
+      setError(t('Transfer cannot exceed on-hand quantity ({{amount}}).', { amount: formatStockQuantity(maxQuantity, item?.unit) }))
       return
     }
     if (
       !Number.isFinite(Number(expectedDestinationQuantityVersion))
       || Number(expectedDestinationQuantityVersion) < 1
     ) {
-      setError('Choose a destination storage.')
+      setError(t('Choose a destination storage.'))
       return
     }
 
@@ -255,7 +256,7 @@ export function StockTransferModal({
               className="stock-transfer-new-destination-hint"
               data-testid="stock-transfer-new-destination-hint"
             >
-              {NEW_DESTINATION_HELPER}
+              {t(NEW_DESTINATION_HELPER)}
             </p>
           ) : null}
 

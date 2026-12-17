@@ -15,6 +15,7 @@ import {
   submitStaffShelfCount,
 } from '../../services/staffShelfCountService'
 import { t } from '../../i18n/i18n'
+import { translateStockPlaceName } from '../../lib/stockLabels'
 
 function initialDrafts(rows) {
   const drafts = {}
@@ -61,7 +62,7 @@ export function StaffShelfCountSheet({
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const storageName = `${storage?.name ?? ''}`.trim() || 'Shelf'
+  const storageName = translateStockPlaceName(`${storage?.name ?? ''}`.trim()) || t('Shelf')
   const storageId = `${storage?.id ?? ''}`.trim()
 
   useEscapeToClose(() => {
@@ -71,12 +72,12 @@ export function StaffShelfCountSheet({
   const handleSubmit = async () => {
     if (isSubmitting || success) return
     if (!available) {
-      setError(STAFF_SHELF_COUNT_UNAVAILABLE_MESSAGE)
+      setError(t(STAFF_SHELF_COUNT_UNAVAILABLE_MESSAGE))
       return
     }
     const built = buildStaffShelfCountLines(rows, drafts)
     if (!built.ok) {
-      setError(built.error)
+      setError(t(built.error))
       return
     }
     setError('')
@@ -87,7 +88,7 @@ export function StaffShelfCountSheet({
         workspaceStorageId: storageId,
         lines: built.lines,
       })
-      setSuccess('Sent to a manager. Stock on this shelf stays as it is until they post the count.')
+      setSuccess(t('Sent to a manager. Stock on this shelf stays as it is until they post the count.'))
     } catch (submitError) {
       // No probe on open: a real submit that finds the function missing turns the sheet off.
       if (submitError?.message === STAFF_SHELF_COUNT_UNAVAILABLE_MESSAGE) {
@@ -138,13 +139,13 @@ export function StaffShelfCountSheet({
 
         {checked && !available ? (
           <p className="staff-shelf-count-status" role="status" data-testid="staff-shelf-count-unavailable">
-            {STAFF_SHELF_COUNT_UNAVAILABLE_MESSAGE}
+            {t(STAFF_SHELF_COUNT_UNAVAILABLE_MESSAGE)}
           </p>
         ) : null}
 
         {countable.length === 0 ? (
           <p className="staff-shelf-count-status" role="status">
-            {STAFF_SHELF_COUNT_EMPTY_MESSAGE}
+            {t(STAFF_SHELF_COUNT_EMPTY_MESSAGE)}
           </p>
         ) : (
           <ul className="staff-shelf-count-list">
@@ -164,7 +165,7 @@ export function StaffShelfCountSheet({
                     inputMode="decimal"
                     autoComplete="off"
                     className="staff-shelf-count-qty"
-                    aria-label={`Counted quantity for ${row.displayName}`}
+                    aria-label={t('Counted quantity for {{name}}', { name: row.displayName })}
                     value={drafts[row.stockItemId] ?? ''}
                     disabled={isSubmitting || Boolean(success) || (checked && !available)}
                     onChange={(event) => {

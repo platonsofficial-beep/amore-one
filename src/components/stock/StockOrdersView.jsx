@@ -13,6 +13,7 @@ import {
   formatStockOrderNumber,
   getStockOrderNextAction,
   resolveDisplayedOrderTotal,
+  getStockOrderOverdueDays,
   getStockOrderStatusLabel,
   getStockOrderStatusTone,
   isOrderPartiallyReceived,
@@ -95,13 +96,14 @@ function StockOrderCard({ order, stockItems = [], suppliers = [], onOpen, showCo
   const itemCount = order.items?.length ?? 0
   const estimate = resolveDisplayedOrderTotal(order, stockItems)
   const deliveryLabel = formatStockOrderDeliveryDate(order.expectedDeliveryDate, timeZone)
+  const overdueDays = getStockOrderOverdueDays(order, { timeZone })
   const showPartialBadge = isOrderPartiallyReceived(order)
   const isActionable = status === 'draft' || status === 'sent'
 
   return (
     <button
       type="button"
-      className={`stock-order-card panel staff-panel${isActionable ? ' is-actionable' : ''}${status === 'sent' ? ' is-awaiting-delivery' : ''}`}
+      className={`stock-order-card panel staff-panel${isActionable ? ' is-actionable' : ''}${status === 'sent' ? ' is-awaiting-delivery' : ''}${overdueDays > 0 ? ' is-overdue' : ''}`}
       onClick={() => onOpen(order)}
     >
       <div className="stock-order-card-top">
@@ -114,6 +116,11 @@ function StockOrderCard({ order, stockItems = [], suppliers = [], onOpen, showCo
           </strong>
         </div>
           <div className="stock-order-card-badges">
+          {overdueDays > 0 ? (
+            <span className="stock-order-status-badge tone-danger">
+              {t('Overdue by {{count}} day', { count: overdueDays })}
+            </span>
+          ) : null}
           {showPartialBadge ? (
             <span className="stock-order-status-badge tone-info">{t("Partial")}</span>
           ) : null}
@@ -160,12 +167,12 @@ function StockOrderCard({ order, stockItems = [], suppliers = [], onOpen, showCo
 
       <div className="stock-order-card-footer-meta">
         <p className="stock-order-card-created">
-          <span>{order.createdByName || 'System'}</span>
+          <span>{order.createdByName && order.createdByName !== 'System' ? order.createdByName : t('System')}</span>
           <span aria-hidden="true">·</span>
           <span>{formatStockOrderDate(order.createdAt, timeZone)}</span>
         </p>
         {deliveryLabel ? (
-          <p className="stock-order-card-delivery">
+          <p className={`stock-order-card-delivery${overdueDays > 0 ? ' is-overdue' : ''}`}>
             {t("Expected")} {deliveryLabel}
           </p>
         ) : null}
@@ -204,7 +211,7 @@ export function StockOrdersView({
   const [ordersMenuOpen, setOrdersMenuOpen] = useState(false)
   const [selectedOrder, setSelectedOrder] = useState(null)
   const [invoicedIds, setInvoicedIds] = useState(() => new Set())
-  const [statusFilter, setStatusFilter] = useState('all')
+  const [statusFilter, setStatusFilter] = useState('active')
   const [sortKey, setSortKey] = useState('newest')
 
   useEffect(() => {
@@ -255,10 +262,15 @@ export function StockOrdersView({
   }, [statusFilter, orders.length])
 
   const statusFilterCounts = useMemo(() => {
-    const counts = { all: orders.length }
+    const counts = {
+      all: orders.length,
+      active: orders.filter(
+        (order) => normalizeStockOrderStatus(order.status) !== 'cancelled',
+      ).length,
+    }
 
     STOCK_ORDER_STATUS_FILTERS.forEach((filter) => {
-      if (filter.id === 'all') return
+      if (filter.id === 'all' || filter.id === 'active') return
       counts[filter.id] = orders.filter(
         (order) => normalizeStockOrderStatus(order.status) === filter.id,
       ).length

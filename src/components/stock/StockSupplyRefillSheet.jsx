@@ -42,11 +42,21 @@ import {
 import { getWorkspaceStorageProducts } from '../../services/stockStorageCenterService'
 
 function compactSourceLabel(source) {
-  return formatSourceStockLabel(source).replace(/ Storage(?=:)/g, '')
+  const label = formatSourceStockLabel(source)
+  const separator = label.lastIndexOf(': ')
+  if (separator < 0) return label
+  const name = label.slice(0, separator)
+  const compactName = name
+    .replace(/ Storage$/i, '')
+    .replace(/ αποθήκη$/i, '')
+    .replace(/^Κύρια$/i, 'Κύρια')
+  return `${compactName}${label.slice(separator)}`
 }
 import { loadSupplyRefillCatalog, takeRefillLines } from '../../services/stockSupplyRefillService'
 import { transferStockBetweenLocations } from '../../services/stockMutationService'
 import { t } from '../../i18n/i18n'
+import { translateStockPlaceName } from '../../lib/stockLabels'
+import { formatInventoryUnitLabel } from '../../lib/inventoryUnitDisplay'
 
 function qtyLabel(value, unit) {
   return formatStockQuantity(value, unit)
@@ -71,7 +81,7 @@ function qtyLabel(value, unit) {
  */
 function SupplySetupMessage({ testId, plainText, className, onSetUpSupply }) {
   if (!onSetUpSupply) {
-    return <p className={className} data-testid={testId}>{plainText}</p>
+    return <p className={className} data-testid={testId}>{t(plainText)}</p>
   }
   return (
     <button
@@ -81,8 +91,8 @@ function SupplySetupMessage({ testId, plainText, className, onSetUpSupply }) {
       data-supply-setup-link="true"
       onClick={() => onSetUpSupply()}
     >
-      <span>{NOT_IN_SUPPLY_SHORT_LABEL}</span>{' '}
-      <span className="stock-supply-setup-link-cta">{SET_UP_SUPPLY_LABEL} <span aria-hidden="true">›</span></span>
+      <span>{t(NOT_IN_SUPPLY_SHORT_LABEL)}</span>{' '}
+      <span className="stock-supply-setup-link-cta">{t(SET_UP_SUPPLY_LABEL)} <span aria-hidden="true">›</span></span>
     </button>
   )
 }
@@ -99,7 +109,7 @@ export function StockSupplyRefillSheet({
   transfer = transferStockBetweenLocations,
 } = {}) {
   const destinationId = `${destinationStorage?.id ?? ''}`.trim()
-  const destinationName = destinationStorage?.name || destinationStorage?.locationKey || t("This storage")
+  const destinationName = translateStockPlaceName(destinationStorage?.name || destinationStorage?.locationKey) || t('This storage')
   const [status, setStatus] = useState(/** @type {'loading'|'ready'|'error'} */ ('loading'))
   const [loadError, setLoadError] = useState('')
   const [catalog, setCatalog] = useState(null)
@@ -201,14 +211,14 @@ export function StockSupplyRefillSheet({
     } catch (refreshError) {
       setTakeRows(applyTakeResults(takeSnapshot, results))
       setLines(applyRefillResults(refillSnapshot, results))
-      setNotice(`${moved} moved. ${failed} still here. ${refreshError?.message || t("Refresh failed.")}`)
+      setNotice(t('{{moved}} moved. {{failed}} still here. {{detail}}', { moved, failed, detail: refreshError?.message || t('Refresh failed.') }))
       if (moved > 0) await onCompleted?.()
       return
     }
     if (failed > 0) {
-      setNotice(`${moved} moved. ${failed} still need attention.`)
+      setNotice(t('{{moved}} moved. {{failed}} still need attention.', { moved, failed }))
     } else if (moved > 0) {
-      setNotice(moved === 1 ? '1 item moved from supply.' : `${moved} items moved from supply.`)
+      setNotice(t('{{count}} item moved from supply.', { count: moved }))
     }
     if (moved > 0) await onCompleted?.()
   }
@@ -284,11 +294,11 @@ export function StockSupplyRefillSheet({
         <div className="drawer-header">
           <div>
             <h3 id="supply-refill-title">
-              <span className="stock-supply-refill-title-full">{TAKE_FROM_SUPPLY_LABEL}</span>
+              <span className="stock-supply-refill-title-full">{t(TAKE_FROM_SUPPLY_LABEL)}</span>
               <span className="stock-supply-refill-title-short">{t("Take from supply")}</span>
             </h3>
             <p className="stock-modal-subtitle">
-              Into {destinationName}
+              {t('Into {{place}}', { place: destinationName })}
             </p>
           </div>
           <button
@@ -310,7 +320,7 @@ export function StockSupplyRefillSheet({
         ) : null}
 
         {status === 'ready' && supplyUnavailable ? (
-          <p className="stock-supply-refill-hint" role="status">{SUPPLY_FLAG_UNAVAILABLE_MESSAGE}</p>
+          <p className="stock-supply-refill-hint" role="status">{t(SUPPLY_FLAG_UNAVAILABLE_MESSAGE)}</p>
         ) : null}
         {status === 'ready' && noSupply ? (
           <div role="status">
@@ -346,7 +356,7 @@ export function StockSupplyRefillSheet({
                 data-testid="supply-suggested-tab"
                 onClick={() => setTab('suggested')}
               >
-                {SUGGESTED_TAB_LABEL}
+                {t(SUGGESTED_TAB_LABEL)}
               </button>
             </div>
 
@@ -377,7 +387,7 @@ export function StockSupplyRefillSheet({
                       >
                         <div className="stock-take-identity">
                           <strong>{row.name}</strong>
-                          {row.unit ? <span>{row.unit}</span> : null}
+                          {row.unit ? <span>{formatInventoryUnitLabel(row.unit)}</span> : null}
                         </div>
                         {row.sources.length === 0 ? (
                           <SupplySetupMessage
@@ -396,7 +406,7 @@ export function StockSupplyRefillSheet({
                                 data-testid="supply-take-source"
                                 data-storage-id={source.storageId}
                                 aria-pressed={row.sourceStorageId === source.storageId}
-                                aria-label={`${row.name} from ${source.storageName}`}
+                                aria-label={t('{{name}} from {{place}}', { name: row.name, place: translateStockPlaceName(source.storageName) })}
                                 data-compact-label={compactSourceLabel(source)}
                                 disabled={busy}
                                 onClick={() => {
@@ -412,7 +422,7 @@ export function StockSupplyRefillSheet({
                           <button
                             type="button"
                             data-testid="supply-take-minus"
-                            aria-label={`Decrease ${row.name}`}
+                            aria-label={t('Decrease {{name}}', { name: row.name })}
                             disabled={busy || row.sources.length === 0}
                             onClick={() => {
                               patchTakeRow(row.stockItemId, (entry) => stepTakeQuantity(entry, -1))
@@ -423,7 +433,7 @@ export function StockSupplyRefillSheet({
                           <input
                             inputMode="decimal"
                             data-testid="supply-take-qty"
-                            aria-label={`Quantity for ${row.name}`}
+                            aria-label={t('Quantity for {{name}}', { name: row.name })}
                             value={row.quantityInput ?? ''}
                             disabled={busy || row.sources.length === 0}
                             onChange={(event) => {
@@ -434,7 +444,7 @@ export function StockSupplyRefillSheet({
                           <button
                             type="button"
                             data-testid="supply-take-plus"
-                            aria-label={`Increase ${row.name}`}
+                            aria-label={t('Increase {{name}}', { name: row.name })}
                             disabled={busy || row.sources.length === 0}
                             onClick={() => {
                               patchTakeRow(row.stockItemId, (entry) => stepTakeQuantity(entry, 1))
@@ -450,12 +460,12 @@ export function StockSupplyRefillSheet({
                         ) : null}
                         {row.warning ? (
                           <p className="stock-take-warning" role="status" data-testid="supply-take-warning">
-                            {row.warning}
+                            {t(row.warning)}
                           </p>
                         ) : null}
                         {row.error ? (
                           <p className="stock-supply-refill-line-error" role="alert" data-testid="supply-take-error">
-                            {row.error}
+                            {t(row.error)}
                           </p>
                         ) : null}
                       </li>
@@ -463,8 +473,8 @@ export function StockSupplyRefillSheet({
                   </ul>
                 )}
 
-                <section className="stock-take-summary" aria-label={TAKE_LIST_LABEL} data-testid="supply-take-list">
-                  <h4>{TAKE_LIST_LABEL}</h4>
+                <section className="stock-take-summary" aria-label={t(TAKE_LIST_LABEL)} data-testid="supply-take-list">
+                  <h4>{t(TAKE_LIST_LABEL)}</h4>
                   {queued.length === 0 ? (
                     <p>{t("Add a quantity on one or more products, then take them together.")}</p>
                   ) : (
@@ -474,9 +484,9 @@ export function StockSupplyRefillSheet({
                           {row.name}
                           {' · '}
                           {row.quantity}
-                          {row.unit ? ` ${row.unit}` : ''}
+                          {row.unit ? ` ${formatInventoryUnitLabel(row.unit)}` : ''}
                           {' · '}
-                          {row.sourceStorageName}
+                          {translateStockPlaceName(row.sourceStorageName)}
                           {' · '}
                           {formatRemainingLabel(row.sourceAvailable, row.quantity)}
                         </li>
@@ -490,17 +500,17 @@ export function StockSupplyRefillSheet({
                     disabled={busy || queued.length === 0}
                     onClick={handleTakeList}
                   >
-                    {busy ? 'Moving…' : `${TAKE_SUBMIT_LABEL}${queued.length > 0 ? ` (${queued.length})` : ''}`}
+                    {busy ? t('Moving…') : `${t(TAKE_SUBMIT_LABEL)}${queued.length > 0 ? ` (${queued.length})` : ''}`}
                   </button>
                 </section>
               </div>
             ) : (
               <div role="tabpanel" id="supply-suggested-panel" aria-labelledby="supply-suggested-tab">
                 <p className="stock-supply-refill-hint" data-testid="supply-suggested-basis">
-                  {SUGGESTED_BASIS_LABEL}
+                  {t(SUGGESTED_BASIS_LABEL)}
                 </p>
                 {lines.length === 0 ? (
-                  <p className="stock-supply-refill-hint" role="status">{REFILL_AT_PAR_LABEL}</p>
+                  <p className="stock-supply-refill-hint" role="status">{t(REFILL_AT_PAR_LABEL)}</p>
                 ) : (
                   <ul className="stock-supply-refill-list">
                     {lines.map((line) => (
@@ -515,7 +525,7 @@ export function StockSupplyRefillSheet({
                             type="checkbox"
                             checked={line.selected === true}
                             disabled={busy || !line.transferable}
-                            aria-label={`Select ${line.name}`}
+                            aria-label={t('Select {{name}}', { name: line.name })}
                             onChange={(event) => {
                               const selected = event.target.checked && line.quantity > 0
                               setLines((current) => current.map((entry) => (
@@ -527,11 +537,11 @@ export function StockSupplyRefillSheet({
                         <div className="stock-supply-refill-identity">
                           <strong>{line.name}</strong>
                           <span>
-                            Last recorded {qtyLabel(line.onHand, line.unit)}
+                            {t('Last recorded {{amount}}', { amount: qtyLabel(line.onHand, line.unit) })}
                             {' · '}
-                            Par {qtyLabel(line.parQuantity, line.unit)}
+                            {t('Par {{amount}}', { amount: qtyLabel(line.parQuantity, line.unit) })}
                             {' · '}
-                            Suggested {qtyLabel(line.suggestedQuantity, line.unit)}
+                            {t('Suggested {{amount}}', { amount: qtyLabel(line.suggestedQuantity, line.unit) })}
                           </span>
                         </div>
                         {line.needsSupplierOrder ? (
@@ -549,7 +559,7 @@ export function StockSupplyRefillSheet({
                                 <select
                                   value={line.sourceStorageId}
                                   disabled={busy}
-                                  aria-label={`Source for ${line.name}`}
+                                  aria-label={t('Source for {{name}}', { name: line.name })}
                                   onChange={(event) => {
                                     const sourceId = event.target.value
                                     setLines((current) => current.map((entry) => (
@@ -576,13 +586,13 @@ export function StockSupplyRefillSheet({
                               </p>
                             )}
                             <p data-testid="supply-refill-available">
-                              Available {qtyLabel(line.sourceAvailable, line.unit)}
+                              {t('Available {{amount}}', { amount: qtyLabel(line.sourceAvailable, line.unit) })}
                             </p>
                             <label>
-                              <span>Qty {line.unit ? `(${line.unit})` : ''}</span>
+                              <span>{line.unit ? t('Qty ({{unit}})', { unit: formatInventoryUnitLabel(line.unit) }) : t('Qty')}</span>
                               <input
                                 inputMode="decimal"
-                                aria-label={`Quantity for ${line.name}`}
+                                aria-label={t('Quantity for {{name}}', { name: line.name })}
                                 value={line.quantityInput ?? ''}
                                 disabled={busy}
                                 onChange={(event) => {
@@ -599,7 +609,7 @@ export function StockSupplyRefillSheet({
                         )}
                         {line.error ? (
                           <p className="stock-supply-refill-line-error" role="alert" data-testid="supply-refill-line-error">
-                            {line.error}
+                            {t(line.error)}
                           </p>
                         ) : null}
                       </li>
@@ -614,7 +624,7 @@ export function StockSupplyRefillSheet({
                     disabled={busy || selectedCount === 0}
                     onClick={handleTakeSelected}
                   >
-                    {busy ? 'Moving…' : `${TAKE_SELECTED_LABEL}${selectedCount > 0 ? ` (${selectedCount})` : ''}`}
+                    {busy ? t('Moving…') : `${t(TAKE_SELECTED_LABEL)}${selectedCount > 0 ? ` (${selectedCount})` : ''}`}
                   </button>
                 </div>
               </div>

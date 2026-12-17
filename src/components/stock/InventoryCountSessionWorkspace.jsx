@@ -14,11 +14,12 @@ import {
   updateInventoryCountItem,
 } from '../../services/inventoryCountService'
 import { t } from '../../i18n/i18n'
+import { translateStockCatalogLine, translateStockCatalogTerm, translateStockPlaceName } from '../../lib/stockLabels'
 
 const LOCATION_STATE_LABEL = {
   completed: 'Completed',
   current: 'Current',
-  not_started: t("Not started"),
+  not_started: 'Not started',
 }
 
 const LINE_STATUS_LABEL = {
@@ -93,7 +94,7 @@ function varianceTone(value) {
 
 function formatLineStatus(lineStatus) {
   const normalized = `${lineStatus ?? 'pending'}`.trim().toLowerCase() || 'pending'
-  return LINE_STATUS_LABEL[normalized] ?? 'Pending'
+  return t(LINE_STATUS_LABEL[normalized] ?? 'Pending')
 }
 
 function isNegativeCountedQuantity(value) {
@@ -111,8 +112,8 @@ function mapItemForDisplay(item) {
   return {
     id: item.id,
     name: formatInventoryCountItemLabel(item),
-    meta: formatItemMetaLine(category, itemType),
-    unit: item.unit || '—',
+    meta: translateStockCatalogLine(formatItemMetaLine(category, itemType)),
+    unit: translateStockCatalogTerm(item.unit) || '—',
     expected: formatQuantity(item.expectedSnapshot),
     counted: item.countedQuantity === null || item.countedQuantity === undefined || negative
       ? ''
@@ -127,7 +128,7 @@ export function inventoryCountModeLabel(visibility) {
   const value = `${visibility ?? ''}`.trim().toLowerCase()
   if (value === 'blind') return t("Blind Count")
   if (value === 'open') return t("Open count")
-  return 'Count'
+  return t('Count')
 }
 
 function recountLocationItems(items) {
@@ -238,15 +239,13 @@ export function getFinishCountDisabledReason(sessionStatus, locations = []) {
 
   const progress = getSessionProgress(locations)
   if (progress.remainingItems > 0) {
-    return progress.remainingItems === 1
-      ? '1 item is still pending.'
-      : `${progress.remainingItems} items are still pending.`
+    return t('{{count}} item is still pending.', { count: progress.remainingItems })
   }
 
   if (progress.totalLocations > 0 && progress.completedLocations < progress.totalLocations) {
-    const currentName = `${locations.find((location) => location.status === 'current')?.name ?? ''}`.trim()
+    const currentName = translateStockPlaceName(`${locations.find((location) => location.status === 'current')?.name ?? ''}`.trim())
     if (currentName) {
-      return `Complete all locations before finishing this count. Current location: ${currentName}.`
+      return t('Complete all locations before finishing this count. Current location: {{place}}.', { place: currentName })
     }
     return t("Complete all locations before finishing this count.")
   }
@@ -259,7 +258,7 @@ export function getFinishCountDisabledReason(sessionStatus, locations = []) {
  * Routine pending-item text duplicates the progress KPI and stays on the button title.
  */
 export function isRoutinePendingCountReason(reason) {
-  return /^\d+ items? (?:is|are) still pending\.$/.test(`${reason ?? ''}`.trim())
+  return /^(?:\d+ items? (?:is|are) still pending\.|\d+ είδ(?:ος εκκρεμεί|η εκκρεμούν) ακόμα\.)$/.test(`${reason ?? ''}`.trim())
 }
 
 export function shouldShowFinishCountDisabledBanner(reason) {
@@ -325,7 +324,7 @@ export function getLocationReadinessLabel(location) {
     return t("All items counted · Waiting to become current")
   }
 
-  return LOCATION_STATE_LABEL[status] || t("Not started")
+  return t(LOCATION_STATE_LABEL[status] || 'Not started')
 }
 
 /**
@@ -365,7 +364,7 @@ export function getCompleteLocationDisabledReason({
     const name = `${currentLocationName ?? ''}`.trim()
     // S-19 (phone landscape only): no literal placeholder when no location is current.
     if (!name && phoneLandscapeCopy) return t("Finish the location you’re on first.")
-    return `Complete “${name || 'the current location'}” first.`
+    return t('Complete “{{place}}” first.', { place: translateStockPlaceName(name) || t('the current location') })
   }
 
   const remaining = Math.max(
@@ -373,9 +372,7 @@ export function getCompleteLocationDisabledReason({
     (Number(selectedLocation.totalItems) || 0) - (Number(selectedLocation.countedItems) || 0),
   )
   if (remaining > 0) {
-    return remaining === 1
-      ? '1 item is still pending.'
-      : `${remaining} items are still pending.`
+    return t('{{count}} item is still pending.', { count: remaining })
   }
 
   return ''
@@ -720,8 +717,11 @@ export function InventoryCountSessionWorkspace({
 
   const getLocationLabel = (location) => {
     const raw = `${location?.name ?? ''}`
-    if (!isPhoneLandscapeView || !storageNameByKey || !location) return raw
-    return storageNameByKey[`${location.locationKey ?? raw}`.trim().toLowerCase()] || raw
+    if (!location) return ''
+    const mapped = isPhoneLandscapeView && storageNameByKey
+      ? storageNameByKey[`${location.locationKey ?? raw}`.trim().toLowerCase()]
+      : ''
+    return translateStockPlaceName(mapped || raw)
   }
 
   useEffect(() => {
@@ -1066,7 +1066,7 @@ export function InventoryCountSessionWorkspace({
     const parsed = parseCountedDraft(rawValue)
     if (!parsed.ready) {
       if (parsed.invalid) {
-        setSaveError('Counted quantity must be a valid non-negative number.')
+        setSaveError(t('Counted quantity must be a valid non-negative number.'))
       }
       return
     }
@@ -1117,7 +1117,7 @@ export function InventoryCountSessionWorkspace({
           if (rollback) {
             setLocations((current) => patchItemInLocations(current, itemId, rollback))
           }
-          setSaveError('Counted quantity must be a valid non-negative number.')
+          setSaveError(t('Counted quantity must be a valid non-negative number.'))
         }
         return
       }
@@ -1142,11 +1142,11 @@ export function InventoryCountSessionWorkspace({
 
     const trimmed = `${nextValue ?? ''}`
     if (trimmed !== '' && !/^\d*\.?\d*$/.test(trimmed)) {
-      setSaveError('Counted quantity must be a valid non-negative number.')
+      setSaveError(t('Counted quantity must be a valid non-negative number.'))
       return
     }
     if (isNegativeCountedQuantity(trimmed)) {
-      setSaveError('Counted quantity must be a valid non-negative number.')
+      setSaveError(t('Counted quantity must be a valid non-negative number.'))
       return
     }
 
@@ -1197,14 +1197,14 @@ export function InventoryCountSessionWorkspace({
   )
   const bannerError = saveError || loadError
   const unsavedLabel = isSaving
-    ? 'Saving…'
+    ? t('Saving…')
     : saveError
       ? t("Save failed")
       : t("All changes saved")
   const sessionStatusLabel = sessionStatus === 'counting_complete'
     ? t("Counting Complete")
     : sessionStatus === 'paused'
-      ? 'Paused'
+      ? t('Paused')
       : t("In Progress")
   const showCountingCompleteBanner = sessionStatus === 'counting_complete'
   const hideExpected = sessionVisibility === 'blind'
@@ -1219,8 +1219,8 @@ export function InventoryCountSessionWorkspace({
     && !isCompletingLocation
     && !(sessionStatus === 'in_progress' && isSaving)
   const pauseButtonLabel = isTogglingPause
-    ? (sessionStatus === 'paused' ? 'Resuming…' : 'Pausing…')
-    : (isSessionPaused ? 'Resume' : 'Pause')
+    ? (sessionStatus === 'paused' ? t('Resuming…') : t('Pausing…'))
+    : (isSessionPaused ? t('Resume') : t('Pause'))
 
   const selectLocation = (locationId) => {
     setSelectedLocationId(locationId)
@@ -1258,7 +1258,7 @@ export function InventoryCountSessionWorkspace({
           if (rollback) {
             setLocations((current) => patchItemInLocations(current, itemId, rollback))
           }
-          setSaveError('Counted quantity must be a valid non-negative number.')
+          setSaveError(t('Counted quantity must be a valid non-negative number.'))
         }
         continue
       }
@@ -1504,7 +1504,7 @@ export function InventoryCountSessionWorkspace({
     }
   }
 
-  const selectedLocationName = selectedLocation ? getLocationLabel(selectedLocation) : 'Location'
+  const selectedLocationName = selectedLocation ? getLocationLabel(selectedLocation) : t('Location')
   const displayedLocationItems = getDisplayedLocationItems(selectedLocation?.items ?? [], itemSearch)
   const canConfirmFinish = Boolean(
     finishPreview?.canPost
@@ -1667,7 +1667,7 @@ export function InventoryCountSessionWorkspace({
                     <input
                       type="search"
                       className="inventory-count-session-search-input"
-                      placeholder={`Search ${selectedLocationName} items...`}
+                      placeholder={t('Search {{place}} items...', { place: selectedLocationName })}
                       value={itemSearch}
                       onChange={(event) => setItemSearch(event.target.value)}
                       autoComplete="off"
@@ -1686,13 +1686,13 @@ export function InventoryCountSessionWorkspace({
                 <article className="inventory-count-session-progress-card" aria-label={t("Session progress")}>
                   <p className="inventory-count-session-progress-percent">{progress.percentage}%</p>
                   <p className="inventory-count-session-progress-primary">
-                    {progress.totalCounted} / {progress.totalIncluded} counted
+                    {t('{{counted}} / {{total}} counted', { counted: progress.totalCounted, total: progress.totalIncluded })}
                   </p>
                   <p className="inventory-count-session-progress-secondary">
-                    {progress.completedLocations} / {progress.totalLocations} locations complete
+                    {t('{{completed}} / {{total}} locations complete', { completed: progress.completedLocations, total: progress.totalLocations })}
                   </p>
                   <p className="inventory-count-session-progress-secondary">
-                    {progress.skipped} skipped
+                    {t('{{count}} skipped', { count: progress.skipped })}
                   </p>
                 </article>
               </div>
@@ -1716,8 +1716,7 @@ export function InventoryCountSessionWorkspace({
                   <div className="inventory-count-inactive-location-guidance-copy">
                     <strong>{t("Location not active yet")}</strong>
                     <p>
-                      You may review or count items here, but this location cannot be completed
-                      until the current location is finished.
+                      {t('You may review or count items here, but this location cannot be completed until the current location is finished.')}
                     </p>
                     <p>
                       <span className="inventory-count-inactive-location-guidance-label">{t("Current location:")}</span>
@@ -1738,17 +1737,17 @@ export function InventoryCountSessionWorkspace({
               <div
                 className={`inventory-count-session-spreadsheet${hideExpected ? ' is-blind-count' : ''}`}
                 style={hideExpected ? INVENTORY_COUNT_BLIND_SPREADSHEET_COLUMNS : INVENTORY_COUNT_SPREADSHEET_COLUMNS}
-                aria-label={`${selectedLocationName} items`}
+                aria-label={t('{{place}} items', { place: selectedLocationName })}
               >
                 {selectedLocation?.items.length === 0 ? (
                   <div className="stock-empty-state inventory-count-session-table-wrap">
                     <h4>{t("No items in this location")}</h4>
-                    <p>No snapshot items were found for {selectedLocationName}.</p>
+                    <p>{t('No snapshot items were found for {{place}}.', { place: selectedLocationName })}</p>
                   </div>
                 ) : displayedLocationItems.length === 0 ? (
                   <div className="stock-empty-state inventory-count-session-table-wrap">
                     <h4>{t("No matching items")}</h4>
-                    <p>No items match the current search in {selectedLocationName}.</p>
+                    <p>{t('No items match the current search in {{place}}.', { place: selectedLocationName })}</p>
                   </div>
                 ) : (
                   <>
@@ -1785,7 +1784,7 @@ export function InventoryCountSessionWorkspace({
                         <div
                           key={item.id}
                           role="row"
-                          className={`inventory-count-session-spreadsheet-row is-status-${item.status.toLowerCase()}`}
+                          className={`inventory-count-session-spreadsheet-row is-status-${item.lineStatus || 'pending'}`}
                           data-count-item-id={item.id}
                         >
                           <div className="inventory-count-session-spreadsheet-cell inventory-count-session-item-cell">
@@ -1806,7 +1805,7 @@ export function InventoryCountSessionWorkspace({
                               min="0"
                               enterKeyHint="next"
                               data-count-item-id={item.id}
-                              aria-label={`Counted quantity for ${item.name}`}
+                              aria-label={t('Counted quantity for {{name}}', { name: item.name })}
                               value={item.counted}
                               disabled={!isCountEditable}
                               aria-disabled={!isCountEditable}
@@ -1818,7 +1817,7 @@ export function InventoryCountSessionWorkspace({
                             />
                           </div>
                           <div className="inventory-count-session-spreadsheet-cell is-status">
-                            <span className={`inventory-count-session-status-pill is-${item.status.toLowerCase()}`}>
+                            <span className={`inventory-count-session-status-pill is-${item.lineStatus || 'pending'}`}>
                               {item.status}
                             </span>
                           </div>
@@ -1868,7 +1867,7 @@ export function InventoryCountSessionWorkspace({
                   void handleCompleteLocation()
                 }}
               >
-                {isCompletingLocation ? 'Completing…' : t("Complete Location")}
+                {isCompletingLocation ? t('Completing…') : t('Complete Location')}
               </button>
             </div>
           </footer>
@@ -1946,7 +1945,7 @@ export function InventoryCountSessionWorkspace({
                     key={label}
                     className={`inventory-count-finish-preview-summary-card ${toneClass}`.trim()}
                   >
-                    <span className="inventory-count-session-meta-label">{label}</span>
+                    <span className="inventory-count-session-meta-label">{t(label)}</span>
                     <span className="inventory-count-finish-preview-summary-value">
                       {value}
                     </span>
@@ -2022,9 +2021,9 @@ export function InventoryCountSessionWorkspace({
                           className="staff-status-banner inventory-count-finish-preview-banner is-skipped"
                           role="status"
                         >
-                          Skipped: {formatInventoryCountItemLabel(line)}
-                          {line.storageLocation ? ` · ${line.storageLocation}` : ''}
-                          . {line.warning}
+                          {t('Skipped: {{name}}', { name: formatInventoryCountItemLabel(line) })}
+                          {line.storageLocation ? ` · ${translateStockPlaceName(line.storageLocation)}` : ''}
+                          . {t(line.warning)}
                         </div>
                       ))}
                     </div>
@@ -2063,12 +2062,12 @@ export function InventoryCountSessionWorkspace({
                                   </span>
                                   {line.unit ? (
                                     <span className="inventory-count-finish-preview-item-unit">
-                                      {line.unit}
+                                      {translateStockCatalogTerm(line.unit)}
                                     </span>
                                   ) : null}
                                 </td>
                                 <td className="inventory-count-finish-preview-location">
-                                  {line.storageLocation || '—'}
+                                  {translateStockPlaceName(line.storageLocation) || '—'}
                                 </td>
                                 <td className="is-numeric">
                                   {formatQuantity(line.expectedSnapshot)}

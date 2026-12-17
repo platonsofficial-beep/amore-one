@@ -36,6 +36,7 @@ import {
   getStockItemInsights,
 } from '../../lib/stockInsights'
 import { StockUsageCostReport } from './StockUsageCostReport'
+import { getStockMovementsInPeriod } from '../../services/stockMovementService'
 import {
   buildStockDashboardSummary,
   buildTodayStockActivitySummary,
@@ -95,6 +96,14 @@ function StockLayoutModeIcon({ icon }) {
       <rect x="1.5" y="1.5" width="13" height="13" rx="2" fill="none" stroke="currentColor" strokeWidth="1.4" />
     </svg>
   )
+}
+
+
+/** Group headers: built-in category/type/place names localize; supplier names stay as typed. */
+function translateStockGroupLabel(label, groupBy) {
+  if (groupBy === 'location') return translateStockPlaceName(label)
+  if (groupBy === 'supplier') return label
+  return translateStockCatalogTerm(label)
 }
 
 function StockSortDropdown({
@@ -235,7 +244,7 @@ function StockItemCard({
               onToggleSelect?.()
             }}
             aria-pressed={isSelected}
-            aria-label={isSelected ? `Deselect ${displayTitle}` : `Select ${displayTitle}`}
+            aria-label={isSelected ? t('Deselect {{name}}', { name: displayTitle }) : t('Select {{name}}', { name: displayTitle })}
           >
             {isSelected ? '✓' : ''}
           </button>
@@ -446,7 +455,7 @@ function StockListRow({
               onToggleSelect?.()
             }}
             aria-pressed={isSelected}
-            aria-label={isSelected ? `Deselect ${displayTitle}` : `Select ${displayTitle}`}
+            aria-label={isSelected ? t('Deselect {{name}}', { name: displayTitle }) : t('Select {{name}}', { name: displayTitle })}
           >
             {isSelected ? '✓' : ''}
           </button>
@@ -484,7 +493,7 @@ function StockListRow({
             {formatStockQuantity(item.currentQuantity, item.unit)}
           </span>
           <span className="stock-list-stock-min">
-            Min {formatStockQuantity(item.minimumQuantity, item.unit)}
+            {t('Min {{amount}}', { amount: formatStockQuantity(item.minimumQuantity, item.unit) })}
           </span>
         </div>
       </td>
@@ -554,7 +563,7 @@ function StockListMobileCard({
               onToggleSelect?.()
             }}
             aria-pressed={isSelected}
-            aria-label={isSelected ? `Deselect ${displayTitle}` : `Select ${displayTitle}`}
+            aria-label={isSelected ? t('Deselect {{name}}', { name: displayTitle }) : t('Select {{name}}', { name: displayTitle })}
           >
             {isSelected ? '✓' : ''}
           </button>
@@ -724,7 +733,7 @@ function StockCompactRow({
             onToggleSelect?.()
           }}
           aria-pressed={isSelected}
-          aria-label={isSelected ? `Deselect ${displayTitle}` : `Select ${displayTitle}`}
+          aria-label={isSelected ? t('Deselect {{name}}', { name: displayTitle }) : t('Select {{name}}', { name: displayTitle })}
         >
           {isSelected ? '✓' : ''}
         </button>
@@ -869,7 +878,7 @@ function StockBulkFieldModal({
     const trimmed = `${value ?? ''}`.trim()
 
     if (!trimmed) {
-      setError('Choose or enter a value.')
+      setError(t('Choose or enter a value.'))
       return
     }
 
@@ -896,7 +905,7 @@ function StockBulkFieldModal({
         <div className="drawer-header">
           <div>
             <h3>{title}</h3>
-            <p className="stock-modal-subtitle">{selectedItems.length} selected product{selectedItems.length === 1 ? '' : 's'}</p>
+            <p className="stock-modal-subtitle">{t('{{count}} selected product', { count: selectedItems.length })}</p>
           </div>
           <button type="button" className="icon-btn" onClick={handleDismiss} disabled={isBusy} aria-label={t("Close")}>✕</button>
         </div>
@@ -924,7 +933,7 @@ function StockBulkFieldModal({
                 variant="select"
                 disabled={isBusy}
                 required
-                emptyLabel="Select location"
+                emptyLabel={t('Select location')}
                 onChange={setValue}
               />
             </label>
@@ -1188,10 +1197,39 @@ export function StockDashboardView({
   // KPIs / needs-attention stay on active catalog only (unchanged dashboard math).
   const summary = useMemo(() => buildStockDashboardSummary(activeCatalogItems), [activeCatalogItems])
   const ordersSummary = useMemo(() => buildStockOrdersOperationsSummary(stockOrders), [stockOrders])
+  const [todayMovements, setTodayMovements] = useState(null)
+  useEffect(() => {
+    if (!workspaceId) {
+      setTodayMovements(null)
+      return undefined
+    }
+    let cancelled = false
+    const start = new Date()
+    start.setHours(0, 0, 0, 0)
+    const end = new Date(start)
+    end.setDate(end.getDate() + 1)
+    // All of today's movements, so "What changed today" counts every
+    // movement, not only each item's latest one.
+    getStockMovementsInPeriod(workspaceId, {
+      after: new Date(start.getTime() - 1000).toISOString(),
+      before: end.toISOString(),
+    }).then((result) => {
+      if (!cancelled) setTodayMovements(result?.movements ?? [])
+    }).catch(() => {
+      if (!cancelled) setTodayMovements(null)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [workspaceId, activeCatalogItems])
   const todayActivityLine = useMemo(() => {
-    const activity = buildTodayStockActivitySummary(activeCatalogItems, getCurrentDateKey())
+    const activity = buildTodayStockActivitySummary(
+      activeCatalogItems,
+      getCurrentDateKey(),
+      todayMovements,
+    )
     return formatTodayStockActivityLine(activity)
-  }, [activeCatalogItems])
+  }, [activeCatalogItems, todayMovements])
   const toOrderGroups = useMemo(
     () => buildToOrderSupplierGroups(activeCatalogItems, suppliers),
     [activeCatalogItems, suppliers],
@@ -1449,12 +1487,12 @@ export function StockDashboardView({
           <section
             key={group.key || 'all'}
             className="stock-group-section"
-            aria-label={group.label || t("Stock products")}
+            aria-label={group.label ? translateStockGroupLabel(group.label, groupBy) : t("Stock products")}
           >
             {group.label ? (
               <header className="stock-group-header">
                 <h3 className="stock-group-title">
-                  {group.label}
+                  {translateStockGroupLabel(group.label, groupBy)}
                   <span className="stock-group-count">({group.items.length})</span>
                 </h3>
               </header>
@@ -1571,7 +1609,7 @@ export function StockDashboardView({
             value={categoryFilter}
             options={categoryOptions}
             onChange={setCategoryFilter}
-            ariaLabel="Stock categories"
+            ariaLabel={t("Stock categories")}
           />
         </div>
 
@@ -1629,7 +1667,7 @@ export function StockDashboardView({
               value={groupBy}
               options={STOCK_GROUP_BY_OPTIONS}
               onChange={setGroupBy}
-              ariaLabel="Group stock items"
+              ariaLabel={t("Group stock items")}
             />
           </div>
 
@@ -1639,7 +1677,7 @@ export function StockDashboardView({
               value={sortKey}
               options={STOCK_SORT_OPTIONS}
               onChange={setSortKey}
-              ariaLabel="Sort stock items"
+              ariaLabel={t("Sort stock items")}
             />
           </div>
 
@@ -1859,7 +1897,7 @@ export function StockDashboardView({
                 </button>
               ) : null}
               {ordersSummary.pendingCount > 0 && typeof onOpenOrders === 'function' ? (
-                <button type="button" className="stock-text-btn" onClick={() => onOpenOrders('all')}>
+                <button type="button" className="stock-text-btn" onClick={() => onOpenOrders('active')}>
                   {t("View orders")}
                 </button>
               ) : null}
@@ -1879,7 +1917,7 @@ export function StockDashboardView({
               <ul className="stock-today-groups">
                 {visibleCountGroups.map((group) => (
                   <li key={group.storage}>
-                    <span>{group.storage}</span>
+                    <span>{translateStockPlaceName(group.storage)}</span>
                     <span>{group.count}</span>
                   </li>
                 ))}
@@ -1889,6 +1927,13 @@ export function StockDashboardView({
             )}
             {hiddenCountItems > 0 ? (
               <p className="stock-today-card-more">{t('+{{count}} in other storages', { count: hiddenCountItems })}</p>
+            ) : null}
+            {Number(stockLiveSnapshot?.pendingCountSessions) > 0 ? (
+              <p className="stock-today-card-more">
+                {Number(stockLiveSnapshot?.pausedCountSessions) > 0
+                  ? t('{{count}} count paused — continue', { count: Number(stockLiveSnapshot.pausedCountSessions) })
+                  : t('{{count}} count in progress', { count: Number(stockLiveSnapshot.pendingCountSessions) })}
+              </p>
             ) : null}
             {typeof onOpenCounts === 'function' && toCountTotal > 0 ? (
               <button type="button" className="stock-text-btn" onClick={onOpenCounts}>
@@ -1919,7 +1964,7 @@ export function StockDashboardView({
             <div className="stock-filtered-context-copy">
               <h3 className="stock-filtered-context-title">{filteredContextLabel}</h3>
               <p className="stock-filtered-context-count">
-                {filteredProductCount} product{filteredProductCount === 1 ? '' : 's'}
+                {t('{{count}} product', { count: filteredProductCount })}
               </p>
             </div>
             <button
@@ -1949,7 +1994,7 @@ export function StockDashboardView({
             {allVisibleSelected ? t("Deselect all") : t("Select all visible")}
           </button>
           <span className="stock-selection-bar-count">
-            {selectedItems.length} selected
+            {t('{{count}} selected', { count: selectedItems.length })}
           </span>
         </div>
       ) : null}
@@ -1957,7 +2002,7 @@ export function StockDashboardView({
       {selectionMode && canManage && selectedItems.length > 0 ? (
         <div className="stock-bulk-toolbar" aria-label={t("Bulk actions")}>
           <p className="stock-bulk-toolbar-label">
-            {t("Selected:")} <strong>{selectedItems.length}</strong> product{selectedItems.length === 1 ? '' : 's'}
+            {t("Selected:")} <strong>{selectedItems.length}</strong> {t('product word', { count: selectedItems.length })}
           </p>
           <div className="stock-bulk-toolbar-actions">
             <div

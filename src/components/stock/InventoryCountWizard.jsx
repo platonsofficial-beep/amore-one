@@ -5,6 +5,7 @@ import {
   listInventoryCountStorageLocations,
 } from '../../services/inventoryCountService'
 import { t } from '../../i18n/i18n'
+import { translateStockPlaceName } from '../../lib/stockLabels'
 
 const COUNT_TYPES = [
   {
@@ -207,8 +208,8 @@ export function InventoryCountWizard({ isOpen, onClose, onStartSession }) {
         : isStep4Valid
 
   const primaryActionLabel = step === 4
-    ? (isStartingSession ? 'Starting…' : t("Start count"))
-    : 'Continue'
+    ? (isStartingSession ? t('Starting…') : t('Start count'))
+    : t('Continue')
   const isPrimaryDisabled = !canContinue || isStartingSession
 
   const handleClose = () => {
@@ -476,7 +477,7 @@ export function InventoryCountWizard({ isOpen, onClose, onStartSession }) {
                         {LOCATION_CARD_ICON}
                       </span>
                       <span className="inventory-count-type-card-copy">
-                        <span className="inventory-count-type-card-title">{location}</span>
+                        <span className="inventory-count-type-card-title">{translateStockPlaceName(location)}</span>
                         <span className="inventory-count-type-card-description">
                           {t("Venue stock location")}
                         </span>
@@ -642,12 +643,12 @@ export function InventoryCountWizard({ isOpen, onClose, onStartSession }) {
                   </button>
                 </div>
                 <p className="inventory-count-review-meta">
-                  {selectedLocationItems.length} location{selectedLocationItems.length === 1 ? '' : 's'}
+                  {t('{{count}} location', { count: selectedLocationItems.length })}
                 </p>
                 <div className="inventory-count-review-chips">
                   {selectedLocationItems.map((location) => (
                     <span key={location.id} className="inventory-count-review-chip">
-                      {location.title}
+                      {translateStockPlaceName(location.title)}
                     </span>
                   ))}
                 </div>

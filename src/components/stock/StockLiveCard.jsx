@@ -25,6 +25,8 @@ export function StockLiveCard({
   parsStatus = 'ready',
   stockOrders = [],
   lastInventoryCountAt = null,
+  pendingCountSessions = 0,
+  pausedCountSessions = 0,
   now = new Date(),
   timeZone = '',
   onOpenHealth,
@@ -56,6 +58,8 @@ export function StockLiveCard({
     parsReady: parsStatus === 'ready' && parsReady,
     orders: stockOrders,
     lastInventoryCountAt,
+    pendingCountSessions,
+    pausedCountSessions,
     now,
     timeZone,
   })
@@ -84,6 +88,9 @@ export function StockLiveCard({
           onClick={sharedHealth ? (onOpenHealth || onOpenBelowPar) : onOpenBelowPar}
         />
         <LiveRow label={facts.draftLabel} tone={facts.draftTone} onClick={onOpenDrafts} />
+        {facts.pendingCountSessions > 0 ? (
+          <LiveRow label={facts.pendingCountLabel} tone="warning" onClick={onOpenCounts} />
+        ) : null}
         <LiveRow label={facts.lastCountLabel} onClick={onOpenCounts} />
       </div>
     </section>

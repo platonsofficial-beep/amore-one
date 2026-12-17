@@ -14,11 +14,12 @@ import {
 } from '../../services/inventoryCountService'
 import { getStockMovementsInPeriod } from '../../services/stockMovementService'
 import { t } from '../../i18n/i18n'
+import { translateStockCatalogTerm } from '../../lib/stockLabels'
 
 function countLabel(session, timeZone) {
   const when = formatTimestampDayAndTime24(session.postedAt, 'Posted', timeZone)
   const kind = session.countTypeLabel || 'Count'
-  return `${when} · ${kind}`
+  return `${when} · ${t(kind)}`
 }
 
 function moneyLabel(value, quantityMissing) {
@@ -94,7 +95,7 @@ export function StockUsageCostReport({
     }
     if (Date.parse(opening.postedAt) >= Date.parse(closing.postedAt)) {
       setReport(null)
-      setReportError('Closing count must be after the opening count.')
+      setReportError(t('Closing count must be after the opening count.'))
       return undefined
     }
 
@@ -145,7 +146,7 @@ export function StockUsageCostReport({
           <div>
             <h3 id="stock-usage-report-title">{t("Usage report")}</h3>
             <p className="stock-modal-subtitle">
-              Opening + Received − Waste − Logged use ± Transfers ± Adjustments − Closing = Used
+              {t('Opening')} + {t('Received')} − {t('Waste')} − {t('Logged use')} ± {t('Transfers')} ± {t('Adjustments')} − {t('Closing')} = {t('Used')}
             </p>
           </div>
           <button type="button" className="icon-btn" onClick={onClose} aria-label={t("Close")}>✕</button>
@@ -191,18 +192,18 @@ export function StockUsageCostReport({
 
         {summary ? (
           <div className="stock-usage-report-summary" data-testid="stock-usage-report-summary">
-            <span>{summary.productCount} product{summary.productCount === 1 ? '' : 's'}</span>
+            <span>{t('{{count}} product', { count: summary.productCount })}</span>
             <span>
-              Usage cost {summary.hasUsageCost ? formatStockPurchasePrice(summary.usageCost) : t("No cost")}
+              {t('Usage cost')} {summary.hasUsageCost ? formatStockPurchasePrice(summary.usageCost) : t("No cost")}
             </span>
             <span>
-              Waste cost {summary.hasWasteCost ? formatStockPurchasePrice(summary.wasteCost) : t("No cost")}
+              {t('Waste cost')} {summary.hasWasteCost ? formatStockPurchasePrice(summary.wasteCost) : t("No cost")}
             </span>
             {summary.missingCountCount > 0 ? (
-              <span>{summary.missingCountCount} missing a count</span>
+              <span>{t('{{count}} missing a count', { count: summary.missingCountCount })}</span>
             ) : null}
             {summary.missingCostCount > 0 ? (
-              <span>{summary.missingCostCount} with no cost</span>
+              <span>{t('{{count}} with no cost', { count: summary.missingCostCount })}</span>
             ) : null}
             {summary.movementHistoryTruncated ? (
               <span>{t("Movement history was cut off. Used is hidden.")}</span>
@@ -214,19 +215,19 @@ export function StockUsageCostReport({
           {(report?.categories ?? []).map((category) => (
             <section key={category.category} className="stock-usage-report-category">
               <header>
-                <h4>{category.category}</h4>
+                <h4>{translateStockCatalogTerm(category.category)}</h4>
                 <p>
-                  {category.hasUsageCost ? `Usage ${formatStockPurchasePrice(category.usageCost)}` : t("No usage cost")}
+                  {category.hasUsageCost ? `${t('Usage')} ${formatStockPurchasePrice(category.usageCost)}` : t("No usage cost")}
                   {' · '}
-                  {category.hasWasteCost ? `Waste ${formatStockPurchasePrice(category.wasteCost)}` : t("No waste cost")}
-                  {category.missingCostCount > 0 ? ` · ${category.missingCostCount} with no cost` : ''}
-                  {category.missingCountCount > 0 ? ` · ${category.missingCountCount} missing a count` : ''}
+                  {category.hasWasteCost ? `${t('Waste')} ${formatStockPurchasePrice(category.wasteCost)}` : t("No waste cost")}
+                  {category.missingCostCount > 0 ? ` · ${t('{{count}} with no cost', { count: category.missingCostCount })}` : ''}
+                  {category.missingCountCount > 0 ? ` · ${t('{{count}} missing a count', { count: category.missingCountCount })}` : ''}
                 </p>
               </header>
               {report.products.filter((product) => product.category === category.category).map((product) => (
                 <article key={product.itemId} className="stock-usage-report-card" data-stock-item-id={product.itemId}>
                   <strong>{product.name}</strong>
-                  {product.gap ? <p className="stock-usage-report-gap">{product.gap}</p> : null}
+                  {product.gap ? <p className="stock-usage-report-gap">{t(product.gap)}</p> : null}
                   <dl>
                     <div><dt>{t("Opening")}</dt><dd>{qtyLabel(product.opening, product.unit)}</dd></div>
                     <div><dt>{t("Received")}</dt><dd>{qtyLabel(product.received, product.unit)}</dd></div>

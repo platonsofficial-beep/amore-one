@@ -9,6 +9,8 @@ import {
 } from '../../services/inventoryCountService'
 import { sumPriorCorrectionDeltasBySessionItemId } from './InventoryCountCorrectionReview'
 import { t } from '../../i18n/i18n'
+import { translateStockPlaceName } from '../../lib/stockLabels'
+import { formatInventoryUnitLabel } from '../../lib/inventoryUnitDisplay'
 
 const AUDIT_ORIGINAL_ANCHOR_ID = 'inventory-count-audit-original'
 const AUDIT_REVERSAL_ANCHOR_ID = 'inventory-count-audit-reversal'
@@ -108,8 +110,8 @@ function formatNetStockImpact(netDelta) {
   }
   const numeric = Number(netDelta)
   if (numeric === 0) return t("Net stock impact 0")
-  if (numeric > 0) return `Net stock impact +${numeric}`
-  return `Net stock impact −${Math.abs(numeric)}`
+  if (numeric > 0) return t('Net stock impact +{{amount}}', { amount: numeric })
+  return t('Net stock impact −{{amount}}', { amount: Math.abs(numeric) })
 }
 
 function formatAdjustmentState(line) {
@@ -121,9 +123,9 @@ function formatAdjustmentState(line) {
       : t("No stock adjustment recorded")
   }
   if (hasMovement) {
-    return `${signed} stock adjustment applied`
+    return t('{{amount}} stock adjustment applied', { amount: signed })
   }
-  return `${signed} recorded · adjustment reference unavailable`
+  return t('{{amount}} recorded · adjustment reference unavailable', { amount: signed })
 }
 
 /**
@@ -153,7 +155,7 @@ export function buildPostedCorrectionVersionHistory(corrections = []) {
     return {
       id: batch.id,
       version: index + 1,
-      versionLabel: `Correction ${index + 1}`,
+      versionLabel: t('Correction {{count}}', { count: index + 1 }),
       detailAnchorId: getCorrectionDetailAnchorId(index + 1),
       createdAt: batch.createdAt || null,
       operatorName: `${batch.operatorName ?? ''}`.trim() || '—',
@@ -381,7 +383,7 @@ export function InventoryCountPostedReview({
       )
   )
   const showAuditTimeline = hasCorrections || isAlreadyReversed
-  const statusPillLabel = isAlreadyReversed ? 'Reversed' : (session?.statusLabel || 'Posted')
+  const statusPillLabel = isAlreadyReversed ? t('Reversed') : t(session?.statusLabel || 'Posted')
   const statusPillClass = isAlreadyReversed
     ? 'inventory-count-session-pill is-status is-reversed'
     : 'inventory-count-session-pill is-status is-posted'
@@ -449,7 +451,7 @@ export function InventoryCountPostedReview({
           <p className="inventory-count-posted-review-eyebrow">{t("Posted Count History")}</p>
           <div className="inventory-count-posted-review-title-row">
             <h2 className="inventory-count-posted-review-title">
-              {session?.countTypeLabel || t("Inventory Count")}
+              {t(session?.countTypeLabel || 'Inventory Count')}
             </h2>
             <span
               className={statusPillClass}
@@ -579,7 +581,7 @@ export function InventoryCountPostedReview({
               ['Negative / short', summary?.negativeVariances],
             ].map(([label, value]) => (
               <div key={label} className="inventory-count-posted-review-summary-card">
-                <span className="inventory-count-posted-review-summary-label">{label}</span>
+                <span className="inventory-count-posted-review-summary-label">{t(label)}</span>
                 <span className="inventory-count-posted-review-summary-value">
                   {Number(value) || 0}
                 </span>
@@ -736,9 +738,7 @@ export function InventoryCountPostedReview({
                 >
                   <div className="inventory-count-posted-review-version-label">{t("Original")}</div>
                   <p className="inventory-count-posted-review-version-summary">
-                    Posted inventory count ·
-                    {' '}
-                    {formatSessionDate(session?.postedAt, timeZone)}
+                    {t('Posted inventory count · {{date}}', { date: formatSessionDate(session?.postedAt, timeZone) })}
                     {' · '}
                     {postedByName}
                   </p>
@@ -750,9 +750,7 @@ export function InventoryCountPostedReview({
                 <ol className="inventory-count-posted-review-version-list">
                   {correctionVersions.map((version) => {
                     const netImpact = formatNetStockImpact(version.netDelta)
-                    const productLabel = version.productCount === 1
-                      ? '1 product corrected'
-                      : `${version.productCount} products corrected`
+                    const productLabel = t('{{count}} product corrected', { count: version.productCount })
                     return (
                       <li
                         key={version.id}
@@ -772,9 +770,7 @@ export function InventoryCountPostedReview({
                           </span>
                         </div>
                         <p className="inventory-count-posted-review-version-summary">
-                          Applied
-                          {' '}
-                          {formatAppliedAt(version.createdAt, timeZone)}
+                          {t('Applied {{date}}', { date: formatAppliedAt(version.createdAt, timeZone) })}
                           {' · '}
                           {version.operatorName}
                         </p>
@@ -791,14 +787,12 @@ export function InventoryCountPostedReview({
                                 className="inventory-count-posted-review-version-line"
                               >
                                 <div className="inventory-count-posted-review-version-line-name">
-                                  {line.itemName || 'Product'}
+                                  {line.itemName || t('Product')}
                                 </div>
                                 <div className="inventory-count-posted-review-version-line-qty">
-                                  Original
-                                  {' '}
-                                  {formatQuantity(line.originalQuantity)}
-                                  {' → Corrected '}
-                                  {formatQuantity(line.correctedQuantity)}
+                                  {t('Original {{amount}}', { amount: formatQuantity(line.originalQuantity) })}
+                                  {' → '}
+                                  {t('Corrected {{amount}}', { amount: formatQuantity(line.correctedQuantity) })}
                                 </div>
                                 <div
                                   className={`inventory-count-posted-review-version-line-impact ${lineTone}`.trim()}
@@ -898,10 +892,10 @@ export function InventoryCountPostedReview({
                     const deltaSincePosted = lineAudit?.deltaSincePosted
                     const deltaTone = deltaToneClass(deltaSincePosted)
                     const itemName = formatInventoryCountItemLabel(item)
-                    const locationLabel = `${item.storageLocation ?? ''}`.trim() || '—'
+                    const locationLabel = translateStockPlaceName(`${item.storageLocation ?? ''}`.trim()) || '—'
                     const unitMeta = [
-                      `${item.unit ?? ''}`.trim() || '—',
-                      item.lineStatus === 'skipped' ? 'Skipped' : '',
+                      formatInventoryUnitLabel(item.unit) || '—',
+                      item.lineStatus === 'skipped' ? t('Skipped') : '',
                     ].filter(Boolean).join(' · ')
                     const movementId = `${item.postedMovementId ?? ''}`.trim()
                     return (

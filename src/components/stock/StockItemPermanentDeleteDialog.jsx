@@ -124,7 +124,7 @@ export function StockItemPermanentDeleteDialog({
     }
 
     if (!stockItemId || !workspaceId) {
-      setError('This product could not be found in the current workspace.')
+      setError(t('This product could not be found in the current workspace.'))
       setPhase('preview_error')
       return undefined
     }
@@ -222,23 +222,23 @@ export function StockItemPermanentDeleteDialog({
     const livePassword = syncPasswordFromDom()
 
     if (phase !== 'ready' || !preview?.product?.id) {
-      setError('Permanent delete preview is not ready yet.')
+      setError(t('Permanent delete preview is not ready yet.'))
       return
     }
 
     if (!matchesStockItemPermanentDeletePhrase(liveConfirm, productName)) {
-      setError(`Type ${confirmPhrase} to continue.`)
+      setError(t('Type {{phrase}} to continue.', { phrase: confirmPhrase }))
       return
     }
 
     if (!livePassword) {
-      setError('Enter your account password to continue.')
+      setError(t('Enter your account password to continue.'))
       return
     }
 
     const email = `${user?.email ?? session?.user?.email ?? ''}`.trim()
     if (!email) {
-      setError('Unable to verify your account right now.')
+      setError(t('Unable to verify your account right now.'))
       return
     }
 
@@ -250,7 +250,7 @@ export function StockItemPermanentDeleteDialog({
     try {
       await signInWithPassword(email, livePassword)
     } catch {
-      setError('Incorrect password. Please try again.')
+      setError(t('Incorrect password. Please try again.'))
       setIsBusy(false)
       setPhase('ready')
       inFlightRef.current = false

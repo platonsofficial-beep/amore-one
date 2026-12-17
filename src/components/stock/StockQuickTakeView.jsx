@@ -7,6 +7,7 @@ import {
   formatQuantityWithUnit,
   planQuickTake,
   resolveItemPack,
+  resolveQuickTakeDefault,
 } from '../../lib/stockPackUnits'
 import { getWorkspaceStorageProducts, getWorkspaceStorageSummaries } from '../../services/stockStorageCenterService'
 import {
@@ -17,7 +18,7 @@ import {
   undoQuickTake,
 } from '../../services/stockQuickTakeService'
 import { t } from '../../i18n/i18n'
-import { translateStockPlaceName } from '../../lib/stockLabels'
+import { translateStockCatalogTerm, translateStockPlaceName } from '../../lib/stockLabels'
 import './stockQuickTake.css'
 
 const LAST_STORAGE_KEY = 'one.quickTake.lastStorage'
@@ -124,7 +125,8 @@ export function StockQuickTakeView({ workspaceId = '', stockItems = [], searchTe
   const openSheet = (row) => {
     const pack = packById.get(row.stockItemId) ?? resolveItemPack(row.item)
     const lastMode = readLocal(LAST_MODE_KEY, {})[row.stockItemId]
-    setSheet({ row, pack, mode: pack ? (lastMode === 'unit' ? 'unit' : 'pack') : 'unit', quantity: 1, saving: false, error: '', key: newQuickTakeKey() })
+    const opening = resolveQuickTakeDefault({ balance: row.quantity, pack, lastMode })
+    setSheet({ row, pack, mode: opening.mode, quantity: opening.quantity, saving: false, error: '', key: newQuickTakeKey() })
   }
 
   const setRowBalance = (stockItemId, quantity) => {
@@ -141,7 +143,7 @@ export function StockQuickTakeView({ workspaceId = '', stockItems = [], searchTe
       const after = result.quantityAfter ?? plan.after
       setRowBalance(sheet.row.stockItemId, after)
       const modes = readLocal(LAST_MODE_KEY, {}); modes[sheet.row.stockItemId] = sheet.mode; writeLocal(LAST_MODE_KEY, modes)
-      showToast({ name: productName(sheet.row), label: plan.enteredLabel, after, unit: sheet.row.unit, storageName: storage?.name ?? '', movementId: result.movementId, takenAt: Date.now(), stockItemId: sheet.row.stockItemId, before: plan.before, negative: plan.goesNegative })
+      showToast({ name: productName(sheet.row), label: plan.enteredLabel, after, unit: sheet.row.unit, storageName: translateStockPlaceName(storage?.name ?? ''), movementId: result.movementId, takenAt: Date.now(), stockItemId: sheet.row.stockItemId, before: plan.before, negative: plan.goesNegative })
       setSheet(null)
       onStockItemsChanged?.()
     } catch (error) {
@@ -152,7 +154,7 @@ export function StockQuickTakeView({ workspaceId = '', stockItems = [], searchTe
 
   const undo = async () => {
     if (!toast || toast.undoing) return
-    if (!canUndoQuickTake(toast.takenAt)) { setToast((t) => ({ ...t, error: `Undo is only possible for ${QUICK_TAKE_UNDO_WINDOW_MS / 60000} minutes.` })); return }
+    if (!canUndoQuickTake(toast.takenAt)) { setToast((prev) => ({ ...prev, error: t('Undo is only possible for {{count}} minutes.', { count: QUICK_TAKE_UNDO_WINDOW_MS / 60000 }) })); return }
     setToast((t) => ({ ...t, undoing: true, error: '' }))
     try {
       const result = await undoQuickTake(toast.movementId)
@@ -218,15 +220,15 @@ export function StockQuickTakeView({ workspaceId = '', stockItems = [], searchTe
         </>
       ) : (
         <>
-          <button type="button" className="stock-quick-take-back" onClick={back}>‹ {category && !search ? storage?.name : t('Storages')}</button>
+          <button type="button" className="stock-quick-take-back" onClick={back}>‹ {category && !search ? translateStockPlaceName(storage?.name) : t('Storages')}</button>
           <header className="stock-quick-take-head">
-            <h2>{category && !search ? category : storage?.name}</h2>
+            <h2>{category && !search ? translateStockCatalogTerm(category) : translateStockPlaceName(storage?.name)}</h2>
             <p>{category || search ? t("Tap what you take") : t("Choose a category")}</p>
           </header>
           <input
             type="search"
             className="stock-quick-take-search"
-            placeholder={t('Search in {{place}}', { place: category && !search ? category : storage?.name ?? t('storage') })}
+            placeholder={t('Search in {{place}}', { place: category && !search ? translateStockCatalogTerm(category) : translateStockPlaceName(storage?.name) || t('storage') })}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             aria-label={t("Search products")}
@@ -244,7 +246,7 @@ export function StockQuickTakeView({ workspaceId = '', stockItems = [], searchTe
               {categories.map(([name, count]) => (
                 <li key={name}>
                   <button type="button" className="stock-quick-take-tile" onClick={() => setCategory(name)}>
-                    <span><strong>{name}</strong></span>{' '}
+                    <span><strong>{translateStockCatalogTerm(name)}</strong></span>{' '}
                     <span className="stock-quick-take-count">{count} ›</span>
                   </button>
                 </li>
@@ -261,7 +263,7 @@ export function StockQuickTakeView({ workspaceId = '', stockItems = [], searchTe
                     <button type="button" className="stock-quick-take-row" onClick={() => openSheet(row)}>
                       <span>
                         <strong>{productName(row)}</strong>{' '}
-                        <small>{pack ? `${pack.packUnit} of ${pack.unitsPerPack}` : formatQuantityWithUnit(1, row.unit).replace(/^1 /, '')}</small>
+                        <small>{pack ? t('{{pack}} of {{count}}', { pack: formatQuantityWithUnit(1, pack.packUnit).replace(/^1 /, ''), count: pack.unitsPerPack }) : formatQuantityWithUnit(1, row.unit).replace(/^1 /, '')}</small>
                       </span>{' '}
                       <span className={`stock-quick-take-balance${row.quantity < 0 ? ' is-negative' : ''}`}>{formatBalanceWithPack(row.quantity, row.unit, pack)}</span>
                     </button>
@@ -275,11 +277,11 @@ export function StockQuickTakeView({ workspaceId = '', stockItems = [], searchTe
 
       {sheet && plan ? portalToBody(
         <div className="stock-quick-take-scrim" onClick={() => !sheet.saving && setSheet(null)}>
-          <div className="stock-quick-take-sheet" role="dialog" aria-modal="true" aria-label={`Take ${productName(sheet.row)}`} onClick={(event) => event.stopPropagation()}>
+          <div className="stock-quick-take-sheet" role="dialog" aria-modal="true" aria-label={t('Take {{name}}', { name: productName(sheet.row) })} onClick={(event) => event.stopPropagation()}>
             <div className="stock-quick-take-grip" aria-hidden="true" />
             <button type="button" className="stock-quick-take-close" aria-label={t("Close")} onClick={() => setSheet(null)} disabled={sheet.saving}>×</button>
             <h3>{productName(sheet.row)}</h3>
-            <p className="stock-quick-take-sub">{storage?.name}{sheet.pack ? ` · 1 ${sheet.pack.packUnit} = ${formatQuantityWithUnit(sheet.pack.unitsPerPack, sheet.row.unit)}` : ''}</p>
+            <p className="stock-quick-take-sub">{translateStockPlaceName(storage?.name)}{sheet.pack ? ` · ${formatQuantityWithUnit(1, sheet.pack.packUnit)} = ${formatQuantityWithUnit(sheet.pack.unitsPerPack, sheet.row.unit)}` : ''}</p>
             {sheet.pack ? (
               <div className="stock-quick-take-seg" role="group" aria-label={t("Unit")}>
                 <button type="button" className={sheet.mode === 'pack' ? 'is-on' : ''} aria-pressed={sheet.mode === 'pack'} onClick={() => setSheet((s) => ({ ...s, mode: 'pack' }))}>{formatQuantityWithUnit(2, sheet.pack.packUnit).replace(/^2 /, '')}</button>
@@ -291,7 +293,7 @@ export function StockQuickTakeView({ workspaceId = '', stockItems = [], searchTe
               <input
                 type="text"
                 inputMode="decimal"
-                aria-label={`Quantity in ${stepUnit}`}
+                aria-label={t('Quantity in {{unit}}', { unit: formatQuantityWithUnit(2, stepUnit).replace(/^2 /, '') })}
                 value={sheet.quantity}
                 onChange={(event) => {
                   const value = event.target.value.replace(',', '.')
@@ -303,7 +305,7 @@ export function StockQuickTakeView({ workspaceId = '', stockItems = [], searchTe
             <p className="stock-quick-take-unitline">{formatQuantityWithUnit(Number(sheet.quantity) || 0, stepUnit).replace(/^[\d.]+ /, '')}</p>
             <p className="stock-quick-take-math">
               {sheet.mode === 'pack' && sheet.pack ? `${plan.enteredLabel} = ${plan.baseLabel} · ` : ''}
-              {storage?.name} {formatQuantityWithUnit(plan.before, sheet.row.unit)} → {formatQuantityWithUnit(plan.after, sheet.row.unit)}
+              {translateStockPlaceName(storage?.name)} {formatQuantityWithUnit(plan.before, sheet.row.unit)} → {formatQuantityWithUnit(plan.after, sheet.row.unit)}
             </p>
             {plan.goesNegative ? (
               <p className="stock-quick-take-warn" role="status">

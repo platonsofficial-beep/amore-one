@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabaseClient'
+import { t } from '../i18n/i18n'
 import {
   BUYING_STORAGE_UNAVAILABLE_MESSAGE,
   isBuyingStorageColumnMissing,
@@ -132,7 +133,7 @@ export async function previewSupplyOrderDrafts(workspaceId, {
       unavailable: true,
       parsReady: false,
       lines: [],
-      message: STORAGE_PAR_UNAVAILABLE_MESSAGE,
+      message: t(STORAGE_PAR_UNAVAILABLE_MESSAGE),
     }
   }
 
@@ -154,8 +155,8 @@ export async function previewSupplyOrderDrafts(workspaceId, {
     review,
     summary: formatToOrderBreakdown(items),
     message: lines.length > 0
-      ? 'Review these drafts before they are saved.'
-      : SUPPLY_ORDER_DRAFT_EMPTY_MESSAGE,
+      ? t('Review these drafts before they are saved.')
+      : t(SUPPLY_ORDER_DRAFT_EMPTY_MESSAGE),
   }
 }
 
@@ -179,7 +180,7 @@ export async function prepareSupplyOrderDrafts(workspaceId, {
       buyingAvailable: source?.buyingAvailable !== false,
       created: [],
       updated: [],
-      message: STORAGE_PAR_UNAVAILABLE_MESSAGE,
+      message: t(STORAGE_PAR_UNAVAILABLE_MESSAGE),
     }
   }
 

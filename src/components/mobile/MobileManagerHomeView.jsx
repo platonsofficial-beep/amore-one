@@ -228,6 +228,8 @@ export function MobileManagerHomeView({
               parsStatus={stockLiveSnapshot.status}
               stockOrders={stockOrders}
               lastInventoryCountAt={stockLiveSnapshot.lastInventoryCountAt}
+              pendingCountSessions={stockLiveSnapshot.pendingCountSessions}
+              pausedCountSessions={stockLiveSnapshot.pausedCountSessions}
               timeZone={timeZone}
               onOpenHealth={onOpenStock}
               onOpenBelowPar={onOpenBelowPar}

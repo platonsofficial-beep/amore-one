@@ -16414,8 +16414,8 @@ function App() {
     })
   }, [settingsSection, teamSection, operationsSection])
 
-  const handleOpenStockOrders = useCallback((statusFilter = 'all') => {
-    if (statusFilter && statusFilter !== 'all') {
+  const handleOpenStockOrders = useCallback((statusFilter = 'active') => {
+    if (statusFilter) {
       setStockOrdersFilterHint(statusFilter)
     }
     handleStockSectionChange('orders')
@@ -26595,6 +26595,8 @@ function App() {
               parsStatus: stockLiveSnapshot.status,
               stockOrders,
               lastInventoryCountAt: stockLiveSnapshot.lastInventoryCountAt,
+              pendingCountSessions: stockLiveSnapshot.pendingCountSessions,
+              pausedCountSessions: stockLiveSnapshot.pausedCountSessions,
               timeZone: workspaceTimeZone,
               onOpenHealth: handleDashboardViewStock,
               onOpenBelowPar: () => handleOpenStockLiveSection('storages'),

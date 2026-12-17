@@ -50,7 +50,7 @@ import { OverlayPortal } from './OverlayPortal'
 import { StockOrderReceiveConfirmModal } from './StockOrderReceiveConfirmModal'
 import { StockInvoiceSection } from './StockInvoiceSection'
 import { readStockInvoicePreview } from '../../lib/stockInvoicePreview'
-import { t } from '../../i18n/i18n'
+import { getLocale, t } from '../../i18n/i18n'
 
 function receiveDestinationHint(storages = []) {
   const supplyCount = storages.filter((storage) => storage?.isSupply === true).length
@@ -64,16 +64,17 @@ function receiveDestinationHint(storages = []) {
 function presentOrderLine(item, stockItems = []) {
   const stockItemId = item?.stockItemId ?? item?.stock_item_id
   const catalog = (stockItems ?? []).find((entry) => entry && `${entry.id}` === `${stockItemId}`) ?? null
-  const name = resolveListedProductName(item, catalog) || item?.itemName || 'Product'
+  const name = resolveListedProductName(item, catalog) || item?.itemName || t('Product')
   const resolved = resolveDisplayedLineCost(item, stockItems)
   const quantity = Math.max(0, Number(item?.quantity) || 0)
   const costLabel = resolved.missing ? t("No cost") : formatDisplayedLineCostLabel(item, stockItems)
   return {
     name,
     costLabel,
-    totalLabel: resolved.missing ? t("No cost") : formatStockPurchasePrice(quantity * resolved.cost),
+    missingCost: resolved.missing,
+    totalLabel: resolved.missing ? t('No cost') : formatStockPurchasePrice(quantity * resolved.cost),
     headline: resolved.missing
-      ? `${formatStockQuantity(quantity, item?.unit)} · No cost`
+      ? t('{{amount}} · No cost', { amount: formatStockQuantity(quantity, item?.unit) })
       : `${quantity} x ${costLabel}`,
   }
 }
@@ -196,7 +197,7 @@ function DraftOrderItem({
               <select
                 className="stock-order-inactive-replace-select"
                 defaultValue=""
-                aria-label={`Replace ${lineName}`}
+                aria-label={t('Replace {{name}}', { name: lineName })}
                 onChange={(event) => {
                   const nextId = event.target.value
                   if (!nextId) return
@@ -207,7 +208,7 @@ function DraftOrderItem({
                 {replaceOptions.map((option) => (
                   <option key={option.id} value={option.id}>
                     {resolveListedProductName(option, option) || option.name}
-                    {option.unit ? ` · ${option.unit}` : ''}
+                    {option.unit ? ` · ${formatInventoryUnitLabelForQuantity(1, option.unit)}` : ''}
                   </option>
                 ))}
               </select>
@@ -224,19 +225,19 @@ function DraftOrderItem({
           className="stock-create-order-qty-input"
           value={item.quantity}
           onChange={(event) => onQuantityChange(item.id, event.target.value)}
-          aria-label={`Quantity for ${lineName}`}
+          aria-label={t('Quantity for {{name}}', { name: lineName })}
         />
         <span className="stock-order-detail-line-cost">
-          {costLabel === 'No cost' ? t("No cost") : `x ${costLabel}`}
+          {costLabel === t('No cost') ? t('No cost') : `x ${costLabel}`}
         </span>
-        {costLabel === 'No cost' && totalLabel === 'No cost' ? null : (
+        {costLabel === t('No cost') && totalLabel === t('No cost') ? null : (
           <span className="stock-order-detail-line-total">{totalLabel}</span>
         )}
         <button
           type="button"
           className="icon-btn stock-create-order-remove-item"
           onClick={() => onRemove(item.id)}
-          aria-label={`Remove ${lineName}`}
+          aria-label={t('Remove {{name}}', { name: lineName })}
         >
           ✕
         </button>
@@ -377,7 +378,7 @@ function ReceivedOrderItem({ item, presentation, showCost = true }) {
         </div>
       </dl>
 
-      {showCost && !(presentation?.totalLabel === 'No cost' && `${presentation?.headline || ''}`.includes('No cost')) ? (
+      {showCost && !presentation?.missingCost ? (
         <span className="stock-order-detail-line-total">{presentation?.totalLabel || summary.total}</span>
       ) : null}
     </article>
@@ -420,11 +421,11 @@ function CompletedOrderItem({ item, presentation, showCost = true }) {
 
       {remaining > 0 ? (
         <p className="stock-order-receive-remaining">
-          Remaining: {formatStockQuantity(remaining, item.unit)}
+          {t('Remaining: {{amount}}', { amount: formatStockQuantity(remaining, item.unit) })}
         </p>
       ) : null}
 
-      {showCost && !(presentation?.totalLabel === 'No cost' && `${presentation?.headline || ''}`.includes('No cost')) ? (
+      {showCost && !presentation?.missingCost ? (
         <span className="stock-order-detail-line-total">{presentation?.totalLabel || summary.total}</span>
       ) : null}
     </article>
@@ -502,7 +503,7 @@ export function StockOrderDetailDrawer({
         if (cancelled) return
         setDestinationStorages([])
         setWorkspaceStorageId('')
-        setError('Couldn\'t load the delivery destination. Check your connection and try again.')
+        setError(t("Couldn't load the delivery destination. Check your connection and try again."))
       })
       .finally(() => {
         if (!cancelled) setIsLoadingStorages(false)
@@ -608,7 +609,7 @@ export function StockOrderDetailDrawer({
     const validItems = draftItems.filter((item) => item.quantity > 0)
 
     if (validItems.length === 0) {
-      setError('Add at least one product to keep this order.')
+      setError(t('Add at least one product to keep this order.'))
       return
     }
 
@@ -681,7 +682,7 @@ export function StockOrderDetailDrawer({
         if (isEditable) {
           const validItems = draftItems.filter((item) => item.quantity > 0)
           if (validItems.length === 0) {
-            setError('Add at least one product before sending this order.')
+            setError(t('Add at least one product before sending this order.'))
             return
           }
           await onSaveDraft({
@@ -709,7 +710,7 @@ export function StockOrderDetailDrawer({
     items: draftItems,
   }), [order, notes, expectedDeliveryDate, draftItems])
   const supplierName = `${supplierContact?.companyName ?? supplierContact?.company_name ?? order.supplier ?? ''}`.trim()
-  const sendLanguage = typeof navigator === 'undefined' ? 'en' : (navigator.language || 'en')
+  const sendLanguage = getLocale()
   const sendCopy = {
     venueName,
     senderName,
@@ -717,7 +718,7 @@ export function StockOrderDetailDrawer({
     includeCost: canManage === true,
     language: sendLanguage,
   }
-  const sendSubject = buildStockOrderSendSubject(sendOrder, venueName)
+  const sendSubject = buildStockOrderSendSubject(sendOrder, venueName, sendLanguage)
   const sendBody = formatStockOrderSendText(sendOrder, sendCopy)
   const sendMessage = buildStockOrderSendMessage(sendOrder, sendCopy)
   const supplierEmail = `${supplierContact?.email ?? ''}`.trim()

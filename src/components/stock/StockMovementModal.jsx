@@ -714,7 +714,7 @@ export function StockMovementModal({
                 <p className="stock-movement-storage-gap">{t("No active storage is available.")}</p>
               ) : storageChoices.map((storage) => {
                 const storageId = `${storage?.id ?? ''}`
-                const storageName = storage?.name || storage?.locationKey || 'Storage'
+                const storageName = translateStockPlaceName(storage?.name || storage?.locationKey) || t('Storage')
                 const balance = locationBalances.find((entry) => {
                   const id = `${entry?.workspaceStorageId ?? entry?.workspace_storage_id ?? ''}`
                   return id === storageId

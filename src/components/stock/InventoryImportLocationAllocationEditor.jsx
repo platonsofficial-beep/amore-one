@@ -9,6 +9,7 @@ import {
 import { INVENTORY_LOCATION_QUANTITY_BLOCKER } from '../../lib/inventoryLocationColumnBindings'
 import { WorkspaceStorageSelector } from './WorkspaceStorageSelector'
 import { t } from '../../i18n/i18n'
+import { translateStockPlaceName } from '../../lib/stockLabels'
 
 /**
  * @param {string} code
@@ -97,13 +98,13 @@ export function InventoryImportLocationAllocationEditor({
 
                 <label className="inventory-import-location-allocation-location">
                   <span className="inventory-import-location-allocation-source">
-                    {allocation.locationKey || allocation.sourceHeader || allocation.sourceField}
+                    {translateStockPlaceName(allocation.locationKey || allocation.sourceHeader || allocation.sourceField)}
                   </span>
                   <span
                     className="inventory-import-location-allocation-operator"
                     data-testid={`inventory-import-operator-${allocation.sourceField}`}
                   >
-                    Operator:
+                    {t('Operator:')}
                     {' '}
                     {allocation.operatorLabel ? allocation.operatorLabel : '—'}
                   </span>
@@ -112,8 +113,8 @@ export function InventoryImportLocationAllocationEditor({
                     value={allocation.destinationLocationKey ?? ''}
                     variant="select"
                     disabled={disabled}
-                    emptyLabel="Select location"
-                    aria-label={`${allocation.locationKey || allocation.sourceHeader || allocation.sourceField} destination`}
+                    emptyLabel={t('Select location')}
+                    aria-label={t('{{name}} destination', { name: translateStockPlaceName(allocation.locationKey || allocation.sourceHeader || allocation.sourceField) })}
                     aria-invalid={isBlocker ? 'true' : undefined}
                     onChange={(locationKey) => {
                       onChangeAllocation?.(allocation.sourceField, {
@@ -132,7 +133,7 @@ export function InventoryImportLocationAllocationEditor({
                     inputMode="decimal"
                     value={allocation.quantityInput == null ? '' : `${allocation.quantityInput}`}
                     disabled={disabled}
-                    aria-label={`${allocation.locationKey || allocation.sourceHeader || allocation.sourceField} quantity`}
+                    aria-label={t('{{name}} quantity', { name: translateStockPlaceName(allocation.locationKey || allocation.sourceHeader || allocation.sourceField) })}
                     aria-invalid={isBlocker ? 'true' : undefined}
                     onChange={(event) => {
                       onChangeAllocation?.(allocation.sourceField, {
@@ -154,7 +155,7 @@ export function InventoryImportLocationAllocationEditor({
                 <div className="inventory-import-location-allocation-messages" role="status">
                   {showMissing ? (
                     <span className="inventory-import-location-allocation-warning">
-                      ⚠ Destination storage missing — use Create storage in the location menu
+                      ⚠ {t('Destination storage missing — use Create storage in the location menu')}
                     </span>
                   ) : null}
                   {displayWarnings.map((code) => (

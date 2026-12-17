@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { updateSupplyOrderDraftReviewQuantity } from '../../lib/stockSupplyOrderDraft'
 import { formatSupplierDisplayName } from '../../lib/stockOrderUtils'
 import { t } from '../../i18n/i18n'
+import { formatInventoryUnitLabelForQuantity } from '../../lib/inventoryUnitDisplay'
 
 export function SupplyOrderDraftPreviewDialog({
   isOpen = false,
@@ -91,7 +92,7 @@ export function SupplyOrderDraftPreviewDialog({
                           disabled={isSaving}
                           onChange={(event) => handleQuantity(groupIndex, itemIndex, event.target.value)}
                         />
-                        <span>{item.unit || 'units'}</span>
+                        <span>{formatInventoryUnitLabelForQuantity(item.quantity, item.unit) || t('units')}</span>
                       </label>
                     </li>
                   ))}
@@ -117,7 +118,7 @@ export function SupplyOrderDraftPreviewDialog({
             onClick={() => onConfirm?.(usingReview ? groups : undefined)}
             disabled={isSaving || isLoading || (usingReview ? groups.length === 0 : lines.length === 0)}
           >
-            {isSaving ? 'Saving…' : t("Save order")}
+            {isSaving ? t('Saving…') : t("Save order")}
           </button>
         </div>
       </section>

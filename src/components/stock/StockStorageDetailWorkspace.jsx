@@ -124,7 +124,7 @@ function StorageParEditor({ row, disabled = false, onCommit, onFocusItem }) {
           data-storage-par-input="true"
           data-par-item-id={row.stockItemId}
           inputMode="decimal"
-          aria-label={`${STORAGE_PAR_LABEL} for ${row.name || 'product'}`}
+          aria-label={t('{{label}} for {{name}}', { label: t(STORAGE_PAR_LABEL), name: row.name || t('product') })}
           value={draft}
           disabled={disabled}
           placeholder={t("Not tracked")}
@@ -234,7 +234,7 @@ function StorageProductRow({
         <div
           className="stock-storage-product-menu"
           role="menu"
-          aria-label={`Actions for ${buildProductDisplayNameFromItem(row)}`}
+          aria-label={t('Actions for {{name}}', { name: buildProductDisplayNameFromItem(row) })}
           data-testid="stock-storage-product-menu"
         >
           <button
@@ -631,7 +631,7 @@ export function StockStorageDetailWorkspace({
 
   const handleRecordTransferSubmit = async (payload) => {
     if (typeof onRecordTransfer !== 'function') {
-      throw new Error('Transfer is not available right now.')
+      throw new Error(t('Transfer is not available right now.'))
     }
     await onRecordTransfer({
       ...payload,
@@ -797,7 +797,7 @@ export function StockStorageDetailWorkspace({
   return (
     <section
       className="stock-storage-detail-workspace"
-      aria-label={`${storageTitle} products`}
+      aria-label={t('{{place}} products', { place: storageTitle })}
       data-testid="stock-storage-detail-workspace"
     >
       <header className="stock-storage-detail-workspace-header">
@@ -877,7 +877,7 @@ export function StockStorageDetailWorkspace({
                 setRefillOpen(true)
               }}
             >
-              {TAKE_FROM_SUPPLY_LABEL}
+              {t(TAKE_FROM_SUPPLY_LABEL)}
             </button>
             {!canManage && !staffTakeReady ? (
               <p className="stock-supply-refill-staff-note" role="status" data-testid="supply-refill-staff-note">
@@ -916,7 +916,7 @@ export function StockStorageDetailWorkspace({
             aria-label={t("Sort storage products")}
           >
             {STOCK_STORAGE_PRODUCT_SORT_OPTIONS.map((option) => (
-              <option key={option.id} value={option.id}>{option.label}</option>
+              <option key={option.id} value={option.id}>{t(option.label)}</option>
             ))}
           </select>
         </label>
@@ -946,7 +946,7 @@ export function StockStorageDetailWorkspace({
 
       {payload?.parsAvailable === false && status !== 'loading' && status !== 'error' ? (
         <div className="stock-department-banner" role="status" data-testid="storage-pars-unavailable">
-          {STORAGE_PAR_UNAVAILABLE_MESSAGE}
+          {t(STORAGE_PAR_UNAVAILABLE_MESSAGE)}
         </div>
       ) : null}
 

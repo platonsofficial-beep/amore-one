@@ -7,6 +7,7 @@ import {
 } from '../../lib/stockCatalog'
 import { listWorkspaceStorages } from '../../services/workspaceStorageService'
 import { translateStockPlaceName } from '../../lib/stockLabels'
+import { t } from '../../i18n/i18n'
 import { CreateWorkspaceStorageDialog } from './CreateWorkspaceStorageDialog'
 
 function buildFallbackOptions() {
@@ -71,11 +72,13 @@ export function WorkspaceStorageSelector({
   disabled = false,
   required = false,
   id,
-  emptyLabel = 'Select location',
+  emptyLabel = null,
   className,
-  'aria-label': ariaLabel = 'Storage location',
+  'aria-label': ariaLabel = null,
   'aria-invalid': ariaInvalid,
 }) {
+  const resolvedEmptyLabel = emptyLabel == null ? t('Select location') : t(emptyLabel)
+  const resolvedAriaLabel = ariaLabel == null ? t('Storage location') : ariaLabel
   const normalizedWorkspaceId = `${workspaceId ?? ''}`.trim()
   const [storageOptions, setStorageOptions] = useState(() => {
     if (!normalizedWorkspaceId) return buildFallbackOptions()
@@ -160,7 +163,7 @@ export function WorkspaceStorageSelector({
   return (
     <>
       {variant === 'grid' ? (
-        <div className="stock-location-grid" role="group" aria-label={ariaLabel}>
+        <div className="stock-location-grid" role="group" aria-label={resolvedAriaLabel}>
           {locationOptions.map((option) => (
             <button
               key={option.value}
@@ -180,7 +183,7 @@ export function WorkspaceStorageSelector({
             data-value={STOCK_CREATE_STORAGE_OPTION_VALUE}
             onClick={openCreateDialog}
           >
-            + Create storage...
+            {t('+ Create storage...')}
           </button>
         </div>
       ) : (
@@ -190,17 +193,17 @@ export function WorkspaceStorageSelector({
           value={value}
           disabled={disabled}
           required={required}
-          aria-label={ariaLabel}
+          aria-label={resolvedAriaLabel}
           aria-invalid={ariaInvalid}
           onChange={handleSelectChange}
         >
-          <option value="">{emptyLabel}</option>
+          <option value="">{resolvedEmptyLabel}</option>
           {locationOptions.map((option) => (
             <option key={option.value} value={option.value}>
               {translateStockPlaceName(option.label)}
             </option>
           ))}
-          <option value={STOCK_CREATE_STORAGE_OPTION_VALUE}>+ Create storage...</option>
+          <option value={STOCK_CREATE_STORAGE_OPTION_VALUE}>{t('+ Create storage...')}</option>
         </select>
       )}
 
