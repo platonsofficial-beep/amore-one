@@ -4864,8 +4864,8 @@
   "Loading leave balance…": "Φόρτωση υπολοίπου άδειας…",
   "Leave balance unavailable": "Το υπόλοιπο άδειας δεν είναι διαθέσιμο",
   "Day off or approved leave": "Ρεπό ή εγκεκριμένη άδεια",
-  "{{name}} has a day off on {{date}}. Assign the shift anyway?": "Ο/Η {{name}} έχει ρεπό στις {{date}}. Να μπει βάρδια ούτως ή άλλως;",
-  "{{name}} is on approved leave on {{date}}. Assign the shift anyway?": "Ο/Η {{name}} έχει εγκεκριμένη άδεια στις {{date}}. Να μπει βάρδια ούτως ή άλλως;",
+  "{{name}} has a day off on {{date}}. Assign the shift anyway?": "Ο/Η {{name}} έχει ρεπό την {{date}}. Να μπει βάρδια ούτως ή άλλως;",
+  "{{name}} is on approved leave on {{date}}. Assign the shift anyway?": "Ο/Η {{name}} έχει εγκεκριμένη άδεια την {{date}}. Να μπει βάρδια ούτως ή άλλως;",
   "Plus {{count}} more assignment(s) on a day off or approved leave.": "Και άλλες {{count}} αναθέσεις πέφτουν σε ρεπό ή εγκεκριμένη άδεια.",
   "Assign anyway": "Βάλ' τον ούτως ή άλλως"
 }
