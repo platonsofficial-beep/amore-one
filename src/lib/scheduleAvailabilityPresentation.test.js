@@ -5,10 +5,13 @@ import { setAvailabilityForDay, createEmptyAvailabilityWeek } from './employeeAv
 import {
   buildScheduleAvailabilityDayIndicators,
   buildScheduleAvailabilityLookupKey,
+  findApprovedLeaveForDate,
+  formatScheduleDayMarkerLabel,
   getAvailabilityDayOfWeekFromDateKey,
   mapAvailabilityStatusToIndicator,
   formatScheduleAvailabilityChipLabel,
   resolveScheduleAvailabilityDayIndicator,
+  resolveScheduleDayMarker,
   SCHEDULE_AVAILABILITY_INDICATORS,
 } from './scheduleAvailabilityPresentation'
 
@@ -93,6 +96,70 @@ describe('scheduleAvailabilityPresentation', () => {
 
     expect(first).toBe(second)
     expect(first).toBe('ws-1|2026-07-13|a|b')
+  })
+
+  it('resolves text day markers for day off, preferred and available hours', () => {
+    let week = setAvailabilityForDay(createEmptyAvailabilityWeek(), 'monday', {
+      status: 'AVAILABLE', startTime: '09:00', endTime: '17:00',
+    })
+    week = setAvailabilityForDay(week, 'tuesday', { status: 'UNAVAILABLE' })
+    week = setAvailabilityForDay(week, 'wednesday', {
+      status: 'PREFERRED', startTime: '17:00', endTime: '23:00',
+    })
+    const employeeAvailability = { hasSubmitted: true, week }
+
+    expect(formatScheduleDayMarkerLabel(resolveScheduleDayMarker({
+      dateKey: '2026-07-13', employeeId: 'emp-1', employeeAvailability,
+    }))).toBe('Available 09:00–17:00')
+    expect(resolveScheduleDayMarker({
+      dateKey: '2026-07-14', employeeId: 'emp-1', employeeAvailability,
+    })).toEqual({ tone: 'unavailable', label: 'Day off', hoursLabel: '' })
+    expect(formatScheduleDayMarkerLabel(resolveScheduleDayMarker({
+      dateKey: '2026-07-15', employeeId: 'emp-1', employeeAvailability,
+    }))).toBe('Preferred 17:00–23:00')
+  })
+
+  it('shows no marker for plain available days or unsubmitted weeks', () => {
+    const employeeAvailability = { hasSubmitted: true, week: createEmptyAvailabilityWeek() }
+    expect(resolveScheduleDayMarker({
+      dateKey: '2026-07-13', employeeId: 'emp-1', employeeAvailability,
+    })).toBeNull()
+    expect(resolveScheduleDayMarker({
+      dateKey: '2026-07-13', employeeId: 'emp-1',
+      employeeAvailability: { hasSubmitted: false, week: null },
+    })).toBeNull()
+  })
+
+  it('approved leave wins over the availability declaration', () => {
+    const week = setAvailabilityForDay(createEmptyAvailabilityWeek(), 'tuesday', {
+      status: 'PREFERRED', startTime: '17:00', endTime: '23:00',
+    })
+    const approvedLeaveRecords = [{
+      employeeId: 'emp-1', status: 'approved',
+      startDate: '2026-07-14', endDate: '2026-07-15',
+    }]
+
+    expect(findApprovedLeaveForDate(approvedLeaveRecords, 'emp-1', '2026-07-14')).not.toBeNull()
+    expect(findApprovedLeaveForDate(approvedLeaveRecords, 'emp-2', '2026-07-14')).toBeNull()
+    expect(findApprovedLeaveForDate(
+      [{ ...approvedLeaveRecords[0], status: 'pending' }], 'emp-1', '2026-07-14',
+    )).toBeNull()
+
+    expect(resolveScheduleDayMarker({
+      dateKey: '2026-07-14', employeeId: 'emp-1',
+      employeeAvailability: { hasSubmitted: true, week },
+      approvedLeaveRecords,
+    })).toEqual({ tone: 'leave', label: 'Leave', hoursLabel: '' })
+
+    const indicators = buildScheduleAvailabilityDayIndicators({
+      weekDays: WEEK_DAYS,
+      employeeId: 'emp-1',
+      employeeAvailability: { hasSubmitted: true, week },
+      approvedLeaveRecords,
+    })
+    expect(indicators[1].indicator).toEqual(SCHEDULE_AVAILABILITY_INDICATORS.leave)
+    expect(indicators[1].marker.tone).toBe('leave')
+    expect(indicators[2].marker.tone).toBe('leave')
   })
 
   it('does not label an unsubmitted week as Available', () => {

@@ -56447,3 +56447,119 @@ html.one-phone-landscape .stock-meta-segments > span {
   outline: 2px solid var(--one-gold);
   outline-offset: 2px;
 }
+
+/* Schedule day markers: day off / preferred / available hours / leave */
+.schedule-day-marker {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.schedule-day-marker.tone-unavailable {
+  color: var(--one-danger);
+}
+
+.schedule-day-marker.tone-leave {
+  color: var(--one-status-info);
+}
+
+.schedule-day-marker.tone-preferred {
+  color: var(--one-warning);
+}
+
+.schedule-day-marker.tone-available {
+  color: var(--one-text-muted);
+  font-weight: 600;
+}
+
+.schedule-availability-dot.tone-leave {
+  background: var(--one-status-info);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--one-status-info) 30%, transparent);
+}
+
+.schedule-availability-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 8px 0;
+  font-size: 0.74rem;
+  color: var(--one-text-muted);
+}
+
+.schedule-availability-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.employee-week-day-marker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.employee-week-day.has-marker.tone-leave {
+  border-color: color-mix(in srgb, var(--one-status-info) 45%, transparent);
+}
+
+.employee-week-day.has-marker.tone-unavailable {
+  border-color: color-mix(in srgb, var(--one-danger) 40%, transparent);
+}
+
+.assignment-employee-availability.tone-leave {
+  color: var(--one-status-info);
+}
+
+.assignment-employee-availability.tone-preferred {
+  color: var(--one-warning);
+}
+
+.manager-availability-time-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 140px;
+}
+
+.employee-leave-balance {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.employee-leave-balance-pending {
+  color: var(--one-text-muted);
+}
+
+.manager-portrait-availability {
+  margin: 12px 0;
+}
+
+.manager-portrait-availability h2 {
+  font-size: 0.85rem;
+  margin: 0 0 8px;
+}
+
+.manager-portrait-availability-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.manager-portrait-availability-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+
+.manager-portrait-availability-item strong {
+  flex: 1;
+  min-width: 0;
+}

@@ -474,8 +474,10 @@ import {
   buildScheduleAvailabilityDayIndicators,
   buildScheduleAvailabilityLookupKey,
   formatScheduleAvailabilityChipLabel,
+  formatScheduleDayMarkerLabel,
   getAvailabilityDayOfWeekFromDateKey,
   resolveScheduleAvailabilityDayIndicator,
+  resolveScheduleDayMarker,
 } from './lib/scheduleAvailabilityPresentation'
 import {
   buildScheduleDayWarnings,
@@ -2918,6 +2920,35 @@ function ScheduleAvailabilityDot({ indicator, className = '' }) {
   )
 }
 
+function ScheduleDayMarker({ marker, className = '' }) {
+  if (!marker) return null
+  return (
+    <span className={`schedule-day-marker tone-${marker.tone} ${className}`.trim()}>
+      {formatScheduleDayMarkerLabel(marker)}
+    </span>
+  )
+}
+
+function ScheduleAvailabilityLegend() {
+  const items = [
+    { tone: 'unavailable', label: t("Day off") },
+    { tone: 'preferred', label: t("Preferred") },
+    { tone: 'available', label: t("Available") },
+    { tone: 'leave', label: t("Leave") },
+    { tone: 'empty', label: t("No availability submitted") },
+  ]
+  return (
+    <div className="schedule-availability-legend" aria-label={t("Availability legend")}>
+      {items.map((item) => (
+        <span key={item.tone} className="schedule-availability-legend-item">
+          <span className={`schedule-availability-dot tone-${item.tone}`} aria-hidden="true" />
+          {item.label}
+        </span>
+      ))}
+    </div>
+  )
+}
+
 function ScheduleView({
   shifts = [],
   scheduleCapacities = [],
@@ -2983,6 +3014,7 @@ function ScheduleView({
     loadFailed: false,
   })
   const [isScheduleAvailabilityLoading, setIsScheduleAvailabilityLoading] = useState(false)
+  const [scheduleApprovedLeave, setScheduleApprovedLeave] = useState([])
   const [selectedShift, setSelectedShift] = useState(null)
   const [filters, setFilters] = useState({
     department: 'All',
@@ -4410,6 +4442,30 @@ function ScheduleView({
       cancelled = true
     }
   }, [availabilityRevision, scheduleAvailabilityEmployeeIdsKey, weekStartDate, workspaceId, employees, canEditSchedule])
+
+  useEffect(() => {
+    let cancelled = false
+    const weekStartKey = weekDays[0]?.key ?? ''
+    const weekEndKey = weekDays[weekDays.length - 1]?.key ?? ''
+
+    if (!canEditSchedule || !`${workspaceId ?? ''}`.trim() || !weekStartKey || !weekEndKey) {
+      setScheduleApprovedLeave([])
+      return () => { cancelled = true }
+    }
+
+    fetchApprovedLeaveForWorkspace(workspaceId, {
+      startDate: weekStartKey,
+      endDate: weekEndKey,
+    })
+      .then((records) => {
+        if (!cancelled) setScheduleApprovedLeave(records ?? [])
+      })
+      .catch(() => {
+        if (!cancelled) setScheduleApprovedLeave([])
+      })
+
+    return () => { cancelled = true }
+  }, [canEditSchedule, weekDays, workspaceId])
 
   const blendGridRows = useMemo(() => {
     const shiftsByDayKey = {}
@@ -6012,6 +6068,7 @@ function ScheduleView({
               <span className="schedule-collapsible-chevron" aria-hidden="true">▾</span>
             </summary>
             <div className="schedule-staff-availability-body">
+              <ScheduleAvailabilityLegend />
               <div className="schedule-filters-bar schedule-filters-bar-compact">
                 <label className="schedule-filter-field schedule-filter-search">
                   <span className="schedule-filter-label">{t("Search employee")}</span>
@@ -6440,13 +6497,16 @@ function ScheduleView({
                                 focusedEmployeeId,
                                 searchNeedle: scheduleVisualSearchNeedle,
                               })
-                              const assignedDayAvailability = resolveScheduleAvailabilityDayIndicator({
-                                dayOfWeek: getAvailabilityDayOfWeekFromDateKey(cell.day.key),
+                              const assignedDayMarker = resolveScheduleDayMarker({
+                                dateKey: cell.day.key,
+                                employeeId: employeeKey,
                                 employeeAvailability: scheduleAvailabilityOverlay.byEmployeeId[employeeKey] ?? null,
+                                approvedLeaveRecords: scheduleApprovedLeave,
                                 isLoading: isScheduleAvailabilityLoading,
                                 loadFailed: scheduleAvailabilityOverlay.loadFailed,
                               })
-                              const isAssignedUnavailable = assignedDayAvailability.tone === 'unavailable'
+                              const isAssignedUnavailable = assignedDayMarker?.tone === 'unavailable'
+                                || assignedDayMarker?.tone === 'leave'
                               const isOverWeeklyHours = weeklyHoursOverNames.has(employeeName)
                               const usesCustomTime = isCustomRow || isAssignmentUsingCustomTime(shift, row.template)
                               const customTimeLabel = usesCustomTime
@@ -6472,19 +6532,19 @@ function ScheduleView({
                                     title={[
                                       employeeName,
                                       isOverWeeklyHours ? t("Over weekly hours") : '',
-                                      isAssignedUnavailable ? 'Unavailable' : '',
+                                      assignedDayMarker ? formatScheduleDayMarkerLabel(assignedDayMarker) : '',
                                       customTimeLabel ? `Custom ${customTimeLabel}` : '',
                                     ].filter(Boolean).join(' · ')}
                                     aria-label={[
                                       employeeName,
                                       isOverWeeklyHours ? 'over weekly hours' : '',
-                                      isAssignedUnavailable ? 'unavailable' : '',
+                                      assignedDayMarker ? formatScheduleDayMarkerLabel(assignedDayMarker) : '',
                                       customTimeLabel ? `custom time ${customTimeLabel}` : '',
                                     ].filter(Boolean).join(', ')}
                                   >
                                     <span className="schedule-assigned-pill-name">{displayNameLabel}</span>
                                     {isOverWeeklyHours ? <span className="schedule-assigned-pill-hours">{t("Over weekly hours")}</span> : null}
-                                    {isAssignedUnavailable ? <span className="schedule-assigned-pill-availability">{t("Unavailable")}</span> : null}
+                                    <ScheduleDayMarker marker={assignedDayMarker} className="schedule-assigned-pill-availability" />
                                     {customTimeLabel ? <span className="schedule-assigned-pill-custom">Custom {customTimeLabel}</span> : null}
                                   </button>
                                 </li>
@@ -6779,6 +6839,7 @@ function ScheduleView({
 
           <div className="schedule-insights-block">
             <h4 className="schedule-insights-block-title">{t("Employee overview")}</h4>
+            {canEditSchedule ? <ScheduleAvailabilityLegend /> : null}
         <div className="employee-week-grid">
           {employeeWeekScheduleView.length === 0 ? (
             <p className="staff-subtitle">{t("No employees available for this week.")}</p>
@@ -6790,12 +6851,14 @@ function ScheduleView({
               )) ?? { name: employeeSchedule.employeeName }
               const availabilityIndicators = buildScheduleAvailabilityDayIndicators({
                 weekDays,
+                employeeId: employeeSchedule.employeeId,
                 employeeAvailability,
+                approvedLeaveRecords: scheduleApprovedLeave,
                 isLoading: isScheduleAvailabilityLoading,
                 loadFailed: scheduleAvailabilityOverlay.loadFailed,
               })
               const availabilityIndicatorMap = new Map(
-                availabilityIndicators.map((entry) => [entry.dateKey, entry.indicator]),
+                availabilityIndicators.map((entry) => [entry.dateKey, entry]),
               )
 
               return (
@@ -6816,29 +6879,34 @@ function ScheduleView({
                 </div>
                 <div className="employee-week-days">
                   {employeeSchedule.days.map((day) => {
-                    const dayIndicator = availabilityIndicatorMap.get(day.date)
+                    const dayEntry = availabilityIndicatorMap.get(day.date)
+                    const dayIndicator = dayEntry?.indicator
                       ?? resolveScheduleAvailabilityDayIndicator({
                         dayOfWeek: getAvailabilityDayOfWeekFromDateKey(day.date),
                         employeeAvailability,
                         isLoading: isScheduleAvailabilityLoading,
                         loadFailed: scheduleAvailabilityOverlay.loadFailed,
                       })
+                    const dayMarker = dayEntry?.marker ?? null
 
                     return (
                     <div
                       key={`employee-week-day-${employeeSchedule.employeeId}-${day.date}`}
-                      className={`employee-week-day ${day.isDayOff ? 'is-day-off' : 'has-shifts'}`}
+                      className={`employee-week-day ${day.isDayOff ? 'is-day-off' : 'has-shifts'}${dayMarker ? ` has-marker tone-${dayMarker.tone}` : ''}`}
                     >
                       <div className="employee-week-day-header">
                         <div className="employee-week-day-heading">
                           <strong>{day.dayLabel}</strong>
                           <span>{day.shortDate}</span>
                         </div>
-                        <ScheduleAvailabilityDot indicator={dayIndicator} />
+                        <span className="employee-week-day-marker">
+                          <ScheduleAvailabilityDot indicator={dayIndicator} />
+                          <ScheduleDayMarker marker={dayMarker} />
+                        </span>
                       </div>
-                      {day.isDayOff ? (
+                      {day.isDayOff && !dayMarker ? (
                         <p className="employee-week-day-off">{t("DAY OFF")}</p>
-                      ) : (
+                      ) : day.isDayOff ? null : (
                         <div className="employee-week-day-shifts">
                           {day.shifts.map((shift) => (
                             <div
@@ -7640,6 +7708,14 @@ function ScheduleView({
                       isLoading: isScheduleAvailabilityLoading,
                       loadFailed: scheduleAvailabilityOverlay.loadFailed,
                     })
+                    const dayMarker = resolveScheduleDayMarker({
+                      dateKey: assignmentDraft.shiftDate,
+                      employeeId,
+                      employeeAvailability: scheduleAvailabilityOverlay.byEmployeeId[employeeId] ?? null,
+                      approvedLeaveRecords: scheduleApprovedLeave,
+                      isLoading: isScheduleAvailabilityLoading,
+                      loadFailed: scheduleAvailabilityOverlay.loadFailed,
+                    })
                     return (
                       <label key={`assignment-employee-${employee.id}`} className="inline-check-row assignment-employee-item">
                         <input
@@ -7669,8 +7745,8 @@ function ScheduleView({
                         <div className="assignment-employee-meta">
                           <strong>{employee.full_name || employee.name}</strong>
                           <span>{positionLabel}</span>
-                          <small className={`assignment-employee-availability tone-${dayAvailability.tone}`}>
-                            {dayAvailability.label}
+                          <small className={`assignment-employee-availability tone-${dayMarker?.tone ?? dayAvailability.tone}`}>
+                            {dayMarker ? formatScheduleDayMarkerLabel(dayMarker) : dayAvailability.label}
                           </small>
                           {alreadyAssigned ? (
                             <small className="assignment-employee-warning">{t("Already assigned to this shift")}</small>
@@ -27354,6 +27430,7 @@ function App() {
                             }
                           },
                           onUpdateShiftTimes: handleUpdateAssignmentTime,
+                          workspaceId: activeWorkspaceId,
                         }}
                         portraitModule={portraitModuleScreens.has(managerPortraitScreen) ? workspaceModules : null}
                       />

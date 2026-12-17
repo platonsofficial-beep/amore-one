@@ -4858,5 +4858,8 @@
   "Link your employee profile to manage leave.": "Σύνδεσε το προφίλ υπαλλήλου σου για να διαχειρίζεσαι άδειες.",
   "Your annual leave entitlement has not been set yet. Ask your manager.": "Οι μέρες άδειας που δικαιούσαι δεν έχουν οριστεί ακόμα. Ρώτα τον υπεύθυνό σου.",
   "Annual leave days": "Μέρες άδειας / έτος",
-  "Annual leave days must be a number between 0 and 366, or empty.": "Οι μέρες άδειας πρέπει να είναι αριθμός από 0 έως 366 ή κενό."
+  "Annual leave days must be a number between 0 and 366, or empty.": "Οι μέρες άδειας πρέπει να είναι αριθμός από 0 έως 366 ή κενό.",
+  "Availability legend": "Επεξήγηση διαθεσιμότητας",
+  "Loading leave balance…": "Φόρτωση υπολοίπου άδειας…",
+  "Leave balance unavailable": "Το υπόλοιπο άδειας δεν είναι διαθέσιμο"
 }

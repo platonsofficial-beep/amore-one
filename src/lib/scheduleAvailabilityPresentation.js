@@ -14,6 +14,10 @@ export const SCHEDULE_AVAILABILITY_INDICATORS = Object.freeze({
     tone: 'unavailable',
     label: 'Unavailable',
   }),
+  leave: Object.freeze({
+    tone: 'leave',
+    label: 'Leave',
+  }),
   empty: Object.freeze({
     tone: 'empty',
     label: t("No availability submitted"),
@@ -77,26 +81,110 @@ export function resolveScheduleAvailabilityDayIndicator({
   return mapAvailabilityStatusToIndicator(entry?.status)
 }
 
+function readLeaveDateKey(value) {
+  return `${value ?? ''}`.trim().slice(0, 10)
+}
+
+export function findApprovedLeaveForDate(approvedLeaveRecords = [], employeeId, dateKey) {
+  const normalizedEmployeeId = `${employeeId ?? ''}`.trim()
+  const normalizedDateKey = readLeaveDateKey(dateKey)
+  if (!normalizedEmployeeId || !normalizedDateKey) return null
+
+  return (approvedLeaveRecords ?? []).find((record) => {
+    const recordEmployeeId = `${record?.employeeId ?? record?.employee_id ?? ''}`.trim()
+    if (recordEmployeeId !== normalizedEmployeeId) return false
+    const status = `${record?.status ?? ''}`.trim().toLowerCase()
+    if (status && status !== 'approved') return false
+    const startDate = readLeaveDateKey(record?.startDate ?? record?.start_date)
+    const endDate = readLeaveDateKey(record?.endDate ?? record?.end_date) || startDate
+    return Boolean(startDate) && startDate <= normalizedDateKey && normalizedDateKey <= endDate
+  }) ?? null
+}
+
+function formatAvailabilityHours(entry) {
+  const startTime = `${entry?.startTime ?? ''}`.trim().slice(0, 5)
+  const endTime = `${entry?.endTime ?? ''}`.trim().slice(0, 5)
+  if (startTime && endTime) return `${startTime}–${endTime}`
+  return startTime || endTime || ''
+}
+
+/**
+ * Compact text marker for one employee-day in the manager schedule.
+ * Returns null when there is nothing worth showing in the cell
+ * (plain available with no hours, or no submission yet).
+ * Approved leave wins over the weekly availability declaration.
+ */
+export function resolveScheduleDayMarker({
+  dateKey,
+  employeeId = '',
+  employeeAvailability = null,
+  approvedLeaveRecords = [],
+  isLoading = false,
+  loadFailed = false,
+} = {}) {
+  if (findApprovedLeaveForDate(approvedLeaveRecords, employeeId, dateKey)) {
+    return { tone: 'leave', label: t("Leave"), hoursLabel: '' }
+  }
+
+  if (isLoading || loadFailed || !employeeAvailability?.hasSubmitted) return null
+
+  const dayOfWeek = getAvailabilityDayOfWeekFromDateKey(dateKey)
+  const entry = employeeAvailability?.week?.days?.find((day) => day.dayOfWeek === dayOfWeek) ?? null
+  if (!entry) return null
+
+  const status = `${entry.status ?? ''}`.trim().toUpperCase()
+  const hoursLabel = formatAvailabilityHours(entry)
+
+  if (status === EMPLOYEE_AVAILABILITY_STATUS.UNAVAILABLE.key) {
+    return { tone: 'unavailable', label: t("Day off"), hoursLabel: '' }
+  }
+  if (status === EMPLOYEE_AVAILABILITY_STATUS.PREFERRED.key) {
+    return { tone: 'preferred', label: t("Preferred"), hoursLabel }
+  }
+  if (hoursLabel) {
+    return { tone: 'available', label: t("Available"), hoursLabel }
+  }
+  return null
+}
+
+export function formatScheduleDayMarkerLabel(marker) {
+  if (!marker) return ''
+  return marker.hoursLabel ? `${marker.label} ${marker.hoursLabel}` : marker.label
+}
+
 export function buildScheduleAvailabilityDayIndicators({
   weekDays = [],
+  employeeId = '',
   employeeAvailability = null,
+  approvedLeaveRecords = [],
   isLoading = false,
   loadFailed = false,
 }) {
   return weekDays.map((day) => {
     const dayOfWeek = getAvailabilityDayOfWeekFromDateKey(day.key)
-    const indicator = resolveScheduleAvailabilityDayIndicator({
-      dayOfWeek,
+    const marker = resolveScheduleDayMarker({
+      dateKey: day.key,
+      employeeId,
       employeeAvailability,
+      approvedLeaveRecords,
       isLoading,
       loadFailed,
     })
+    const indicator = marker?.tone === 'leave'
+      ? SCHEDULE_AVAILABILITY_INDICATORS.leave
+      : resolveScheduleAvailabilityDayIndicator({
+        dayOfWeek,
+        employeeAvailability,
+        isLoading,
+        loadFailed,
+      })
 
     return {
       dateKey: day.key,
       dayLabel: day.label,
       dayOfWeek,
       indicator,
+      marker,
     }
   })
 }

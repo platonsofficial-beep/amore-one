@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { computeLeaveBalance } from '../../lib/leave/leaveBalance'
+import { fetchEmployeeLeaveHistory } from '../../services/leaveService'
 import { LoadFailureBanner } from '../shell/LoadFailureBanner'
 import { formatUserFacingLoadError, isLoadFailureMessage } from '../../lib/userFacingLoadError'
 import { PersonAvatar } from '../identity/PersonAvatar'
@@ -244,6 +246,57 @@ function EmployeeProfileDrawerField({ label, children }) {
       <dt>{label}</dt>
       <dd>{children}</dd>
     </div>
+  )
+}
+
+function EmployeeLeaveBalanceField({ workspaceId = '', employee }) {
+  const [balanceState, setBalanceState] = useState({ status: 'loading', balance: null })
+  const employeeId = `${employee?.id ?? ''}`.trim()
+  const entitlementDays = employee?.annualLeaveDays
+
+  useEffect(() => {
+    let cancelled = false
+    if (!`${workspaceId ?? ''}`.trim() || !employeeId) {
+      setBalanceState({ status: 'error', balance: null })
+      return () => { cancelled = true }
+    }
+    setBalanceState({ status: 'loading', balance: null })
+    fetchEmployeeLeaveHistory(workspaceId, employeeId)
+      .then((records) => {
+        if (cancelled) return
+        setBalanceState({
+          status: 'ready',
+          balance: computeLeaveBalance({
+            entitlementDays,
+            leaveRequests: records,
+            year: new Date().getFullYear(),
+          }),
+        })
+      })
+      .catch(() => {
+        if (!cancelled) setBalanceState({ status: 'error', balance: null })
+      })
+    return () => { cancelled = true }
+  }, [workspaceId, employeeId, entitlementDays])
+
+  if (balanceState.status === 'loading') return <span>{t("Loading leave balance…")}</span>
+  if (balanceState.status === 'error' || !balanceState.balance) {
+    return <span>{t("Leave balance unavailable")}</span>
+  }
+
+  const { entitlementDays: entitled, usedDays, remainingDays, pendingDays } = balanceState.balance
+  const formatDays = (value) => (value === null || value === undefined ? '—' : `${value}`)
+  return (
+    <span className="employee-leave-balance">
+      <span>{`${t("Days entitled")}: ${formatDays(entitled)}`}</span>
+      <span>{`${t("Days used")}: ${usedDays}`}</span>
+      <span>{`${t("Days remaining")}: ${formatDays(remainingDays)}`}</span>
+      {pendingDays > 0 ? (
+        <span className="employee-leave-balance-pending">
+          {`${t("Pending approval")}: ${pendingDays}`}
+        </span>
+      ) : null}
+    </span>
   )
 }
 
@@ -531,6 +584,11 @@ export function TeamPeopleView({
                       ? ''
                       : `${selectedEmployee.annualLeaveDays}`,
                   )}
+                </EmployeeProfileDrawerField>
+              ) : null}
+              {canViewSalary ? (
+                <EmployeeProfileDrawerField label={t("Leave balance")}>
+                  <EmployeeLeaveBalanceField workspaceId={workspaceId} employee={selectedEmployee} />
                 </EmployeeProfileDrawerField>
               ) : null}
               <EmployeeProfileDrawerField label={t("Weekly hours")}>

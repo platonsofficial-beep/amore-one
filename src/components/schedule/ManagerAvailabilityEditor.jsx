@@ -1,5 +1,6 @@
 import { EMPLOYEE_AVAILABILITY_DAYS, EMPLOYEE_AVAILABILITY_STATUS } from '../../lib/employeeAvailabilityUtils'
 import { useEscapeToClose } from '../../lib/useEscapeToClose'
+import { HourMinuteField } from '../HourMinuteField'
 import { t } from '../../i18n/i18n'
 
 const DAY_LABELS = Object.freeze({
@@ -77,29 +78,29 @@ export function ManagerAvailabilityEditor({
                         onClick={() => onChangeDay?.(dayOfWeek, { status: status.key })}
                         disabled={isSaving}
                       >
-                        {t(status.label)}
+                        {status.key === EMPLOYEE_AVAILABILITY_STATUS.UNAVAILABLE.key ? t("Day off") : t(status.label)}
                       </button>
                     ))}
                   </div>
                   <div className="manager-availability-times">
-                    <label>
+                    <div className="manager-availability-time-field">
                       <span>{t("From")}</span>
-                      <input
-                        type="time"
+                      <HourMinuteField
                         value={timeInputValue(entry.startTime)}
-                        onChange={(event) => onChangeDay?.(dayOfWeek, { startTime: event.target.value })}
+                        onChange={(value) => onChangeDay?.(dayOfWeek, { startTime: value })}
                         disabled={isSaving}
+                        ariaLabel={`${DAY_LABELS[dayOfWeek]} ${t("From")}`}
                       />
-                    </label>
-                    <label>
+                    </div>
+                    <div className="manager-availability-time-field">
                       <span>{t("To")}</span>
-                      <input
-                        type="time"
+                      <HourMinuteField
                         value={timeInputValue(entry.endTime)}
-                        onChange={(event) => onChangeDay?.(dayOfWeek, { endTime: event.target.value })}
+                        onChange={(value) => onChangeDay?.(dayOfWeek, { endTime: value })}
                         disabled={isSaving}
+                        ariaLabel={`${DAY_LABELS[dayOfWeek]} ${t("To")}`}
                       />
-                    </label>
+                    </div>
                   </div>
                   <label className="manager-availability-note">
                     <span>{t("Note")}</span>

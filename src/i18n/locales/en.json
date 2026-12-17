@@ -4858,5 +4858,8 @@
   "Link your employee profile to manage leave.": "Link your employee profile to manage leave.",
   "Your annual leave entitlement has not been set yet. Ask your manager.": "Your annual leave entitlement has not been set yet. Ask your manager.",
   "Annual leave days": "Annual leave days",
-  "Annual leave days must be a number between 0 and 366, or empty.": "Annual leave days must be a number between 0 and 366, or empty."
+  "Annual leave days must be a number between 0 and 366, or empty.": "Annual leave days must be a number between 0 and 366, or empty.",
+  "Availability legend": "Availability legend",
+  "Loading leave balance…": "Loading leave balance…",
+  "Leave balance unavailable": "Leave balance unavailable"
 }

@@ -5,6 +5,34 @@ import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MobileManagerScheduleDayView } from './MobileManagerScheduleDayView'
+import { createEmptyAvailabilityWeek, setAvailabilityForDay } from '../../lib/employeeAvailabilityUtils'
+
+vi.mock('../../services/availabilityService', () => ({
+  getWorkspaceScheduleAvailabilityByEmployee: vi.fn(async () => ({
+    byEmployeeId: {
+      'emp-1': {
+        hasSubmitted: true,
+        week: setAvailabilityForDay(createEmptyAvailabilityWeek(), 'thursday', {
+          status: 'UNAVAILABLE',
+        }),
+      },
+      'emp-2': {
+        hasSubmitted: true,
+        week: setAvailabilityForDay(createEmptyAvailabilityWeek(), 'thursday', {
+          status: 'PREFERRED', startTime: '17:00', endTime: '23:00',
+        }),
+      },
+    },
+    loadFailed: false,
+  })),
+}))
+
+vi.mock('../../services/leaveService', () => ({
+  fetchApprovedLeaveForWorkspace: vi.fn(async () => [{
+    employeeId: 'emp-2', status: 'approved',
+    startDate: '2026-11-26', endDate: '2026-11-27',
+  }]),
+}))
 
 const sections = [
   { id: 'today', label: 'Today' },
@@ -52,6 +80,26 @@ describe('phone day schedule', () => {
       view.container.querySelectorAll('.module-section-tab')[1].click()
     })
     expect(view.onSectionChange).toHaveBeenCalledWith('members')
+    view.cleanup()
+  })
+
+  it('shows day-off and leave markers for the day to managers', async () => {
+    const view = renderDay({
+      canEdit: true,
+      workspaceId: 'ws-1',
+      employees: [
+        { id: 'emp-1', name: 'Alex Rivera' },
+        { id: 'emp-2', name: 'Maria Ioannou' },
+      ],
+    })
+    await act(async () => { await Promise.resolve() })
+    await act(async () => { await Promise.resolve() })
+
+    expect(view.container.textContent).toContain('Staff availability')
+    expect(view.container.textContent).toContain('Alex Rivera')
+    expect(view.container.textContent).toContain('Day off')
+    expect(view.container.textContent).toContain('Maria Ioannou')
+    expect(view.container.textContent).toContain('Leave')
     view.cleanup()
   })
 })

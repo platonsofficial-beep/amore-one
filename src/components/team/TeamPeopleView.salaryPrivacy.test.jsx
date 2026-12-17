@@ -70,6 +70,7 @@ describe('TeamPeopleView salary privacy', () => {
       'Start date',
       'Salary',
       'Annual leave days',
+      'Leave balance',
       'Weekly hours',
       'Preferred Shift',
     ])

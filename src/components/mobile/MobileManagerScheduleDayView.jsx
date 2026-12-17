@@ -1,4 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import {
+  formatScheduleDayMarkerLabel,
+  resolveScheduleDayMarker,
+} from '../../lib/scheduleAvailabilityPresentation'
+import { getWeekStartDate } from '../../lib/weekUtils'
 import { LoadFailureBanner } from '../shell/LoadFailureBanner'
 import { isLoadFailureMessage } from '../../lib/userFacingLoadError'
 import { HourMinuteField } from '../HourMinuteField'
@@ -35,7 +40,9 @@ export function MobileManagerScheduleDayView({
   sections = [],
   activeSection = '',
   onSectionChange,
+  workspaceId = '',
 }) {
+  const [dayMarkers, setDayMarkers] = useState([])
   const [editingId, setEditingId] = useState('')
   const [startTime, setStartTime] = useState('')
   const [endTime, setEndTime] = useState('')
@@ -68,6 +75,60 @@ export function MobileManagerScheduleDayView({
         return `${left.employeeName ?? ''}`.localeCompare(`${right.employeeName ?? ''}`)
       })
   ), [shifts, dateKey])
+
+  useEffect(() => {
+    let cancelled = false
+    const employeeIds = (employees ?? [])
+      .map((employee) => `${employee?.id ?? ''}`.trim())
+      .filter(Boolean)
+    if (!canEdit || !`${workspaceId ?? ''}`.trim() || !dateKey || employeeIds.length === 0) {
+      setDayMarkers((current) => (current.length === 0 ? current : []))
+      return () => { cancelled = true }
+    }
+
+    // Services are loaded lazily: importing the Supabase client at module
+    // level hangs this view's jsdom tests (realtime socket setup).
+    Promise.all([
+      import('../../services/availabilityService')
+        .then(({ getWorkspaceScheduleAvailabilityByEmployee }) => (
+          getWorkspaceScheduleAvailabilityByEmployee({
+            workspaceId,
+            weekStartDate: getWeekStartDate(dateKey),
+            employeeIds,
+          })
+        ))
+        .catch(() => ({ byEmployeeId: {}, loadFailed: true })),
+      import('../../services/leaveService')
+        .then(({ fetchApprovedLeaveForWorkspace }) => (
+          fetchApprovedLeaveForWorkspace(workspaceId, {
+            startDate: dateKey,
+            endDate: dateKey,
+          })
+        ))
+        .catch(() => []),
+    ]).then(([availability, approvedLeave]) => {
+      if (cancelled) return
+      const markers = (employees ?? []).flatMap((employee) => {
+        const employeeId = `${employee?.id ?? ''}`.trim()
+        const marker = resolveScheduleDayMarker({
+          dateKey,
+          employeeId,
+          employeeAvailability: availability?.byEmployeeId?.[employeeId] ?? null,
+          approvedLeaveRecords: approvedLeave ?? [],
+          loadFailed: Boolean(availability?.loadFailed),
+        })
+        if (!marker) return []
+        return [{
+          employeeId,
+          name: employeeNames.get(employeeId) || t("Team member"),
+          marker,
+        }]
+      })
+      setDayMarkers(markers)
+    })
+
+    return () => { cancelled = true }
+  }, [canEdit, workspaceId, dateKey, employees, employeeNames])
 
   const shiftDate = (days) => {
     setEditingId('')
@@ -130,6 +191,22 @@ export function MobileManagerScheduleDayView({
       {isLoadFailureMessage(errorMessage) ? (
         <LoadFailureBanner message={errorMessage} subject="the schedule" onRetry={onRetryLoad} />
       ) : errorMessage ? <p className="manager-portrait-notice is-error" role="alert">{errorMessage}</p> : null}
+      {canEdit && dayMarkers.length > 0 ? (
+        <section className="manager-portrait-availability" aria-label={t("Staff availability")}>
+          <h2>{t("Staff availability")}</h2>
+          <ul className="manager-portrait-availability-list">
+            {dayMarkers.map(({ employeeId, name, marker }) => (
+              <li key={`day-marker-${employeeId}`} className="manager-portrait-availability-item">
+                <span className={`schedule-availability-dot tone-${marker.tone}`} aria-hidden="true" />
+                <strong>{name}</strong>
+                <span className={`schedule-day-marker tone-${marker.tone}`}>
+                  {formatScheduleDayMarkerLabel(marker)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {isLoading ? <p className="manager-portrait-empty">{t("Loading shifts…")}</p> : null}
       {!isLoading && !isLoadFailureMessage(noticeMessage) && dayShifts.length === 0 ? (
         <p className="manager-portrait-empty">{t("No shifts on this day.")}</p>
