@@ -127,7 +127,7 @@ export function MobileMenuView({
             ) : null}
             {onOpenClock ? (
               <button type="button" className="mobile-menu-btn" data-help="staff.clock" onClick={onOpenClock}>
-                ⏱ Clock in/out
+                ⏱ {t("Clock in/out")}
               </button>
             ) : null}
             <button type="button" className="mobile-menu-btn" data-help="staff.profile" onClick={onOpenProfile}>
@@ -300,7 +300,7 @@ export function MobileMenuView({
           ) : null}
           {onOpenClock ? (
             <button type="button" className="mobile-menu-btn" data-help="staff.clock" onClick={onOpenClock}>
-              ⏱ Clock in/out
+              ⏱ {t("Clock in/out")}
             </button>
           ) : null}
           <button type="button" className="mobile-menu-btn" data-help="staff.profile" onClick={onOpenProfile}>
