@@ -56580,3 +56580,23 @@ html.one-phone-landscape .stock-meta-segments > span {
   flex: 1;
   min-width: 0;
 }
+
+/* Package B: picker search + readable rows on every size */
+.stock-storage-receive-picker-search input {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--one-overlay-10, rgba(255,255,255,0.12));
+  background: var(--one-overlay-04);
+  color: var(--one-text);
+  font: inherit;
+}
+.stock-storage-receive-picker-item {
+  color: var(--one-text);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.stock-storage-receive-picker-name { color: var(--one-text); }
+.stock-storage-receive-picker-meta { color: var(--one-text-muted); }

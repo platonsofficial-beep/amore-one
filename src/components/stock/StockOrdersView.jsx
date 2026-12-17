@@ -192,13 +192,11 @@ export function StockOrdersView({
   searchTerm = '',
   canManage = false,
   isSaving = false,
-  isPreparingDrafts = false,
   isWorkspaceReady = false,
   workspaceId = '',
   initialStatusFilter = null,
   onStatusFilterApplied,
   onCreateOrders,
-  onPrepareDrafts,
   onSaveDraft,
   onMarkSent,
   onReceiveOrder,
@@ -285,7 +283,7 @@ export function StockOrdersView({
     setIsCreateModalOpen(false)
   }
 
-  const isActionBusy = isSaving || isLoading || isPreparingDrafts
+  const isActionBusy = isSaving || isLoading
 
   return (
     <section className="stock-orders-page" aria-label={t("Stock orders")}>
@@ -329,24 +327,14 @@ export function StockOrdersView({
                 </div>
               ) : null}
             </div>
-            {onPrepareDrafts ? (
-              <button
-                type="button"
-                className="primary-btn stock-prepare-drafts-btn"
-                onClick={() => { void onPrepareDrafts() }}
-                disabled={!isWorkspaceReady || isActionBusy}
-              >
-                {isPreparingDrafts ? t('Preparing…') : (isSaving ? t('Saving…') : t("Suggest order"))}
-              </button>
-            ) : null}
             <button
               type="button"
-              className="ghost-btn stock-create-order-btn"
-              data-help="stock.create-order"
+              className="primary-btn stock-prepare-drafts-btn stock-create-order-btn"
+              data-help="stock.suggest"
               onClick={() => setIsCreateModalOpen(true)}
               disabled={!isWorkspaceReady || isActionBusy}
             >
-              {isSaving ? t('Creating…') : t("Create order")}
+              {isSaving ? t('Saving…') : t("Suggest order")}
             </button>
           </div>
         ) : null}
@@ -408,24 +396,14 @@ export function StockOrdersView({
           <p>{emptyState.description}</p>
           {canManage && emptyState.showCreate ? (
             <div className="stock-orders-toolbar-actions">
-              {onPrepareDrafts ? (
-                <button
-                  type="button"
-                  className="primary-btn stock-prepare-drafts-btn"
-                  onClick={() => { void onPrepareDrafts() }}
-                  disabled={!isWorkspaceReady || isActionBusy}
-                >
-                  {isPreparingDrafts ? t('Preparing…') : (isSaving ? t('Saving…') : t("Suggest order"))}
-                </button>
-              ) : null}
               <button
                 type="button"
-                className="ghost-btn"
-                data-help="stock.create-order"
+                className="primary-btn stock-prepare-drafts-btn"
+                data-help="stock.suggest"
                 onClick={() => setIsCreateModalOpen(true)}
                 disabled={!isWorkspaceReady || isActionBusy}
               >
-                {isSaving ? t('Creating…') : t("Create order")}
+                {isSaving ? t('Saving…') : t("Suggest order")}
               </button>
             </div>
           ) : null}

@@ -65,3 +65,14 @@ describe('measured units do not pluralise (T-03)', () => {
     expect(formatQuantityWithUnit(2, 'bottle')).toBe('2 Bottles')
   })
 })
+
+describe('roundQuantityUpToPack (Package B)', () => {
+  it('rounds 66 cans with a 24-can case up to 3 cases / 72 cans', async () => {
+    const { roundQuantityUpToPack, formatPackQuantity } = await import('./stockPackUnits')
+    const pack = { packUnit: 'Case', unitsPerPack: 24 }
+    expect(roundQuantityUpToPack(66, pack)).toEqual({ quantity: 72, packCount: 3, pack })
+    expect(roundQuantityUpToPack(48, pack).quantity).toBe(48)
+    expect(roundQuantityUpToPack(66, null).quantity).toBe(66)
+    expect(formatPackQuantity(72, 'Can', pack)).toContain('72')
+  })
+})

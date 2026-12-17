@@ -43,26 +43,18 @@ const dialog = () => document.querySelector('.stock-create-order-remove-confirm'
 const click = (el) => act(() => { el.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
 const button = (root, text) => [...root.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
 
-describe('Create supplier orders: remove confirmation', () => {
-  it('asks before removing a supplier, and Cancel keeps it', async () => {
+describe('Create supplier orders: immediate removal with Undo (Package B)', () => {
+  it('removes a supplier immediately, with no confirmation dialog', async () => {
     const onClose = await render()
     click(document.querySelector('.stock-create-order-remove-group'))
-    expect(dialog().textContent).toContain('Remove Lanitis?')
-    expect(dialog().textContent).toContain('Its 2 products will be removed from this order.')
-    expect(suppliers()).toEqual(['Lanitis', 'KEO'])
-    click(button(dialog(), 'Cancel'))
     expect(dialog()).toBeNull()
-    expect(suppliers()).toEqual(['Lanitis', 'KEO'])
-    // Tapping the dialog backdrop must not close the whole sheet.
-    click(document.querySelector('.stock-create-order-remove-group'))
-    click(document.querySelector('.stock-create-order-remove-confirm-overlay'))
+    expect(suppliers()).toEqual(['KEO'])
     expect(onClose).not.toHaveBeenCalled()
   })
 
-  it('removes the supplier on Remove and Undo brings it back', async () => {
+  it('Undo brings the removed supplier back', async () => {
     await render()
     click(document.querySelector('.stock-create-order-remove-group'))
-    click(button(dialog(), 'Remove'))
     expect(suppliers()).toEqual(['KEO'])
     const toast = document.querySelector('.stock-create-order-undo-toast')
     expect(toast.textContent).toContain('Removed Lanitis')
@@ -70,11 +62,10 @@ describe('Create supplier orders: remove confirmation', () => {
     expect(suppliers()).toEqual(['Lanitis', 'KEO'])
   })
 
-  it('asks before removing one product', async () => {
+  it('removes one product immediately, with Undo', async () => {
     await render()
     click(document.querySelector('.stock-create-order-remove-item'))
-    expect(dialog().textContent).toContain('Remove Rum from this order?')
-    click(button(dialog(), 'Remove'))
+    expect(dialog()).toBeNull()
     expect([...document.querySelectorAll('.stock-create-order-item strong')].map((el) => el.textContent)).toEqual(['Gin', 'Beer'])
   })
 })

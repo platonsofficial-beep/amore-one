@@ -5203,5 +5203,9 @@
   "{{count}} product corrected": "{{count}} είδη διορθώθηκαν",
   "{{count}} product may already exist in ONE.": "{{count}} είδη μπορεί να υπάρχουν ήδη στο ONE.",
   "{{count}} product needs attention before this import can continue.": "{{count}} είδη χρειάζονται προσοχή πριν συνεχιστεί αυτή η εισαγωγή.",
-  "{{count}} unresolved new product will use this fallback": "{{count}} νέα είδη χωρίς αντιστοίχιση θα χρησιμοποιήσουν αυτόν τον εφεδρικό χώρο"
+  "{{count}} unresolved new product will use this fallback": "{{count}} νέα είδη χωρίς αντιστοίχιση θα χρησιμοποιήσουν αυτόν τον εφεδρικό χώρο",
+  "Products without a supplier, or whose supplier is inactive, are grouped under “{{label}}”.": "Είδη χωρίς προμηθευτή ή με ανενεργό προμηθευτή ομαδοποιούνται στο «{{label}}».",
+  "No products match your search.": "Κανένα είδος δεν ταιριάζει με την αναζήτηση.",
+  "Available: {{quantity}}": "Διαθέσιμο: {{quantity}}",
+  "No products with a balance in this storage yet.": "Δεν υπάρχουν ακόμη είδη με υπόλοιπο σε αυτή την αποθήκη."
 }

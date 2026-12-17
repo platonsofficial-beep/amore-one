@@ -1116,7 +1116,6 @@ export function StockDashboardView({
   onBulkUpdateItems,
   onRecordMovement,
   onCreateOrders,
-  onPrepareDrafts,
   onOpenOrders,
   stockLiveSnapshot = null,
   onOpenBelowPar,
@@ -1124,7 +1123,6 @@ export function StockDashboardView({
   onOpenCounts,
   onOpenInventoryCountSession,
   isSavingOrders = false,
-  isPreparingDrafts = false,
   timeZone = '',
 }) {
   const [categoryFilter, setCategoryFilter] = useState('All')
@@ -1543,7 +1541,7 @@ export function StockDashboardView({
   }
 
   const allVisibleSelected = visibleItems.length > 0 && visibleItems.every((item) => selectedIds.has(item.id))
-  const isStockActionBusy = isSaving || isSavingOrders || isPreparingDrafts
+  const isStockActionBusy = isSaving || isSavingOrders
 
   // P8.17.3a / P8.17.3b / P8.17.3c — KPI cards toggle the same statusFilter used by All Products.
   // Scroll lands on the filtered-context header so the title/count stay visible on iPad.
@@ -1691,20 +1689,20 @@ export function StockDashboardView({
 
       {canManage ? (
         <div className="stock-compact-actions-row stock-toolbar-actions" data-stock-compact-actions-row="true">
-          {onPrepareDrafts ? (
+          {onCreateOrders ? (
             <button
               type="button"
               className="primary-btn stock-prepare-drafts-btn"
-              onClick={() => { void onPrepareDrafts() }}
+              onClick={() => setIsCreateOrderModalOpen(true)}
               disabled={!isWorkspaceReady || isStockActionBusy}
             >
               <StockActionIcon name="bag" />
-              <span>{isPreparingDrafts ? t('Preparing…') : (isSavingOrders ? t('Saving…') : t("Suggest order"))}</span>
+              <span>{isSavingOrders ? t('Saving…') : t("Suggest order")}</span>
             </button>
           ) : null}
           <button
             type="button"
-            className={`${onPrepareDrafts ? 'secondary-btn' : 'primary-btn'} stock-add-item-btn`}
+            className={`${onCreateOrders ? 'secondary-btn' : 'primary-btn'} stock-add-item-btn`}
             onClick={openCreateItem}
             disabled={!isWorkspaceReady || isStockActionBusy}
           >
@@ -1742,18 +1740,6 @@ export function StockDashboardView({
                   onClick={() => setCatalogMoreOpen(false)}
                 />
                 <div className="stock-catalog-more-menu" role="menu">
-                  <button
-                    type="button"
-                    className="stock-catalog-more-option stock-create-order-btn"
-                    role="menuitem"
-                    onClick={() => {
-                      setCatalogMoreOpen(false)
-                      setIsCreateOrderModalOpen(true)
-                    }}
-                    disabled={!isWorkspaceReady || isStockActionBusy}
-                  >
-                    {isSavingOrders ? t('Saving…') : t("Create order")}
-                  </button>
                   <button
                     type="button"
                     className="stock-catalog-more-option stock-usage-report-btn"

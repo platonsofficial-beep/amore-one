@@ -5203,5 +5203,9 @@
   "{{count}} product corrected": "{{count}} product corrected",
   "{{count}} product may already exist in ONE.": "{{count}} product may already exist in ONE.",
   "{{count}} product needs attention before this import can continue.": "{{count}} product needs attention before this import can continue.",
-  "{{count}} unresolved new product will use this fallback": "{{count}} unresolved new product will use this fallback"
+  "{{count}} unresolved new product will use this fallback": "{{count}} unresolved new product will use this fallback",
+  "Products without a supplier, or whose supplier is inactive, are grouped under “{{label}}”.": "Products without a supplier, or whose supplier is inactive, are grouped under “{{label}}”.",
+  "No products match your search.": "No products match your search.",
+  "Available: {{quantity}}": "Available: {{quantity}}",
+  "No products with a balance in this storage yet.": "No products with a balance in this storage yet."
 }

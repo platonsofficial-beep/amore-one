@@ -287,8 +287,7 @@ import { createStockItem, updateStockItem, updateStockItemActive } from './servi
 import { getStockItemsWithLastMovement, recordStockMovement } from './services/stockMovementService'
 import { resolveStockCatalogLoadFailure } from './lib/stockCatalogLoadFailure'
 import { assertLocationStockMovementTarget, transferStockBetweenLocations } from './services/stockMutationService'
-import { prepareSupplyOrderDrafts, previewSupplyOrderDrafts } from './services/stockSupplyOrderDraftService'
-import { SupplyOrderDraftPreviewDialog } from './components/stock/SupplyOrderDraftPreviewDialog'
+import { formatSupplyOrderDraftNotice, planSupplyOrderDraftWrites } from './lib/stockSupplyOrderDraft'
 import { loadStockLiveSnapshot } from './services/stockLiveCardService'
 import {
   createStockOrdersFromGroups,
@@ -15672,7 +15671,6 @@ function App() {
     status: 'idle',
   })
   const [stockOrdersNotice, setStockOrdersNotice] = useState('')
-  const [supplyDraftPreview, setSupplyDraftPreview] = useState(null)
   const [stockOrdersFilterHint, setStockOrdersFilterHint] = useState(null)
   const [inventoryCountOpenSessionId, setInventoryCountOpenSessionId] = useState(null)
   const [stockCountWizardToken, setStockCountWizardToken] = useState(0)
@@ -15680,7 +15678,6 @@ function App() {
   const [inventoryImportHistoryRefresh, setInventoryImportHistoryRefresh] = useState(0)
   const [isStockOrdersLoading, setIsStockOrdersLoading] = useState(false)
   const [isSavingStockOrder, setIsSavingStockOrder] = useState(false)
-  const [isPreparingSupplyDrafts, setIsPreparingSupplyDrafts] = useState(false)
   const isCreatingStockOrdersRef = useRef(false)
   const isReceivingStockOrderRef = useRef(false)
   const stockOrderReceiveRequestRef = useRef(null)
@@ -23743,136 +23740,30 @@ function App() {
     setStockItemsNotice('')
 
     try {
-      const createdOrders = await createStockOrdersFromGroups(activeWorkspaceId, groups, {
-        createdBy: user?.id ?? null,
-      })
-      await refreshStockOrders()
-      handleStockSectionChange('orders')
-      setStockOrdersNotice(createdOrders.length === 1
-        ? t("Created {{count}} order.", { count: createdOrders.length })
-        : t("Created {{count}} orders.", { count: createdOrders.length }))
-    } catch (error) {
-      setStockOrdersNotice(error.message || t("Unable to create orders right now."))
-      throw error
-    } finally {
-      isCreatingStockOrdersRef.current = false
-      setIsSavingStockOrder(false)
-    }
-  }
-
-  // Shared by the desktop/landscape tree and the portrait manager shell (audit S-03).
-  const renderSupplyDraftPreviewDialog = () => (
-    <SupplyOrderDraftPreviewDialog
-      isOpen={Boolean(supplyDraftPreview)}
-      isLoading={Boolean(supplyDraftPreview?.loading)}
-      lines={supplyDraftPreview?.lines ?? []}
-      review={supplyDraftPreview?.review ?? []}
-      summary={supplyDraftPreview?.summary ?? ''}
-      message={supplyDraftPreview?.message ?? ''}
-      isSaving={isSavingStockOrder}
-      onCancel={() => {
-        if (isPreparingSupplyDrafts) return
-        setSupplyDraftPreview(null)
-      }}
-      onConfirm={(review) => { void handleConfirmSupplyOrderDrafts(review) }}
-    />
-  )
-
-  const handlePrepareSupplyOrderDrafts = async () => {
-    if (!activeWorkspaceId) {
-      throw new Error(stockWorkspaceSetupMessage || t("Workspace is required to prepare orders."))
-    }
-    if (isCreatingStockOrdersRef.current || isPreparingSupplyDrafts) return
-
-    isCreatingStockOrdersRef.current = true
-    flushSync(() => {
-      setIsPreparingSupplyDrafts(true)
-      setSupplyDraftPreview({
-        loading: true,
-        lines: [],
-        review: [],
-        summary: '',
-        message: '',
-      })
-    })
-    setStockOrdersNotice('')
-    setStockItemsNotice('')
-
-    try {
-      const preview = await previewSupplyOrderDrafts(activeWorkspaceId, {
-        items: stockItems,
-        suppliers,
-        existingOrders: stockOrders,
-      })
-      if (preview.unavailable || preview.lines.length === 0) {
-        setStockOrdersNotice(preview.message)
-        setStockItemsNotice(preview.message)
-        setMobileNotice(preview.message)
-        setSupplyDraftPreview({
-          loading: false,
-          lines: [],
-          review: [],
-          summary: preview.summary ?? '',
-          message: preview.message,
-        })
-        return
-      }
-      setSupplyDraftPreview({ ...preview, loading: false })
-    } catch (error) {
-      const message = error.message || t("Unable to prepare order drafts right now.")
-      setStockOrdersNotice(message)
-      setStockItemsNotice(message)
-      setMobileNotice(message)
-      setSupplyDraftPreview({
-        loading: false,
-        lines: [],
-        review: [],
-        summary: '',
-        message,
-      })
-      throw error
-    } finally {
-      isCreatingStockOrdersRef.current = false
-      setIsPreparingSupplyDrafts(false)
-    }
-  }
-
-  const handleConfirmSupplyOrderDrafts = async (review) => {
-    if (!activeWorkspaceId) {
-      throw new Error(stockWorkspaceSetupMessage || t("Workspace is required to prepare orders."))
-    }
-    if (isCreatingStockOrdersRef.current) return
-
-    isCreatingStockOrdersRef.current = true
-    setIsSavingStockOrder(true)
-    setStockOrdersNotice('')
-    setStockItemsNotice('')
-
-    try {
-      const result = await prepareSupplyOrderDrafts(activeWorkspaceId, {
-        items: stockItems,
-        suppliers,
-        existingOrders: stockOrders,
-        createdBy: user?.id ?? null,
-        review: Array.isArray(review) ? review : null,
-      })
-      setSupplyDraftPreview(null)
-      setStockOrdersNotice(result.message)
-      setStockItemsNotice(result.message)
-      setMobileNotice(result.message)
-      if (!result.unavailable) {
-        await refreshStockOrders()
-        handleOpenStockOrders('draft')
-        if (isManagerMobileShell) {
-          handleActiveViewChange('stock')
-          setMobileExpandedView('workspace')
+      // One order flow: refresh the supplier's open draft when one exists
+      // instead of creating a duplicate (the old simple suggestion did this).
+      const plan = planSupplyOrderDraftWrites(groups, stockOrders)
+      const created = []
+      const updated = []
+      for (const step of plan) {
+        if (step.action === 'update') {
+          updated.push(await updateStockOrderDraft(activeWorkspaceId, step.orderId, {
+            supplier: step.group.supplier,
+            notes: step.group.notes ?? step.notes ?? '',
+            expectedDeliveryDate: step.group.expectedDeliveryDate ?? step.expectedDeliveryDate ?? null,
+            items: step.group.items,
+          }))
+        } else {
+          created.push(...await createStockOrdersFromGroups(activeWorkspaceId, [step.group], {
+            createdBy: user?.id ?? null,
+          }))
         }
       }
+      await refreshStockOrders()
+      handleStockSectionChange('orders')
+      setStockOrdersNotice(formatSupplyOrderDraftNotice({ created, updated }))
     } catch (error) {
-      const message = error.message || t("Unable to prepare order drafts right now.")
-      setStockOrdersNotice(message)
-      setStockItemsNotice(message)
-      setMobileNotice(message)
+      setStockOrdersNotice(error.message || t("Unable to create orders right now."))
       throw error
     } finally {
       isCreatingStockOrdersRef.current = false
@@ -26825,7 +26716,6 @@ function App() {
           </div>
         ) : null}
 
-        {renderSupplyDraftPreviewDialog()}
 
         {isActiveViewAllowed && activeView === 'stock' && stockSection === 'dashboard' ? (
           <StockDashboardView
@@ -26854,7 +26744,6 @@ function App() {
             onBulkUpdateItems={handleBulkUpdateStockItems}
             onRecordMovement={handleRecordStockMovement}
             onCreateOrders={handleCreateStockOrders}
-            onPrepareDrafts={handlePrepareSupplyOrderDrafts}
             onOpenOrders={handleOpenStockOrders}
             stockLiveSnapshot={stockLiveSnapshot}
             onOpenBelowPar={() => handleOpenStockLiveSection('storages')}
@@ -26862,7 +26751,6 @@ function App() {
             onOpenCounts={handleOpenStockCountWizard}
             onOpenInventoryCountSession={handleOpenInventoryCountSession}
             isSavingOrders={isSavingStockOrder}
-            isPreparingDrafts={isPreparingSupplyDrafts}
             timeZone={workspaceTimeZone}
           />
         ) : null}
@@ -26919,13 +26807,11 @@ function App() {
             searchTerm={searchTerm}
             canManage={canManageStockRole}
             isSaving={isSavingStockOrder}
-            isPreparingDrafts={isPreparingSupplyDrafts}
             isWorkspaceReady={isStockWorkspaceReady}
             workspaceId={activeWorkspaceId}
             initialStatusFilter={stockOrdersFilterHint}
             onStatusFilterApplied={() => setStockOrdersFilterHint(null)}
             onCreateOrders={handleCreateStockOrders}
-            onPrepareDrafts={handlePrepareSupplyOrderDrafts}
             onSaveDraft={handleSaveStockOrderDraft}
             onMarkSent={handleMarkStockOrderSent}
             onReceiveOrder={handleReceiveStockOrder}
@@ -27474,9 +27360,7 @@ function App() {
                           canManageStock: canManageStockRole,
                           isWorkspaceReady: isStockWorkspaceReady,
                           isSavingOrders: isSavingStockOrder,
-                          isPreparingDrafts: isPreparingSupplyDrafts,
                           onCreateOrders: handleCreateStockOrders,
-                          onPrepareDrafts: handlePrepareSupplyOrderDrafts,
                           onCountStock: handleMobileManagerCountStock,
                           onOpenOrders: handleMobileManagerOpenStockOrders,
                           onReceiveDeliveries: handleMobileManagerReceiveDeliveries,
@@ -27627,8 +27511,7 @@ function App() {
                         }}
                         portraitModule={portraitModuleScreens.has(managerPortraitScreen) ? workspaceModules : null}
                       />
-                      {renderSupplyDraftPreviewDialog()}
-                      </>
+                                    </>
                     )
                   }
 

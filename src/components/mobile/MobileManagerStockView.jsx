@@ -230,9 +230,7 @@ export function MobileManagerStockView({
   canManageStock = false,
   isWorkspaceReady = false,
   isSavingOrders = false,
-  isPreparingDrafts = false,
   onCreateOrders,
-  onPrepareDrafts,
   onCountStock,
   onOpenOrders,
   onReceiveDeliveries,
@@ -350,31 +348,19 @@ export function MobileManagerStockView({
       >
         {t("Count")}
       </button>
-      {onPrepareDrafts ? (
-        <button
-          type="button"
-          className="mobile-manager-stock-quick-btn mobile-manager-stock-quick-btn-primary"
-          onClick={() => { void onPrepareDrafts() }}
-          disabled={!isWorkspaceReady || isSavingOrders || isPreparingDrafts}
-          aria-busy={isPreparingDrafts || undefined}
-          data-help="stock.suggest"
-        >
-          {isPreparingDrafts ? 'Preparing…' : (isSavingOrders ? 'Saving…' : (
-            <>
-              <span className="mobile-manager-stock-quick-label-full">{t("Suggest order")}</span>
-              <span className="mobile-manager-stock-quick-label-short">{t("Suggest")}</span>
-            </>
-          ))}
-        </button>
-      ) : null}
       <button
         type="button"
-        className="mobile-manager-stock-quick-btn"
+        className="mobile-manager-stock-quick-btn mobile-manager-stock-quick-btn-primary"
         onClick={openCreateOrderModal}
-        data-help="stock.create-order"
-        disabled={!isWorkspaceReady}
+        disabled={!isWorkspaceReady || isSavingOrders}
+        data-help="stock.suggest"
       >
-        {t("Create order")}
+        {isSavingOrders ? t('Saving…') : (
+          <>
+            <span className="mobile-manager-stock-quick-label-full">{t("Suggest order")}</span>
+            <span className="mobile-manager-stock-quick-label-short">{t("Suggest")}</span>
+          </>
+        )}
       </button>
     </section>
   ) : null

@@ -79,6 +79,31 @@ export function formatQuantityWithUnit(quantity, unit) {
   return word ? `${shown} ${word}` : `${shown}`
 }
 
+/**
+ * Round a needed quantity UP to whole packs for ordering: needing 66 cans
+ * with a 24-can case suggests 3 cases = 72 cans. No pack → unchanged.
+ * @returns {{ quantity: number, packCount: number|null, pack: object|null }}
+ */
+export function roundQuantityUpToPack(quantity, pack) {
+  const needed = Number(quantity) || 0
+  if (!pack || !(needed > 0)) return { quantity: needed, packCount: null, pack: pack ?? null }
+  const packCount = Math.ceil(needed / pack.unitsPerPack - 1e-9)
+  return {
+    quantity: Math.round(packCount * pack.unitsPerPack * 1000) / 1000,
+    packCount,
+    pack,
+  }
+}
+
+/** "3 Cases (72 Cans)" when the quantity is whole packs, else base label. */
+export function formatPackQuantity(quantity, unit, pack) {
+  const base = formatQuantityWithUnit(quantity, unit)
+  if (!pack) return base
+  const packs = (Number(quantity) || 0) / pack.unitsPerPack
+  if (!(packs > 0) || Math.abs(packs - Math.round(packs)) > 1e-9) return base
+  return `${formatQuantityWithUnit(Math.round(packs), pack.packUnit)} (${base})`
+}
+
 /** Packs → base units. mode 'pack' or 'unit'. */
 export function toBaseQuantity(quantity, mode, pack) {
   const number = Number(quantity)

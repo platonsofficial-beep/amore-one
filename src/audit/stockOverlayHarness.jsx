@@ -10,7 +10,6 @@ import { StockOrdersView } from '../components/stock/StockOrdersView'
 import { StockProductHistoryDrawer } from '../components/stock/StockProductHistoryDrawer'
 import { StaffShelfCountSheet } from '../components/stock/StaffShelfCountSheet'
 import { StockSuppliersView } from '../components/stock/StockSuppliersView'
-import { SupplyOrderDraftPreviewDialog } from '../components/stock/SupplyOrderDraftPreviewDialog'
 import { t } from '../i18n/i18n'
 
 const SUPPLIERS = [
@@ -234,7 +233,6 @@ function Screen() {
           senderName="Platon Sachinis"
           timeZone="Asia/Nicosia"
           onCreateOrders={noop}
-          onPrepareDrafts={noop}
           onSaveDraft={noop}
           onMarkSent={noop}
         />
@@ -264,7 +262,6 @@ function Screen() {
           canManage
           isWorkspaceReady
           onCreateOrders={noop}
-          onPrepareDrafts={noop}
         />
         <StockCreateOrderModal
           stockItems={PRODUCTS}
@@ -279,11 +276,12 @@ function Screen() {
   if (screen === 'suggest') {
     return (
       <Shell title={t("Stock")}>
-        <SupplyOrderDraftPreviewDialog
-          lines={[]}
-          review={SUGGEST_REVIEW}
-          onCancel={noop}
-          onConfirm={noop}
+        <StockCreateOrderModal
+          stockItems={PRODUCTS}
+          suppliers={SUPPLIERS}
+          initialGroups={SUGGEST_REVIEW}
+          onClose={noop}
+          onSubmit={noop}
         />
       </Shell>
     )
@@ -300,7 +298,6 @@ function Screen() {
           isWorkspaceReady
           workspaceId="ws-audit"
           onCreateOrders={noop}
-          onPrepareDrafts={noop}
           onOpenOrders={noop}
           timeZone="Asia/Nicosia"
         />

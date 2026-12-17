@@ -10,50 +10,10 @@ import {
 } from '../../lib/stockOrderUtils'
 import { formatStockPurchasePrice, formatStockQuantity } from '../../lib/stockUtils'
 import { formatInventoryUnitLabelForQuantity } from '../../lib/inventoryUnitDisplay'
+import { formatPackQuantity, resolveItemPack } from '../../lib/stockPackUnits'
 import { t } from '../../i18n/i18n'
 
 const UNDO_TOAST_MS = 6000
-
-function RemoveFromOrderConfirm({ title, body, onCancel, onConfirm }) {
-  useEscapeToClose(onCancel)
-  return (
-    <OverlayPortal>
-      <div
-        className="employee-modal-backdrop inventory-count-correction-confirm-overlay stock-create-order-remove-confirm-overlay"
-        role="presentation"
-        onClick={(event) => {
-          // React bubbles portal clicks to the sheet's backdrop; keep the sheet open.
-          event.stopPropagation()
-          onCancel()
-        }}
-      >
-        <div
-          role="alertdialog"
-          aria-modal="true"
-          aria-labelledby="stock-create-order-remove-title"
-          aria-describedby="stock-create-order-remove-body"
-          className="inventory-count-correction-confirm-dialog stock-create-order-remove-confirm"
-          onClick={(event) => event.stopPropagation()}
-        >
-          <h2 id="stock-create-order-remove-title" className="inventory-count-correction-confirm-title">
-            {title}
-          </h2>
-          <div id="stock-create-order-remove-body" className="inventory-count-correction-confirm-body">
-            <p>{body}</p>
-          </div>
-          <div className="inventory-count-correction-confirm-actions">
-            <button type="button" className="ghost-btn" onClick={onCancel} autoFocus>
-              {t("Cancel")}
-            </button>
-            <button type="button" className="primary-btn stock-create-order-remove-confirm-btn" onClick={onConfirm}>
-              {t("Remove")}
-            </button>
-          </div>
-        </div>
-      </div>
-    </OverlayPortal>
-  )
-}
 
 function SupplierOrderGroup({
   group,
@@ -98,7 +58,7 @@ function SupplierOrderGroup({
           <li key={item.stockItemId} className="stock-create-order-item">
             <div className="stock-create-order-item-copy">
               <strong>{item.itemName}</strong>
-              <span>{t('Need: {{quantity}}', { quantity: formatStockQuantity(item.quantity, item.unit) })}</span>
+              <span>{t('Need: {{quantity}}', { quantity: formatPackQuantity(item.quantity, item.unit, resolveItemPack(item)) })}</span>
             </div>
             <div className="stock-create-order-item-controls">
               <label className="stock-create-order-qty-label">
@@ -210,7 +170,6 @@ export function StockCreateOrderModal({
     }))
   }
 
-  const [pendingRemoval, setPendingRemoval] = useState(null)
   const [undoState, setUndoState] = useState(null)
 
   useEffect(() => {
@@ -234,33 +193,17 @@ export function StockCreateOrderModal({
     )))
   }
 
-  // Removing is a one-tap mistake waiting to happen: ask first, then offer Undo.
+  // Draft only, nothing saved yet: remove immediately, offer Undo.
   const handleRemoveItem = (groupKey, stockItemId, itemName = '') => {
     const name = `${itemName ?? ''}`.trim() || t('this product')
-    setPendingRemoval({
-      title: t('Remove {{name}} from this order?', { name }),
-      body: t("You can add it again from Stock later."),
-      toast: t('Removed {{name}}', { name }),
-      apply: () => removeItemNow(groupKey, stockItemId),
-    })
+    setUndoState({ message: t('Removed {{name}}', { name }), snapshot: groups })
+    removeItemNow(groupKey, stockItemId)
   }
 
-  const handleRemoveGroup = (groupKey, supplierName = '', productCount = 0) => {
+  const handleRemoveGroup = (groupKey, supplierName = '') => {
     const name = `${supplierName ?? ''}`.trim() || t('this supplier')
-    const count = Number(productCount) || 0
-    setPendingRemoval({
-      title: t('Remove {{name}}?', { name }),
-      body: t('Its {{count}} product will be removed from this order.', { count }),
-      toast: t('Removed {{name}}', { name }),
-      apply: () => removeGroupNow(groupKey),
-    })
-  }
-
-  const confirmRemoval = () => {
-    if (!pendingRemoval) return
-    setUndoState({ message: pendingRemoval.toast, snapshot: groups })
-    pendingRemoval.apply()
-    setPendingRemoval(null)
+    setUndoState({ message: t('Removed {{name}}', { name }), snapshot: groups })
+    removeGroupNow(groupKey)
   }
 
   const handleUndo = () => {
@@ -363,7 +306,7 @@ export function StockCreateOrderModal({
 
           {groups.some((group) => group.supplier === UNASSIGNED_SUPPLIER) ? (
             <p className="stock-create-order-hint">
-              Products without a supplier, or whose supplier is inactive, are grouped under &ldquo;{NO_SUPPLIER_LABEL}&rdquo;.
+              {t('Products without a supplier, or whose supplier is inactive, are grouped under “{{label}}”.', { label: t(NO_SUPPLIER_LABEL) })}
             </p>
           ) : null}
         </div>
@@ -390,14 +333,6 @@ export function StockCreateOrderModal({
         </div>
       ) : null}
     </div>
-    {pendingRemoval ? (
-      <RemoveFromOrderConfirm
-        title={pendingRemoval.title}
-        body={pendingRemoval.body}
-        onCancel={() => setPendingRemoval(null)}
-        onConfirm={confirmRemoval}
-      />
-    ) : null}
     </OverlayPortal>
   )
 }

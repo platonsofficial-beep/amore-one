@@ -5,6 +5,7 @@ import { formatStockPurchasePrice, formatStockQuantity } from './stockUtils'
 import { calendarDayKey, formatInVenueZone } from './timeFormatUtils'
 import { t } from '../i18n/i18n'
 import { translateStockPlaceName } from './stockLabels'
+import { formatPackQuantity, resolveItemPack, roundQuantityUpToPack } from './stockPackUnits'
 
 export const STOCK_ORDER_STATUSES = ['draft', 'sent', 'received', 'cancelled']
 
@@ -141,17 +142,24 @@ export function formatDisplayedOrderTotalLabel(order, stockItems = []) {
 }
 
 export function buildSuggestedOrderLine(item) {
-  const quantity = computeSuggestedOrder(item)
+  const needQuantity = computeSuggestedOrder(item)
+  // Order whole packs where packaging is defined (66 cans, case of 24 → 72).
+  const pack = resolveItemPack(item)
+  const { quantity, packCount } = roundQuantityUpToPack(needQuantity, pack)
   const costPrice = Math.max(0, Number(item.costPrice ?? item.cost_price) || 0)
 
   return {
     stockItemId: item.id,
     itemName: resolveListedProductName(item, item) || item.name || '',
     quantity,
+    needQuantity,
+    packUnit: pack?.packUnit ?? null,
+    unitsPerPack: pack?.unitsPerPack ?? null,
+    packCount,
     unit: item.unit ?? '',
     costPrice,
     totalPrice: computeOrderLineTotal(quantity, costPrice),
-    needLabel: formatStockQuantity(quantity, item.unit),
+    needLabel: formatPackQuantity(quantity, item.unit, pack),
   }
 }
 
@@ -222,13 +230,13 @@ export function replaceDraftOrderLineProduct(line, catalogItem) {
 export const NO_SUPPLIER_LABEL = 'No supplier'
 export function formatSupplierDisplayName(name) {
   const trimmed = `${name ?? ''}`.trim()
-  if (!trimmed || trimmed.toLowerCase() === UNASSIGNED_SUPPLIER.toLowerCase()) return NO_SUPPLIER_LABEL
+  if (!trimmed || trimmed.toLowerCase() === UNASSIGNED_SUPPLIER.toLowerCase()) return t(NO_SUPPLIER_LABEL)
   return trimmed
 }
 
 export function resolveStockOrderSupplierName(order, suppliers = []) {
   const saved = `${order?.supplier ?? ''}`.trim()
-  if (saved) return saved.toLowerCase() === UNASSIGNED_SUPPLIER.toLowerCase() ? NO_SUPPLIER_LABEL : saved
+  if (saved) return saved.toLowerCase() === UNASSIGNED_SUPPLIER.toLowerCase() ? t(NO_SUPPLIER_LABEL) : saved
   const supplierId = normalizeSupplierId(order?.supplierId ?? order?.supplier_id)
   if (supplierId == null || !Array.isArray(suppliers)) return ''
   const matched = suppliers.find((supplier) => normalizeSupplierId(supplier?.id) === supplierId)

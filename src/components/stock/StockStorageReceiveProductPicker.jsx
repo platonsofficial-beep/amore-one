@@ -3,11 +3,13 @@
  * Scoped to products with balances in the current storage.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { buildProductDisplayNameFromItem } from '../../lib/stockProductIdentity'
 import { useEscapeToClose } from '../../lib/useEscapeToClose'
 import { t } from '../../i18n/i18n'
-import { translateStockPlaceName } from '../../lib/stockLabels'
+import { translateStockCatalogLine, translateStockPlaceName } from '../../lib/stockLabels'
+import { formatStockCategoryTypeLine } from '../../lib/stockCatalog'
+import { formatStockQuantity } from '../../lib/stockUtils'
 
 /**
  * @param {{
@@ -34,7 +36,21 @@ export function StockStorageReceiveProductPicker({
   useEscapeToClose(() => onClose?.())
 
   const storageTitle = translateStockPlaceName(storage?.name || storage?.locationKey || 'Storage')
-  const list = Array.isArray(products) ? products : []
+  const [searchTerm, setSearchTerm] = useState('')
+  const list = useMemo(() => {
+    const needle = searchTerm.trim().toLowerCase()
+    return (Array.isArray(products) ? [...products] : [])
+      .filter((row) => {
+        if (!needle) return true
+        const haystack = `${buildProductDisplayNameFromItem(row)} ${row?.category ?? ''}`.toLowerCase()
+        return haystack.includes(needle)
+      })
+      .sort((a, b) => {
+        const cat = `${a?.category ?? ''}`.localeCompare(`${b?.category ?? ''}`)
+        if (cat !== 0) return cat
+        return buildProductDisplayNameFromItem(a).localeCompare(buildProductDisplayNameFromItem(b))
+      })
+  }, [products, searchTerm])
   // Scroll hint: a soft fade at the bottom while more products sit below.
   const listRef = useRef(null)
   const [hasMoreBelow, setHasMoreBelow] = useState(false)
@@ -74,9 +90,19 @@ export function StockStorageReceiveProductPicker({
           <p className="stock-storage-receive-picker-copy">
             {t("Choose a product for this storage.")}
           </p>
+          <label className="stock-storage-receive-picker-search">
+            <span className="sr-only">{t("Search products")}</span>
+            <input
+              type="search"
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+              placeholder={t("Search products")}
+              aria-label={t("Search products")}
+            />
+          </label>
           {list.length === 0 ? (
             <div className="staff-status-banner" role="status">
-              {emptyMessage}
+              {searchTerm.trim() ? t("No products match your search.") : t(emptyMessage)}
             </div>
           ) : (
             <div
@@ -98,7 +124,9 @@ export function StockStorageReceiveProductPicker({
                   >
                     <span className="stock-storage-receive-picker-name">{displayTitle}</span>
                     <span className="stock-storage-receive-picker-meta">
-                      {row.category || 'Other'}
+                      {translateStockCatalogLine(formatStockCategoryTypeLine(row.category, row.item?.itemType))}
+                      {' · '}
+                      {t('Available: {{quantity}}', { quantity: formatStockQuantity(row.quantity ?? 0, row.unit || row.item?.unit) })}
                     </span>
                   </button>
                 )
