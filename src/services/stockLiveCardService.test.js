@@ -22,6 +22,7 @@ function query(result) {
     eq: vi.fn(() => builder),
     order: vi.fn(() => builder),
     limit: vi.fn(() => builder),
+    in: vi.fn(() => query({ data: [{ id: 's1', status: 'paused' }], error: null })),
     then: (onFulfilled, onRejected) => Promise.resolve(result).then(onFulfilled, onRejected),
   }
   return builder
@@ -55,6 +56,8 @@ describe('loadStockLiveSnapshot', () => {
       belowParCount: 1,
       parsReady: true,
       lastInventoryCountAt: '2026-07-30T09:00:00.000Z',
+      pendingCountSessions: 1,
+      pausedCountSessions: 1,
     })
     expect(sessions.eq).toHaveBeenCalledWith('status', 'posted')
     expect(sessions.order).toHaveBeenCalledWith('posted_at', { ascending: false, nullsFirst: false })
@@ -75,6 +78,8 @@ describe('loadStockLiveSnapshot', () => {
       belowParCount: 0,
       parsReady: false,
       lastInventoryCountAt: null,
+      pendingCountSessions: 1,
+      pausedCountSessions: 1,
     })
   })
 })

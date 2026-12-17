@@ -75,7 +75,7 @@ describe('stock order send', () => {
       venueName: 'AMORE.NICOSIA',
       includeCost: true,
       language: 'el',
-    })).toMatch(/^AMORE\.NICOSIA – Order #0012\n\nΚαλησπέρα,/)
+    })).toMatch(/^AMORE\.NICOSIA – Παραγγελία #0012\n\nΚαλησπέρα,/)
   })
 
   it('hides a zero total and never prints cost unless the caller includes it', () => {
@@ -117,11 +117,11 @@ describe('stock order send', () => {
 
     expect(buildStockOrderSendMessage(po, { ...shared, language: 'el' })).toBe(
       [
-        'AMORE.NICOSIA – Order #0002',
+        'AMORE.NICOSIA – Παραγγελία #0002',
         '',
         'Καλησπέρα,',
         '',
-        'Supplier: TEST GrokBot Supplier',
+        'Προμηθευτής: TEST GrokBot Supplier',
         '',
         '20 TEST GrokBot Cola',
         '',

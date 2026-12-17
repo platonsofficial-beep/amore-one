@@ -5,6 +5,7 @@ import {
   deviceLabelFromAgent,
   formatNotificationTimeAgo,
   isGroupPushEnabled,
+  localizeNotificationText,
   NOTIFICATION_NOT_NOW_MS,
   planNotificationOpen,
   readNotifIdFromSearch,
@@ -165,6 +166,20 @@ describe('push notification helpers', () => {
     expect(groups.find((group) => group.id === 'checklists')).toMatchObject({ label: 'Checklists', types: ['checklist_started'] })
     expect(notificationIcon('announcement')).toBe('📣')
     expect(notificationIcon('task_new')).toBe('✓')
+  })
+
+  it('localizes known stored notification templates and preserves typed content', () => {
+    expect(localizeNotificationText({
+      title: "Maria hasn't clocked in",
+      body: 'Shift started at 18:00, 20 min ago.',
+    })).toEqual({
+      title: "Maria hasn't clocked in",
+      body: 'Shift started at 18:00, 20 min ago.',
+    })
+    expect(localizeNotificationText({ title: 'New Time clock request', body: 'Please check my hours' }))
+      .toEqual({ title: 'New Time clock request', body: 'Please check my hours' })
+    expect(localizeNotificationText({ title: 'Checklist: Opening', body: 'For today · 3 steps' }))
+      .toEqual({ title: 'Checklist: Opening', body: 'For today · 3 steps' })
   })
 
   it('builds the open url and reads the notif id', () => {

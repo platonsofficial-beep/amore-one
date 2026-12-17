@@ -430,7 +430,7 @@ describe('StockStorageCenter UI', () => {
     expect(container.textContent).toContain('Back bar')
     expect(container.querySelector('[data-testid="supply-storage-pill"]')?.textContent).toBe('Supply')
     expect(container.querySelector('[data-testid="supply-storage-pill"]')?.getAttribute('title'))
-      .toContain('Αποθήκη τροφοδοσίας')
+      .toContain('Supply storage')
     const supplyChips = [...container.querySelectorAll('[data-action="toggle-supply"]')]
     expect(supplyChips.map((chip) => chip.getAttribute('aria-pressed'))).toContain('true')
     expect(supplyChips.map((chip) => chip.getAttribute('aria-pressed'))).toContain('false')
@@ -539,7 +539,7 @@ describe('StockStorageCenter UI', () => {
     expect(container.textContent).toContain('Soft drinks')
     expect(container.querySelector('[data-testid="supply-storage-pill"]')?.textContent).toBe('Supply')
     expect(container.querySelector('[data-testid="supply-storage-pill"]')?.getAttribute('title'))
-      .toContain('Αποθήκη τροφοδοσίας')
+      .toContain('Supply storage')
     expect(container.textContent).not.toContain('Kitchen')
     expect(container.textContent).not.toContain('Value')
     expect(container.querySelector('[data-action="new-department"]')).toBeNull()

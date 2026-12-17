@@ -834,7 +834,7 @@ describe('InventoryCountWizard live location scope (P8.21.1)', () => {
     await flushAsync()
     await flushAsync()
 
-    expect(getButtonByText(container, 'Continue count')).toBeTruthy()
+    expect(getButtonByText(container, 'Continue')).toBeTruthy()
     expect(container.textContent).not.toContain('Post Count')
     expect(container.textContent).not.toContain('Start count')
     expect(container.querySelector('[data-inventory-count-card-openable="true"]')).toBeTruthy()

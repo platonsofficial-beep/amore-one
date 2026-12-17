@@ -8,6 +8,7 @@ import {
   formatStockTotalItemsLabel,
   buildStockManagerDailySnapshot,
   buildTodayStockActivitySummary,
+  formatSharedStockHealthLine,
   formatTodayStockActivityLine,
   getStockModuleAlertItems,
   isStockMovementOnDate,
@@ -214,6 +215,45 @@ describe('stockUtils', () => {
     expect(summary.counts).toBe(1)
     expect(summary.received).toBe(6)
     expect(formatTodayStockActivityLine(summary)).toBe('1 count · 6 received')
+  })
+
+  it('adds an explicit overflow entry instead of silently truncating alerts', () => {
+    const items = Array.from({ length: 7 }, (_, index) => makeItem({
+      id: `low-${index}`,
+      name: `Item ${index}`,
+      currentQuantity: 1,
+      minimumQuantity: 5,
+    }))
+    const alerts = getStockModuleAlertItems(items, 5)
+    expect(alerts).toHaveLength(6)
+    expect(alerts.at(-1)).toMatchObject({ id: 'stock-alerts-more', isOverflow: true })
+    expect(alerts.at(-1).name).toContain('2')
+  })
+
+  it('counts every movement today when a movements list is supplied', () => {
+    const summary = buildTodayStockActivitySummary([], TODAY, [
+      { itemId: '1', type: 'receive', quantity: 6, createdAt: '2026-07-08T08:00:00.000Z' },
+      { itemId: '1', type: 'usage', quantity: 2, createdAt: '2026-07-08T09:00:00.000Z' },
+      { itemId: '2', type: 'usage', quantity: 1, note: 'Waste · Broken', createdAt: '2026-07-08T10:00:00.000Z' },
+      { itemId: '2', type: 'adjustment', quantity: 1, createdAt: '2026-07-08T11:00:00.000Z' },
+      { itemId: '3', type: 'receive', quantity: 99, createdAt: '2026-07-07T11:00:00.000Z' },
+    ])
+    expect(summary).toMatchObject({
+      movementCount: 4,
+      itemsTouched: 2,
+      received: 6,
+      usage: 2,
+      waste: 1,
+      adjustments: 1,
+      hasActivity: true,
+    })
+    expect(formatTodayStockActivityLine(summary)).toContain('1 waste')
+    expect(formatTodayStockActivityLine(summary)).toContain('1 adjustment')
+  })
+
+  it('shows the same to-order total on the shared health line', () => {
+    expect(formatSharedStockHealthLine({ outOfStock: 7, lowStock: 15, toOrder: 31 }))
+      .toBe('7 out · 15 low · 31 to order')
   })
 
   it('builds a manager daily snapshot with orders and activity', () => {

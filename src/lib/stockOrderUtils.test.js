@@ -10,6 +10,7 @@ import {
   formatDisplayedLineCostLabel,
   formatDisplayedOrderTotalLabel,
   formatMissingCostLineNote,
+  getStockOrderOverdueDays,
   resolveDisplayedLineCost,
   resolveDisplayedOrderTotal,
   resolveOrderGroupIdentity,
@@ -314,5 +315,21 @@ describe('draft inactive line helpers (P8.16.15)', () => {
       { id: 'bar', name: 'Back bar' },
       { id: 'kitchen', name: 'Kitchen' },
     ])).toBe('')
+  })
+})
+
+
+describe('getStockOrderOverdueDays', () => {
+  const now = new Date('2026-12-17T12:00:00.000Z')
+  it('counts calendar days past expected delivery for sent orders', () => {
+    expect(getStockOrderOverdueDays({ status: 'sent', expectedDeliveryDate: '2026-11-26' }, { now, timeZone: 'Asia/Nicosia' })).toBe(21)
+    expect(getStockOrderOverdueDays({ status: 'sent', expected_delivery_date: '2026-12-16' }, { now, timeZone: 'Asia/Nicosia' })).toBe(1)
+  })
+  it('does not flag due-today, future, draft, received, or dateless orders', () => {
+    expect(getStockOrderOverdueDays({ status: 'sent', expectedDeliveryDate: '2026-12-17' }, { now, timeZone: 'Asia/Nicosia' })).toBe(0)
+    expect(getStockOrderOverdueDays({ status: 'sent', expectedDeliveryDate: '2026-12-20' }, { now, timeZone: 'Asia/Nicosia' })).toBe(0)
+    expect(getStockOrderOverdueDays({ status: 'draft', expectedDeliveryDate: '2026-11-26' }, { now, timeZone: 'Asia/Nicosia' })).toBe(0)
+    expect(getStockOrderOverdueDays({ status: 'received', expectedDeliveryDate: '2026-11-26' }, { now, timeZone: 'Asia/Nicosia' })).toBe(0)
+    expect(getStockOrderOverdueDays({ status: 'sent' }, { now, timeZone: 'Asia/Nicosia' })).toBe(0)
   })
 })

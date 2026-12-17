@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canUndoQuickTake, formatBalanceWithPack, formatQuantityWithUnit, normalizeUnitsPerPack, planQuickTake, resolveItemPack, toBaseQuantity } from './stockPackUnits'
+import { canUndoQuickTake, formatBalanceWithPack, formatQuantityWithUnit, normalizeUnitsPerPack, planQuickTake, resolveItemPack, resolveQuickTakeDefault, toBaseQuantity } from './stockPackUnits'
 
 describe('stockPackUnits', () => {
   const pack = { packUnit: 'Case', unitsPerPack: 6 }
@@ -35,6 +35,18 @@ describe('stockPackUnits', () => {
     expect(formatBalanceWithPack(1, 'Bottle', null)).toBe('1 Bottle')
     expect(formatBalanceWithPack(4, 'Bottle', pack)).toBe('4 Bottles')
   })
+  it('never defaults the take sheet past available stock', () => {
+    const bigPack = { packUnit: 'Case', unitsPerPack: 24 }
+    expect(resolveQuickTakeDefault({ balance: 20, pack: bigPack })).toEqual({ mode: 'unit', quantity: 1 })
+    expect(resolveQuickTakeDefault({ balance: 48, pack: bigPack })).toEqual({ mode: 'pack', quantity: 1 })
+    expect(resolveQuickTakeDefault({ balance: 48, pack: bigPack, lastMode: 'unit' })).toEqual({ mode: 'unit', quantity: 1 })
+    expect(resolveQuickTakeDefault({ balance: 0, pack: bigPack })).toEqual({ mode: 'pack', quantity: 1 })
+    expect(resolveQuickTakeDefault({ balance: 0.5, pack: null })).toEqual({ mode: 'unit', quantity: 0.5 })
+  })
+  it('does not add an English s to a Greek pack unit', () => {
+    expect(formatQuantityWithUnit(2, 'Κιβώτιο')).toBe('2 Κιβώτια')
+    expect(formatQuantityWithUnit(1, 'Κιβώτιο')).toBe('1 Κιβώτιο')
+  })
   it('undo window is 15 minutes', () => {
     const now = Date.now()
     expect(canUndoQuickTake(now - 14 * 60000, now)).toBe(true)
@@ -50,6 +62,6 @@ describe('measured units do not pluralise (T-03)', () => {
     expect(formatQuantityWithUnit(500, 'g')).toBe('500 g')
     expect(formatQuantityWithUnit(3, 'L')).toBe('3 L')
     expect(formatQuantityWithUnit(750, 'ml')).toBe('750 ml')
-    expect(formatQuantityWithUnit(2, 'bottle')).toBe('2 bottles')
+    expect(formatQuantityWithUnit(2, 'bottle')).toBe('2 Bottles')
   })
 })
