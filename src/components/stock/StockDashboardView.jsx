@@ -40,7 +40,6 @@ import { getStockMovementsInPeriod } from '../../services/stockMovementService'
 import {
   buildStockDashboardSummary,
   buildTodayStockActivitySummary,
-  formatStockActiveCountWord,
   formatStockBrowseResultCount,
   formatStockInactiveNote,
   formatStockInventoryValue,

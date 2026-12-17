@@ -1,7 +1,7 @@
 import { computeSuggestedOrder, selectItemsToOrder } from './stockCatalog'
 import { resolveListedProductName } from './stockProductIdentity'
 import { normalizeSupplierId } from './stockSupplierUtils'
-import { formatStockPurchasePrice, formatStockQuantity } from './stockUtils'
+import { formatStockPurchasePrice } from './stockUtils'
 import { calendarDayKey, formatInVenueZone } from './timeFormatUtils'
 import { t } from '../i18n/i18n'
 import { translateStockPlaceName } from './stockLabels'

@@ -8,7 +8,7 @@ import {
   NO_SUPPLIER_LABEL,
   formatSupplierDisplayName,
 } from '../../lib/stockOrderUtils'
-import { formatStockPurchasePrice, formatStockQuantity } from '../../lib/stockUtils'
+import { formatStockPurchasePrice } from '../../lib/stockUtils'
 import { formatInventoryUnitLabelForQuantity } from '../../lib/inventoryUnitDisplay'
 import { formatPackQuantity, resolveItemPack } from '../../lib/stockPackUnits'
 import { t } from '../../i18n/i18n'
