@@ -29,7 +29,7 @@ describe('Legacy Inventory screen retirement', () => {
     expect(DASHBOARD_SOURCE).toContain('onUpdateItem')
     expect(DASHBOARD_SOURCE).toContain('onDeactivateItem')
     expect(COUNT_SOURCE).toContain('Inventory Count')
-    expect(ORDERS_SOURCE).toContain('Create order')
+    expect(ORDERS_SOURCE).toContain('Suggest order')
     expect(APP_SOURCE).toContain('handleCreateStockItem')
     expect(APP_SOURCE).toContain('handleDeactivateStockItem')
   })

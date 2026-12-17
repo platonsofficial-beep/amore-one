@@ -219,6 +219,7 @@ describe('StockDashboardView KPI → All Products pipeline (P8.17.3b)', () => {
       isWorkspaceReady: true,
       isLoading: false,
       catalogLoadFailed: false,
+      onCreateOrders: () => {},
       ...extraProps,
     }))
   }
@@ -371,6 +372,7 @@ describe('StockDashboardView filtered catalog density (P8.17.3d)', () => {
       isWorkspaceReady: true,
       isLoading: false,
       catalogLoadFailed: false,
+      onCreateOrders: () => {},
       ...extraProps,
     }))
   }
@@ -452,7 +454,7 @@ describe('StockDashboardView filtered catalog density (P8.17.3d)', () => {
     const moreActions = actionsRow.querySelector('[aria-label="More catalog actions"]')
     expect(moreActions).toBeTruthy()
     click(moreActions)
-    expect(buttonByText(actionsRow, 'Create order')).toBeTruthy()
+    expect(buttonByText(actionsRow, 'Suggest order')).toBeTruthy()
     expect(buttonByText(actionsRow, 'Select')).toBeTruthy()
     expect(container.querySelector('[data-stock-toolbar-overflow="true"]')).toBeNull()
     expect(container.querySelector('[data-stock-toolbar-overflow-import-csv="true"]')).toBeNull()
@@ -589,6 +591,7 @@ describe('StockDashboardView compact browse workspace (P8.24.3)', () => {
       isWorkspaceReady: true,
       isLoading: false,
       catalogLoadFailed: false,
+      onCreateOrders: () => {},
       ...extraProps,
     }))
   }
@@ -624,7 +627,7 @@ describe('StockDashboardView compact browse workspace (P8.24.3)', () => {
     expect(buttonByText(actionsRow, 'More')).toBeFalsy()
     expect(actionsRow.querySelector('[aria-label="More catalog actions"]')).toBeTruthy()
     openCatalogMore(container)
-    expect(buttonByText(actionsRow, 'Create order')).toBeTruthy()
+    expect(buttonByText(actionsRow, 'Suggest order')).toBeTruthy()
     expect(buttonByText(actionsRow, 'Select')).toBeTruthy()
     expect(container.querySelector('[data-stock-toolbar-overflow="true"]')).toBeNull()
     expect(container.querySelector('[data-stock-toolbar-overflow-import-csv="true"]')).toBeNull()
