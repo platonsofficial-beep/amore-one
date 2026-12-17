@@ -478,6 +478,7 @@ import {
   getAvailabilityDayOfWeekFromDateKey,
   resolveScheduleAvailabilityDayIndicator,
   resolveScheduleDayMarker,
+  resolveShiftDayOffConflict,
 } from './lib/scheduleAvailabilityPresentation'
 import {
   buildScheduleDayWarnings,
@@ -15543,6 +15544,8 @@ function App() {
   const [isSavingShift, setIsSavingShift] = useState(false)
   const [isShiftOverlapConfirmOpen, setIsShiftOverlapConfirmOpen] = useState(false)
   const shiftOverlapConfirmResolverRef = useRef(null)
+  const [shiftDayOffConfirmConflicts, setShiftDayOffConfirmConflicts] = useState(null)
+  const shiftDayOffConfirmResolverRef = useRef(null)
   const [isEmployeeModalOpen, setIsEmployeeModalOpen] = useState(false)
   const [isRequestLeaveModalOpen, setIsRequestLeaveModalOpen] = useState(false)
   const [postHireInvitePromptEmployee, setPostHireInvitePromptEmployee] = useState(null)
@@ -19769,6 +19772,12 @@ function App() {
       }))
       .filter((shift) => Boolean(shift.date))
 
+    if (options?.employees && !(await ensureShiftDayOffAllowed(
+      targetTemplateShifts.map((shift) => ({ employeeId: shift.employeeId, date: shift.date })),
+    ))) {
+      throw new Error('Assignment cancelled.')
+    }
+
     setIsSavingShift(true)
     setScheduleNotice('')
 
@@ -19891,6 +19900,15 @@ function App() {
 
     if (sourceWeekShifts.length === 0) {
       throw new Error('No shifts found in the selected week.')
+    }
+
+    if (!(await ensureShiftDayOffAllowed(
+      sourceWeekShifts.map((shift) => ({
+        employeeId: shift.employeeId,
+        date: targetDateByIndex.get(sourceByDate.get(shift.date)),
+      })),
+    ))) {
+      throw new Error('Assignment cancelled.')
     }
 
     setIsSavingShift(true)
@@ -20033,6 +20051,12 @@ function App() {
       shiftTemplates,
     })
 
+    if (!(await ensureShiftDayOffAllowed(
+      payloads.map((payload) => ({ employeeId: payload.employee_id, date: targetDate })),
+    ))) {
+      throw new Error('Assignment cancelled.')
+    }
+
     setIsSavingShift(true)
     setScheduleNotice('')
 
@@ -20116,6 +20140,15 @@ function App() {
 
     if (targetWeekShifts.length > 0 && !overwrite) {
       throw new Error('Target week has existing assignments. Confirm overwrite to continue.')
+    }
+
+    if (!(await ensureShiftDayOffAllowed(
+      sourceWeekShifts.map((shift) => ({
+        employeeId: shift.employeeId,
+        date: targetDateByIndex.get(sourceByDate.get(shift.date)),
+      })),
+    ))) {
+      throw new Error('Assignment cancelled.')
     }
 
     setIsSavingShift(true)
@@ -20266,6 +20299,12 @@ function App() {
         date: weekDateByIndex.get(shift.dayIndex),
       }))
       .filter((shift) => Boolean(shift.date))
+
+    if (options?.employees && !(await ensureShiftDayOffAllowed(
+      targetTemplateShifts.map((shift) => ({ employeeId: shift.employeeId, date: shift.date })),
+    ))) {
+      throw new Error('Assignment cancelled.')
+    }
 
     setIsSavingShift(true)
     setScheduleNotice('')
@@ -21078,6 +21117,108 @@ function App() {
     return requestShiftOverlapConfirmation()
   }
 
+  const requestShiftDayOffConfirmation = (conflicts) => new Promise((resolve) => {
+    shiftDayOffConfirmResolverRef.current = resolve
+    setShiftDayOffConfirmConflicts(conflicts)
+  })
+
+  const stopShiftDayOffConfirmPropagation = (event) => event.stopPropagation()
+  const cancelShiftDayOffConfirmation = () => resolveShiftDayOffConfirmation(false)
+  const confirmShiftDayOffAssignment = () => resolveShiftDayOffConfirmation(true)
+
+  const resolveShiftDayOffConfirmation = (confirmed) => {
+    setShiftDayOffConfirmConflicts(null)
+    const resolve = shiftDayOffConfirmResolverRef.current
+    shiftDayOffConfirmResolverRef.current = null
+    resolve?.(confirmed)
+  }
+
+  const resolveAssignmentEmployeeName = (employeeId) => {
+    const employee = [...scheduleEmployees, ...employees].find(
+      (item) => String(item?.id) === String(employeeId),
+    )
+    return `${employee?.full_name ?? employee?.name ?? ''}`.trim()
+  }
+
+  /**
+   * Warn (never hard-block) before assigning a shift on a day the employee
+   * declared as day off, or has approved leave. Accepts one assignment or
+   * a list (bulk copy/template paths get a single aggregated dialog).
+   * Availability/leave are fetched for each target week, so dates outside
+   * the displayed week are covered too. If the data cannot load, saving is
+   * not blocked.
+   */
+  const ensureShiftDayOffAllowed = async (assignments) => {
+    const list = (Array.isArray(assignments) ? assignments : [assignments])
+      .map((assignment) => ({
+        employeeId: `${assignment?.employeeId ?? ''}`.trim(),
+        dateKey: `${assignment?.date ?? ''}`.trim().split('T')[0].slice(0, 10),
+        employeeName: `${assignment?.employeeName ?? ''}`.trim(),
+      }))
+      .filter((assignment) => assignment.employeeId && assignment.dateKey)
+
+    const unique = [...new Map(
+      list.map((assignment) => [`${assignment.employeeId}|${assignment.dateKey}`, assignment]),
+    ).values()]
+
+    if (unique.length === 0 || !activeWorkspaceId) {
+      return true
+    }
+
+    const byWeekStart = new Map()
+    unique.forEach((assignment) => {
+      const weekStart = getWeekStartDate(parseLocalDate(assignment.dateKey))
+      if (!weekStart) return
+      if (!byWeekStart.has(weekStart)) byWeekStart.set(weekStart, [])
+      byWeekStart.get(weekStart).push(assignment)
+    })
+
+    const conflicts = []
+    await Promise.all([...byWeekStart.entries()].map(async ([weekStart, weekAssignments]) => {
+      const weekKeys = getWeekDateKeys(weekStart)
+      const employeeIds = [...new Set(weekAssignments.map((assignment) => assignment.employeeId))]
+      const [availabilityResult, leaveResult] = await Promise.allSettled([
+        getWorkspaceScheduleAvailabilityByEmployee({
+          workspaceId: activeWorkspaceId,
+          weekStartDate: weekStart,
+          employeeIds,
+        }),
+        fetchApprovedLeaveForWorkspace(activeWorkspaceId, {
+          startDate: weekKeys[0],
+          endDate: weekKeys[weekKeys.length - 1],
+        }),
+      ])
+      const byEmployeeId = availabilityResult.status === 'fulfilled'
+        ? (availabilityResult.value?.byEmployeeId ?? {})
+        : {}
+      const approvedLeaveRecords = leaveResult.status === 'fulfilled'
+        ? (leaveResult.value ?? [])
+        : []
+
+      weekAssignments.forEach((assignment) => {
+        const conflict = resolveShiftDayOffConflict({
+          dateKey: assignment.dateKey,
+          employeeId: assignment.employeeId,
+          employeeAvailability: byEmployeeId[assignment.employeeId] ?? null,
+          approvedLeaveRecords,
+        })
+        if (conflict) {
+          conflicts.push({
+            ...conflict,
+            employeeName: assignment.employeeName || resolveAssignmentEmployeeName(assignment.employeeId),
+          })
+        }
+      })
+    }))
+
+    if (conflicts.length === 0) {
+      return true
+    }
+
+    conflicts.sort((a, b) => a.dateKey.localeCompare(b.dateKey))
+    return requestShiftDayOffConfirmation(conflicts)
+  }
+
   const validateShiftRequiredFields = ({ employeeId, date, startTime, endTime, role, area }) => {
     return Boolean(
       employeeId
@@ -21233,6 +21374,7 @@ function App() {
 
   useEscapeToClose(() => handleCloseShiftModal(), { enabled: isShiftModalOpen })
   useEscapeToClose(() => resolveShiftOverlapConfirmation(false), { enabled: isShiftOverlapConfirmOpen })
+  useEscapeToClose(() => resolveShiftDayOffConfirmation(false), { enabled: Boolean(shiftDayOffConfirmConflicts) })
 
   const handleDeleteShift = async (id) => {
     if (!canEditScheduleRole || !activeWorkspaceId) return
@@ -21293,6 +21435,10 @@ function App() {
     }
 
     if (!(await ensureShiftOverlapAllowed(conflict))) {
+      throw new Error('Assignment cancelled.')
+    }
+
+    if (!(await ensureShiftDayOffAllowed({ employeeId, date: shiftDate }))) {
       throw new Error('Assignment cancelled.')
     }
 
@@ -21374,6 +21520,13 @@ function App() {
     }
 
     if (!(await ensureShiftOverlapAllowed(conflict))) {
+      throw new Error('Assignment cancelled.')
+    }
+
+    if (
+      String(updates.employeeId) !== String(targetShift.employeeId)
+      && !(await ensureShiftDayOffAllowed({ employeeId: updates.employeeId, date: targetShift.date }))
+    ) {
       throw new Error('Assignment cancelled.')
     }
 
@@ -21566,6 +21719,13 @@ function App() {
       throw new Error('Assignment cancelled.')
     }
 
+    if (
+      normalizedTargetDate !== normalizeCellDateKey(targetShift.date)
+      && !(await ensureShiftDayOffAllowed({ employeeId, date: normalizedTargetDate }))
+    ) {
+      throw new Error('Assignment cancelled.')
+    }
+
     setIsSavingShift(true)
     setScheduleNotice('')
 
@@ -21662,6 +21822,10 @@ function App() {
     }
 
     if (!(await ensureShiftOverlapAllowed(conflict))) {
+      throw new Error('Assignment cancelled.')
+    }
+
+    if (!(await ensureShiftDayOffAllowed({ employeeId, date: normalizedTargetDate }))) {
       throw new Error('Assignment cancelled.')
     }
 
@@ -21769,6 +21933,10 @@ function App() {
       return
     }
 
+    if (!(await ensureShiftDayOffAllowed({ employeeId: shift.employeeId, date: targetDate }))) {
+      return
+    }
+
     setIsSavingShift(true)
     setScheduleNotice('')
 
@@ -21835,6 +22003,12 @@ function App() {
     const targetShifts = getShiftsForTemplateOnDate(template, targetDate)
     const normalizedRequired = Math.max(0, Math.min(99, Math.floor(Number(requiredCount) || 0)))
     const templateId = resolveShiftTemplateId(template)
+
+    if (!(await ensureShiftDayOffAllowed(
+      sourceShifts.map((shift) => ({ employeeId: shift.employeeId, date: targetDate })),
+    ))) {
+      return { copied: 0, skipped: sourceShifts.length }
+    }
 
     if (strategy === 'replace' && targetShifts.length > 0) {
       await handleClearGridCell({
@@ -22059,6 +22233,12 @@ function App() {
       return
     }
 
+    if (!(await ensureShiftDayOffAllowed(
+      candidateDates.map((date) => ({ employeeId: shift.employeeId, date })),
+    ))) {
+      return
+    }
+
     setIsSavingShift(true)
     setScheduleNotice('')
 
@@ -22187,6 +22367,17 @@ function App() {
     }
 
     if (!(await ensureShiftOverlapAllowed(conflict))) {
+      return
+    }
+
+    const isSameAssignment = editingShift
+      && String(editingShift.employeeId) === employeeId
+      && `${editingShift.date ?? ''}`.slice(0, 10) === `${formData.shift_date}`.slice(0, 10)
+    if (!isSameAssignment && !(await ensureShiftDayOffAllowed({
+      employeeId,
+      date: formData.shift_date,
+      employeeName: selectedEmployee.full_name || selectedEmployee.name,
+    }))) {
       return
     }
 
@@ -27931,6 +28122,52 @@ function App() {
               <div className="modal-actions">
                 <button type="button" className="ghost-btn" onClick={() => resolveShiftOverlapConfirmation(false)}>{t("Cancel")}</button>
                 <button type="button" className="primary-btn" onClick={() => resolveShiftOverlapConfirmation(true)}>{t("Add Anyway")}</button>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        {shiftDayOffConfirmConflicts?.length ? (
+          <div className="employee-modal-backdrop" onClick={cancelShiftDayOffConfirmation}>
+            <div
+              className="employee-modal blend-compact-modal"
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="shift-day-off-confirm-title"
+              onClick={stopShiftDayOffConfirmPropagation}>
+              <div className="drawer-header">
+                <div>
+                  <p className="eyebrow">{t("Day off or approved leave")}</p>
+                  <h3 id="shift-day-off-confirm-title">
+                    {(() => {
+                      const first = shiftDayOffConfirmConflicts[0]
+                      const dateLabel = parseLocalDate(first.dateKey).toLocaleDateString(uiLocale('en-GB'), {
+                        weekday: 'long', day: 'numeric', month: 'long',
+                      })
+                      return first.type === 'leave'
+                        ? t("{{name}} is on approved leave on {{date}}. Assign the shift anyway?", {
+                          name: first.employeeName, date: dateLabel,
+                        })
+                        : t("{{name}} has a day off on {{date}}. Assign the shift anyway?", {
+                          name: first.employeeName, date: dateLabel,
+                        })
+                    })()}
+                  </h3>
+                </div>
+                <button type="button" className="icon-btn" onClick={cancelShiftDayOffConfirmation} aria-label={t("Cancel")}>✕</button>
+              </div>
+
+              {shiftDayOffConfirmConflicts.length > 1 ? (
+                <p className="staff-subtitle">
+                  {t("Plus {{count}} more assignment(s) on a day off or approved leave.", {
+                    count: shiftDayOffConfirmConflicts.length - 1,
+                  })}
+                </p>
+              ) : null}
+
+              <div className="modal-actions">
+                <button type="button" className="ghost-btn" autoFocus onClick={cancelShiftDayOffConfirmation}>{t("Cancel")}</button>
+                <button type="button" className="primary-btn" onClick={confirmShiftDayOffAssignment}>{t("Assign anyway")}</button>
               </div>
             </div>
           </div>

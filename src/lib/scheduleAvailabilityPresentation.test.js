@@ -12,6 +12,7 @@ import {
   formatScheduleAvailabilityChipLabel,
   resolveScheduleAvailabilityDayIndicator,
   resolveScheduleDayMarker,
+  resolveShiftDayOffConflict,
   SCHEDULE_AVAILABILITY_INDICATORS,
 } from './scheduleAvailabilityPresentation'
 
@@ -160,6 +161,72 @@ describe('scheduleAvailabilityPresentation', () => {
     expect(indicators[1].indicator).toEqual(SCHEDULE_AVAILABILITY_INDICATORS.leave)
     expect(indicators[1].marker.tone).toBe('leave')
     expect(indicators[2].marker.tone).toBe('leave')
+  })
+
+  it('warns when assigning on a declared day off', () => {
+    const week = setAvailabilityForDay(createEmptyAvailabilityWeek(), 'tuesday', {
+      status: 'UNAVAILABLE',
+    })
+    const employeeAvailability = { hasSubmitted: true, week }
+
+    expect(resolveShiftDayOffConflict({
+      dateKey: '2026-07-14', employeeId: 'emp-1', employeeAvailability,
+    })).toEqual({ type: 'day-off', dateKey: '2026-07-14', employeeId: 'emp-1' })
+    expect(resolveShiftDayOffConflict({
+      dateKey: '2026-07-13', employeeId: 'emp-1', employeeAvailability,
+    })).toBeNull()
+  })
+
+  it('warns on approved leave, and leave wins over a day-off declaration', () => {
+    const week = setAvailabilityForDay(createEmptyAvailabilityWeek(), 'tuesday', {
+      status: 'UNAVAILABLE',
+    })
+    const approvedLeaveRecords = [{
+      employeeId: 'emp-1', status: 'approved',
+      startDate: '2026-07-14', endDate: '2026-07-16',
+    }]
+
+    expect(resolveShiftDayOffConflict({
+      dateKey: '2026-07-14', employeeId: 'emp-1',
+      employeeAvailability: { hasSubmitted: true, week },
+      approvedLeaveRecords,
+    })).toEqual({ type: 'leave', dateKey: '2026-07-14', employeeId: 'emp-1' })
+    // Leave alone (no availability submitted) still warns.
+    expect(resolveShiftDayOffConflict({
+      dateKey: '2026-07-15', employeeId: 'emp-1',
+      employeeAvailability: { hasSubmitted: false, week: null },
+      approvedLeaveRecords,
+    })?.type).toBe('leave')
+    // Another employee's leave does not warn.
+    expect(resolveShiftDayOffConflict({
+      dateKey: '2026-07-15', employeeId: 'emp-2',
+      employeeAvailability: { hasSubmitted: false, week: null },
+      approvedLeaveRecords,
+    })).toBeNull()
+  })
+
+  it('does not warn for available, preferred, or unsubmitted weeks', () => {
+    let week = setAvailabilityForDay(createEmptyAvailabilityWeek(), 'monday', {
+      status: 'AVAILABLE', startTime: '09:00', endTime: '17:00',
+    })
+    week = setAvailabilityForDay(week, 'wednesday', { status: 'PREFERRED' })
+
+    expect(resolveShiftDayOffConflict({
+      dateKey: '2026-07-13', employeeId: 'emp-1',
+      employeeAvailability: { hasSubmitted: true, week },
+    })).toBeNull()
+    expect(resolveShiftDayOffConflict({
+      dateKey: '2026-07-15', employeeId: 'emp-1',
+      employeeAvailability: { hasSubmitted: true, week },
+    })).toBeNull()
+    expect(resolveShiftDayOffConflict({
+      dateKey: '2026-07-14', employeeId: 'emp-1',
+      employeeAvailability: { hasSubmitted: false, week: null },
+    })).toBeNull()
+    expect(resolveShiftDayOffConflict({
+      dateKey: '', employeeId: 'emp-1',
+      employeeAvailability: { hasSubmitted: true, week },
+    })).toBeNull()
   })
 
   it('does not label an unsubmitted week as Available', () => {

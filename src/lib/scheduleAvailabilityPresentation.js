@@ -147,6 +147,37 @@ export function resolveScheduleDayMarker({
   return null
 }
 
+/**
+ * Warning check before a manager assigns a shift: returns a conflict when
+ * the employee has approved leave on that date, or declared that weekday
+ * as a day off (UNAVAILABLE) for that week. Approved leave wins when both
+ * apply. Returns null when there is nothing to warn about (available,
+ * preferred, or no availability submitted for that week).
+ */
+export function resolveShiftDayOffConflict({
+  dateKey,
+  employeeId = '',
+  employeeAvailability = null,
+  approvedLeaveRecords = [],
+} = {}) {
+  const normalizedDateKey = readLeaveDateKey(dateKey)
+  if (!normalizedDateKey || !`${employeeId ?? ''}`.trim()) return null
+
+  if (findApprovedLeaveForDate(approvedLeaveRecords, employeeId, normalizedDateKey)) {
+    return { type: 'leave', dateKey: normalizedDateKey, employeeId: `${employeeId}`.trim() }
+  }
+
+  if (!employeeAvailability?.hasSubmitted) return null
+
+  const dayOfWeek = getAvailabilityDayOfWeekFromDateKey(normalizedDateKey)
+  const entry = employeeAvailability?.week?.days?.find((day) => day.dayOfWeek === dayOfWeek) ?? null
+  if (`${entry?.status ?? ''}`.trim().toUpperCase() === EMPLOYEE_AVAILABILITY_STATUS.UNAVAILABLE.key) {
+    return { type: 'day-off', dateKey: normalizedDateKey, employeeId: `${employeeId}`.trim() }
+  }
+
+  return null
+}
+
 export function formatScheduleDayMarkerLabel(marker) {
   if (!marker) return ''
   return marker.hoursLabel ? `${marker.label} ${marker.hoursLabel}` : marker.label

@@ -4862,5 +4862,10 @@
   "Availability legend": "Availability legend",
   "status": "status",
   "Loading leave balance…": "Loading leave balance…",
-  "Leave balance unavailable": "Leave balance unavailable"
+  "Leave balance unavailable": "Leave balance unavailable",
+  "Day off or approved leave": "Day off or approved leave",
+  "{{name}} has a day off on {{date}}. Assign the shift anyway?": "{{name}} has a day off on {{date}}. Assign the shift anyway?",
+  "{{name}} is on approved leave on {{date}}. Assign the shift anyway?": "{{name}} is on approved leave on {{date}}. Assign the shift anyway?",
+  "Plus {{count}} more assignment(s) on a day off or approved leave.": "Plus {{count}} more assignment(s) on a day off or approved leave.",
+  "Assign anyway": "Assign anyway"
 }
