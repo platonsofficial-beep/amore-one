@@ -1288,6 +1288,8 @@ describe('leaveService', () => {
       const approvedReferenceFiles = [
         'src/services/leaveService.js',
         'src/components/team/LeaveHistoryDetailsModal.jsx',
+        'src/components/mobile/MobileLeaveView.jsx',
+        'src/components/mobile/MobileLeaveView.test.jsx',
         'tests/leaveService.test.js',
       ].sort()
 

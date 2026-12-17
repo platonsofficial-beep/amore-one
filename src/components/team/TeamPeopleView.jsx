@@ -522,6 +522,17 @@ export function TeamPeopleView({
                   {formatEmployeeSalaryDisplay(selectedEmployee.salary)}
                 </EmployeeProfileDrawerField>
               ) : null}
+              {canViewSalary ? (
+                <EmployeeProfileDrawerField label={t("Annual leave days")}>
+                  {formatDrawerFieldValue(
+                    selectedEmployee.annualLeaveDays === null
+                    || selectedEmployee.annualLeaveDays === undefined
+                    || selectedEmployee.annualLeaveDays === ''
+                      ? ''
+                      : `${selectedEmployee.annualLeaveDays}`,
+                  )}
+                </EmployeeProfileDrawerField>
+              ) : null}
               <EmployeeProfileDrawerField label={t("Weekly hours")}>
                 {formatEmployeeWeeklyHoursDisplay(selectedEmployee.weeklyHours)}
               </EmployeeProfileDrawerField>

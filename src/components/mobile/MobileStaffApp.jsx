@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { readPersistedMobileWeekStart } from '../../lib/mobileNavigationPersistence'
+import {
+  persistMobileWeekStart,
+  readPersistedMobileWeekStart,
+  resolveAvailabilityWeekStart,
+} from '../../lib/mobileNavigationPersistence'
 import { getCurrentWeekStartDate, getWeekDays } from '../../lib/weekUtils'
 import { resolveEmployeeWorkspaceId } from '../../services/availabilityService'
 import { MobileAvailabilityView } from './MobileAvailabilityView'
 import { MobileBottomNav } from './MobileBottomNav'
 import { MobileHomeView } from './MobileHomeView'
+import { MobileLeaveView } from './MobileLeaveView'
 import { MobileMenuView } from './MobileMenuView'
 import { MobileProfileView } from './MobileProfileView'
 import { MobileScheduleView } from './MobileScheduleView'
@@ -85,6 +90,7 @@ export function MobileStaffApp({
   const [staffTab, setStaffTab] = useState(activeTab)
   const [clockOpen, setClockOpen] = useState(false)
   const [pendingTab, setPendingTab] = useState(null)
+  const [scheduleSegment, setScheduleSegment] = useState(null)
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false)
   const [availabilityContext, setAvailabilityContext] = useState({
     workspaceId: '',
@@ -105,7 +111,10 @@ export function MobileStaffApp({
   }, [activeTab, isHostShell])
 
   useEffect(() => {
-    if (personalDestination === 'my-week') setStaffTab('availability')
+    if (personalDestination === 'my-week') {
+      setStaffTab('availability')
+      setScheduleSegment('my-week')
+    }
     setClockOpen(personalDestination === 'clock')
   }, [personalDestination])
 
@@ -137,7 +146,10 @@ export function MobileStaffApp({
       return
     }
 
-    const weekStartDate = readPersistedMobileWeekStart(getCurrentWeekStartDate())
+    const weekStartDate = resolveAvailabilityWeekStart({
+      persistedWeekStart: readPersistedMobileWeekStart(''),
+      currentWeekStart: getCurrentWeekStartDate(),
+    })
     setIsAvailabilityContextLoading(true)
 
     try {
@@ -170,6 +182,17 @@ export function MobileStaffApp({
     if (tab === 'stock') {
       onOpenStock?.()
       return
+    }
+    if (tab === 'leave') {
+      // Internal Schedule segment only; the app-level tab stays on Schedule
+      // so bottom-nav and personal-view routing are unchanged.
+      setScheduleSegment('leave')
+      return
+    }
+    if (tab === 'schedule' || tab === 'availability') {
+      setScheduleSegment(tab === 'availability' ? 'my-week' : 'shifts')
+    } else {
+      setScheduleSegment(null)
     }
     if (embeddedSchedule && (tab === 'schedule' || tab === 'availability')) {
       setStaffTab(tab)
@@ -212,6 +235,15 @@ export function MobileStaffApp({
     availabilityDirtyRef.current = Boolean(isDirty)
   }, [])
 
+  const handleAvailabilityWeekChange = useCallback((nextWeekStartDate) => {
+    persistMobileWeekStart(nextWeekStartDate)
+    setAvailabilityContext((current) => ({
+      ...current,
+      weekStartDate: nextWeekStartDate,
+      weekLabel: formatAvailabilityWeekLabel(nextWeekStartDate),
+    }))
+  }, [])
+
   const noticeBanner = noticeMessage ? (
     <div className="mobile-notice-banner auth-banner auth-banner-error" role="alert">
       <p>{noticeMessage}</p>
@@ -239,6 +271,7 @@ export function MobileStaffApp({
       contextError={availabilityContextError}
       onRetryContext={loadAvailabilityContext}
       onDirtyChange={handleAvailabilityDirtyChange}
+      onWeekChange={handleAvailabilityWeekChange}
     />
   ), [
     availabilityContext.weekLabel,
@@ -247,10 +280,14 @@ export function MobileStaffApp({
     availabilityContextError,
     employeeId,
     handleAvailabilityDirtyChange,
+    handleAvailabilityWeekChange,
     isAvailabilityContextLoading,
     loadAvailabilityContext,
     needsEmployeeLink,
   ])
+
+  const effectiveScheduleSegment = scheduleSegment
+    ?? (resolvedActiveTab === 'availability' ? 'my-week' : 'shifts')
 
   const scheduleBody = (
     <div className="mobile-schedule-shell">
@@ -258,8 +295,8 @@ export function MobileStaffApp({
         <button
           type="button"
           role="tab"
-          aria-selected={resolvedActiveTab !== 'availability'}
-          className={`mobile-segmented-btn${resolvedActiveTab !== 'availability' ? ' is-active' : ''}`}
+          aria-selected={effectiveScheduleSegment === 'shifts'}
+          className={`mobile-segmented-btn${effectiveScheduleSegment === 'shifts' ? ' is-active' : ''}`}
           onClick={() => handleTabChange('schedule')}
         >
           {t("Shifts")}
@@ -267,14 +304,27 @@ export function MobileStaffApp({
         <button
           type="button"
           role="tab"
-          aria-selected={resolvedActiveTab === 'availability'}
-          className={`mobile-segmented-btn${resolvedActiveTab === 'availability' ? ' is-active' : ''}`}
+          aria-selected={effectiveScheduleSegment === 'my-week'}
+          className={`mobile-segmented-btn${effectiveScheduleSegment === 'my-week' ? ' is-active' : ''}`}
           onClick={() => handleTabChange('availability')}
         >
           {t("My week")}
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={effectiveScheduleSegment === 'leave'}
+          className={`mobile-segmented-btn${effectiveScheduleSegment === 'leave' ? ' is-active' : ''}`}
+          onClick={() => handleTabChange('leave')}
+        >
+          {t("Leave")}
+        </button>
       </div>
-      {resolvedActiveTab === 'availability' ? availabilityView : <MobileScheduleView {...scheduleProps} />}
+      {effectiveScheduleSegment === 'leave' ? (
+        <MobileLeaveView employeeId={employeeId} needsEmployeeLink={needsEmployeeLink} />
+      ) : effectiveScheduleSegment === 'my-week' ? availabilityView : (
+        <MobileScheduleView {...scheduleProps} />
+      )}
     </div>
   )
 

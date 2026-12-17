@@ -2,6 +2,7 @@ import { supabase } from '../lib/supabaseClient'
 import { isValidLeaveType, LEAVE_STATUS } from '../lib/leave/leaveConstants'
 import { normalizeLeaveDateKey } from '../lib/leave/leaveDateUtils'
 import { validateLeaveDates } from '../lib/leave/leaveValidation'
+import { normalizeAnnualLeaveDays } from '../lib/leave/leaveBalance'
 
 const LEAVE_REQUESTS_TABLE = 'leave_requests'
 const REQUEST_LEAVE_RPC = 'request_leave'
@@ -521,4 +522,29 @@ export async function withdrawLeaveRequest(workspaceId, leaveRequestId) {
   }
 
   return mapped
+}
+
+/**
+ * Annual leave entitlement for one employee. Read through the
+ * authorization-checked private-fields RPC: the employee themself and
+ * owner/GM can see it, other members get null. Returns null when the
+ * entitlement is not set (or the leave_balance migration is not applied
+ * yet, in which case the RPC row simply has no annual_leave_days).
+ */
+export async function fetchEmployeeAnnualLeaveDays(workspaceId, employeeId) {
+  const normalizedWorkspaceId = requireWorkspaceId(workspaceId)
+  const normalizedEmployeeId = requireEmployeeId(employeeId)
+
+  const { data, error } = await supabase.rpc('get_employee_private_fields', {
+    p_workspace_id: normalizedWorkspaceId,
+    p_employee_ids: [normalizedEmployeeId],
+  })
+
+  if (error) {
+    console.error('[leaveService] fetchEmployeeAnnualLeaveDays error:', error)
+    throw new Error(error.message || 'Unable to load leave entitlement right now.')
+  }
+
+  const row = (data ?? []).find((entry) => entry?.id === normalizedEmployeeId) ?? (data ?? [])[0]
+  return normalizeAnnualLeaveDays(row?.annual_leave_days)
 }

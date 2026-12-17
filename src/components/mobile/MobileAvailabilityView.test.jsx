@@ -76,6 +76,43 @@ describe('staff availability time fields', () => {
     container.remove()
   })
 
+  it('shows day dates, a Day off option, and week navigation', async () => {
+    const { container, root } = renderView()
+    const onWeekChange = vi.fn()
+
+    await act(async () => {
+      root.render(createElement(MobileAvailabilityView, {
+        workspaceId: 'ws',
+        employeeId: 'emp',
+        weekStartDate: '2026-12-21',
+        weekLabel: '21 Dec – 27 Dec',
+        onWeekChange,
+      }))
+    })
+    await act(async () => {
+      await Promise.resolve()
+    })
+
+    expect(container.textContent).toContain('Monday 21/12')
+    expect(container.textContent).toContain('Sunday 27/12')
+    const statusOptions = Array.from(
+      container.querySelector('.mobile-availability-select').querySelectorAll('option'),
+    ).map((option) => option.textContent)
+    expect(statusOptions).toEqual(['Available', 'Preferred', 'Day off'])
+
+    const nextButton = container.querySelector('[aria-label="Next week"]')
+    const previousButton = container.querySelector('[aria-label="Previous week"]')
+    expect(nextButton).toBeTruthy()
+    expect(previousButton).toBeTruthy()
+    act(() => { nextButton.click() })
+    expect(onWeekChange).toHaveBeenCalledWith('2026-12-28')
+    act(() => { previousButton.click() })
+    expect(onWeekChange).toHaveBeenCalledWith('2026-12-14')
+
+    act(() => root.unmount())
+    container.remove()
+  })
+
   it('styles the shared 24-hour control as tappable boxes', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/App.css'), 'utf8')
     expect(css).toContain('.hour-minute-field')

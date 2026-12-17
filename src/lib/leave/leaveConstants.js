@@ -4,7 +4,8 @@
  * Intentionally deferred (not implemented in this layer):
  * - Partial-day / half-day leave
  * - Recurring leave patterns
- * - Leave balances / accrual
+ * - Leave accrual (entitlement is a fixed annual number of days;
+ *   balance is computed in leaveBalance.js from approved vacation days)
  * - Draft, Submitted, and Expired lifecycle states
  */
 

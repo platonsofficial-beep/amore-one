@@ -43,7 +43,7 @@ function navLabels(container) {
 }
 
 describe('MobileStaffApp host shell', () => {
-  it('renders Shifts and My week for the short-landscape rail', () => {
+  it('renders Shifts, My week and Leave for the short-landscape rail', () => {
     const { container, unmount } = renderHostApp({
       embeddedSchedule: true,
       activeTab: 'schedule',
@@ -52,9 +52,10 @@ describe('MobileStaffApp host shell', () => {
     expect(container.querySelector('.mobile-app-embedded-schedule')).toBeTruthy()
     expect(container.querySelector('.mobile-bottom-nav')).toBeNull()
     const tabs = Array.from(container.querySelectorAll('[role="tab"]')).map((node) => node.textContent)
-    expect(tabs).toEqual(['Shifts', 'My week'])
+    expect(tabs).toEqual(['Shifts', 'My week', 'Leave'])
 
-    const week = container.querySelector('[role="tab"][aria-selected="false"]')
+    const week = Array.from(container.querySelectorAll('[role="tab"]'))
+      .find((node) => node.textContent === 'My week')
     act(() => {
       week.click()
     })
@@ -66,7 +67,7 @@ describe('MobileStaffApp host shell', () => {
       activeTab: 'schedule',
       shellVariant: 'staff',
     })
-    expect(Array.from(staff.container.querySelectorAll('[role="tab"]')).map((node) => node.textContent)).toEqual(['Shifts', 'My week'])
+    expect(Array.from(staff.container.querySelectorAll('[role="tab"]')).map((node) => node.textContent)).toEqual(['Shifts', 'My week', 'Leave'])
     staff.unmount()
     expect(appCss).toMatch(/\.app-shell:not\(\.is-mobile-shell\) \.mobile-app\.mobile-app-embedded-schedule\s*\{[^}]*display:\s*flex/)
     expect(appCss).toMatch(/\.mobile-app\.mobile-app-embedded-schedule\s*\{[^}]*height:\s*auto/)
@@ -152,7 +153,7 @@ describe('MobileStaffApp host shell', () => {
       schedule.click()
     })
     const segments = Array.from(container.querySelectorAll('.mobile-schedule-segments button')).map((node) => node.textContent)
-    expect(segments).toEqual(['Shifts', 'My week'])
+    expect(segments).toEqual(['Shifts', 'My week', 'Leave'])
     const myWeek = container.querySelectorAll('.mobile-schedule-segments button')[1]
     act(() => {
       myWeek.click()

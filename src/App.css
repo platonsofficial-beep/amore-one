@@ -47163,6 +47163,95 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
 .host-station-error-actions { display: flex; gap: 0.65rem; flex-wrap: wrap; justify-content: center; }
 .host-station-error-return-editor { min-height: 44px; }
 
+.mobile-availability-week-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.mobile-availability-week-btn {
+  min-height: 44px;
+  padding: 8px 14px;
+}
+
+.mobile-availability-week-btn:disabled {
+  opacity: 0.45;
+}
+
+.mobile-availability-week-label {
+  margin: 0;
+  color: var(--one-text);
+  font-weight: 600;
+  text-align: center;
+}
+
+.mobile-availability-week-hint {
+  margin: 8px 0 0;
+  color: var(--one-text-subtle);
+  font-size: 0.82rem;
+}
+
+.mobile-leave-balance-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.mobile-leave-balance-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: center;
+}
+
+.mobile-leave-balance-value {
+  color: var(--one-text);
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.mobile-leave-balance-label {
+  color: var(--one-text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.mobile-leave-request-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mobile-leave-request-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mobile-leave-request-title {
+  margin: 0;
+  color: var(--one-text);
+  font-weight: 600;
+}
+
+.mobile-leave-request-meta {
+  margin: 0;
+  color: var(--one-text-muted);
+  font-size: 0.88rem;
+}
+
+.mobile-leave-withdraw-btn {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 8px 14px;
+}
+
 .mobile-availability-days {
   display: flex;
   flex-direction: column;

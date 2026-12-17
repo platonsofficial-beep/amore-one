@@ -102,6 +102,7 @@ const mapEmployee = (record) => {
     email: record.email ?? '',
     hireDate: record.hire_date ?? record.hireDate ?? '',
     salary: record.salary ?? '',
+    annualLeaveDays: record.annual_leave_days ?? record.annualLeaveDays ?? null,
     emergencyContact: record.emergency_contact ?? record.emergencyContact ?? '',
     weeklyHours: record.weekly_hours ?? record.weeklyHours ?? '',
     notes: record.notes ?? '',
@@ -171,6 +172,10 @@ const serializeEmployee = (employee) => {
     payload.salary = normalizeNumericValue(employee.salary)
   }
 
+  if (employee.annualLeaveDays !== undefined) {
+    payload.annual_leave_days = normalizeNumericValue(employee.annualLeaveDays)
+  }
+
   if (Object.prototype.hasOwnProperty.call(employee, 'identityColor')) {
     const identityColor = employee.identityColor
 
@@ -219,6 +224,7 @@ async function hydratePrivateEmployeeFields(workspaceId, rows) {
     ...row,
     // Never fall back to sensitive values from an older unrestricted response.
     salary: privateById.get(row.id)?.salary ?? null,
+    annual_leave_days: privateById.get(row.id)?.annual_leave_days ?? null,
     emergency_contact: privateById.get(row.id)?.emergency_contact ?? '',
     notes: privateById.get(row.id)?.notes ?? '',
   }))

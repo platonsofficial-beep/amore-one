@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { readPersistedMobileWeekStart } from '../../lib/mobileNavigationPersistence'
+import {
+  persistMobileWeekStart,
+  readPersistedMobileWeekStart,
+  resolveAvailabilityWeekStart,
+} from '../../lib/mobileNavigationPersistence'
 import { getCurrentWeekStartDate, getWeekDays } from '../../lib/weekUtils'
 import { resolveEmployeeWorkspaceId } from '../../services/availabilityService'
 import { MobileAvailabilityView } from './MobileAvailabilityView'
@@ -41,7 +45,10 @@ export function StaffWeekScreen({
       return
     }
 
-    const weekStartDate = readPersistedMobileWeekStart(getCurrentWeekStartDate())
+    const weekStartDate = resolveAvailabilityWeekStart({
+      persistedWeekStart: readPersistedMobileWeekStart(''),
+      currentWeekStart: getCurrentWeekStartDate(),
+    })
     setIsAvailabilityContextLoading(true)
 
     try {
@@ -68,6 +75,15 @@ export function StaffWeekScreen({
     loadAvailabilityContext()
   }, [loadAvailabilityContext])
 
+  const handleWeekChange = useCallback((nextWeekStartDate) => {
+    persistMobileWeekStart(nextWeekStartDate)
+    setAvailabilityContext((current) => ({
+      ...current,
+      weekStartDate: nextWeekStartDate,
+      weekLabel: formatAvailabilityWeekLabel(nextWeekStartDate),
+    }))
+  }, [])
+
   return (
     <MobileAvailabilityView
       workspaceId={availabilityContext.workspaceId}
@@ -79,6 +95,7 @@ export function StaffWeekScreen({
       contextError={availabilityContextError}
       onRetryContext={loadAvailabilityContext}
       onDirtyChange={onDirtyChange}
+      onWeekChange={handleWeekChange}
     />
   )
 }

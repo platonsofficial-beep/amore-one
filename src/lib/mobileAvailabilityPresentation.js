@@ -15,8 +15,10 @@ export const MOBILE_AVAILABILITY_STATUS_OPTIONS = Object.freeze([
     label: 'Preferred',
   },
   {
+    // Mobile-only label: staff declare a day off. The stored status key
+    // stays UNAVAILABLE; manager views keep their own "Unavailable" label.
     value: EMPLOYEE_AVAILABILITY_STATUS.UNAVAILABLE.key,
-    label: 'Unavailable',
+    label: 'Day off',
   },
 ])
 

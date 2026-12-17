@@ -13,6 +13,7 @@ create table if not exists public.employees (
   email text not null default '',
   hire_date date null,
   salary numeric null,
+  annual_leave_days numeric null,
   emergency_contact text not null default '',
   weekly_hours numeric null,
   notes text not null default '',
@@ -32,6 +33,7 @@ alter table public.employees add column if not exists phone text not null defaul
 alter table public.employees add column if not exists email text not null default '';
 alter table public.employees add column if not exists hire_date date;
 alter table public.employees add column if not exists salary numeric;
+alter table public.employees add column if not exists annual_leave_days numeric;
 alter table public.employees add column if not exists emergency_contact text not null default '';
 alter table public.employees add column if not exists weekly_hours numeric;
 alter table public.employees add column if not exists notes text not null default '';

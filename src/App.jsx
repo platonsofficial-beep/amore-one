@@ -435,6 +435,7 @@ import {
   queuePendingEmployeePositionDeletion,
 } from './lib/employeeCustomPositionDeletionUtils'
 import { resolveEmployeeSalaryForSave } from './lib/employeeSalaryFormUtils'
+import { isValidAnnualLeaveDaysInput } from './lib/leave/leaveBalance'
 import {
   findDepartment,
   findPosition,
@@ -2864,6 +2865,7 @@ function buildEmployeeForm(employee = null) {
     email: employee?.email ?? '',
     hireDate: toDateInputValue(employee?.hireDate ?? ''),
     salary: employee?.salary ?? '',
+    annualLeaveDays: employee?.annualLeaveDays ?? '',
     weeklyHours: employee?.weeklyHours ?? '',
     department: employee?.department ?? 'Service',
     shift: normalizeProfileShift(employee?.shift),
@@ -20632,6 +20634,13 @@ function App() {
       return
     }
 
+    if (canAssignManagerInviteRoleFlag && !isValidAnnualLeaveDaysInput(employeeForm.annualLeaveDays)) {
+      const message = t("Annual leave days must be a number between 0 and 366, or empty.")
+      setSaveError(message)
+      setStaffNotice(message)
+      return
+    }
+
     if (!isNumericOrEmpty(employeeForm.weeklyHours)) {
       const message = t("Weekly hours must be numeric or empty.")
       setSaveError(message)
@@ -20693,6 +20702,10 @@ function App() {
       salary: resolveEmployeeSalaryForSave({
         canViewSalary: canAssignManagerInviteRoleFlag,
         formSalary: employeeForm.salary,
+      }),
+      annualLeaveDays: resolveEmployeeSalaryForSave({
+        canViewSalary: canAssignManagerInviteRoleFlag,
+        formSalary: employeeForm.annualLeaveDays,
       }),
       emergencyContact: employeeForm.emergencyContact.trim() || t("Not provided"),
       weeklyHours: normalizeNumericValue(employeeForm.weeklyHours),
@@ -27674,6 +27687,12 @@ function App() {
                       <label className="form-field">
                         <span>{t("Salary")}</span>
                         <input value={employeeForm.salary} onChange={(event) => setEmployeeForm((current) => ({ ...current, salary: event.target.value }))} placeholder={t("Salary")} />
+                      </label>
+                    ) : null}
+                    {canAssignManagerInviteRoleFlag ? (
+                      <label className="form-field">
+                        <span>{t("Annual leave days")}</span>
+                        <input value={employeeForm.annualLeaveDays} onChange={(event) => setEmployeeForm((current) => ({ ...current, annualLeaveDays: event.target.value }))} placeholder={t("Annual leave days")} inputMode="decimal" />
                       </label>
                     ) : null}
                     <label className="form-field">

@@ -69,6 +69,7 @@ describe('TeamPeopleView salary privacy', () => {
     expect(getEmploymentFieldLabels(container)).toEqual([
       'Start date',
       'Salary',
+      'Annual leave days',
       'Weekly hours',
       'Preferred Shift',
     ])
@@ -87,6 +88,7 @@ describe('TeamPeopleView salary privacy', () => {
       'Preferred Shift',
     ])
     expect(labels).not.toContain('Salary')
+    expect(labels).not.toContain('Annual leave days')
     expect(container.textContent).not.toContain('42000')
     expect(container.textContent).not.toContain('*****')
     expect(container.textContent).not.toContain('€0')

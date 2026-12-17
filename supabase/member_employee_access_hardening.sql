@@ -94,16 +94,25 @@ create trigger guard_workspace_invite_write before insert or update on public.wo
 -- RLS filters rows, not columns. Remove table-wide SELECT, including any
 -- pre-existing column grants for private fields. Keep ordinary roster reads.
 revoke select on public.employees from public, anon, authenticated;
-revoke select (salary, emergency_contact, notes) on public.employees from public, anon, authenticated;
+revoke select (salary, emergency_contact, notes, annual_leave_days) on public.employees from public, anon, authenticated;
 grant select (id, workspace_id, full_name, position, primary_position,
   additional_positions, phone, email, hire_date, weekly_hours, shift,
   status, department, identity_color, created_at, updated_at)
   on public.employees to authenticated;
 
-create or replace function public.get_employee_private_fields(
+-- Return type includes annual_leave_days (see leave_balance.sql); drop first
+-- because CREATE OR REPLACE cannot change a function's return type.
+drop function if exists public.get_employee_private_fields(uuid, uuid[]);
+create function public.get_employee_private_fields(
   p_workspace_id uuid, p_employee_ids uuid[]
 )
-returns table (id uuid, salary numeric, emergency_contact text, notes text)
+returns table (
+  id uuid,
+  salary numeric,
+  emergency_contact text,
+  notes text,
+  annual_leave_days numeric
+)
 language plpgsql stable security definer set search_path = public
 as $$
 begin
@@ -113,7 +122,15 @@ begin
   return query select e.id,
     case when public.can_manage_workspace_people_private(p_workspace_id) then e.salary else null::numeric end,
     case when public.can_manage_workspace_stock(p_workspace_id) then e.emergency_contact else null::text end,
-    case when public.can_manage_workspace_stock(p_workspace_id) then e.notes else null::text end
+    case when public.can_manage_workspace_stock(p_workspace_id) then e.notes else null::text end,
+    case when public.can_manage_workspace_people_private(p_workspace_id)
+      or exists (
+        select 1 from public.workspace_members wm
+        where wm.workspace_id = p_workspace_id
+          and wm.auth_user_id = auth.uid()
+          and wm.employee_id = e.id
+      )
+      then e.annual_leave_days else null::numeric end
   from public.employees e
   where e.workspace_id = p_workspace_id and e.id = any(p_employee_ids);
 end;
@@ -141,8 +158,15 @@ begin
       and not public.can_manage_workspace_people_private(old.workspace_id) then
       raise exception 'employee_salary_write_forbidden' using errcode = '42501';
     end if;
+    if new.annual_leave_days is distinct from old.annual_leave_days
+      and not public.can_manage_workspace_people_private(old.workspace_id) then
+      raise exception 'employee_annual_leave_days_write_forbidden' using errcode = '42501';
+    end if;
   elsif new.salary is not null and not public.can_manage_workspace_people_private(new.workspace_id) then
     raise exception 'employee_salary_write_forbidden' using errcode = '42501';
+  elsif new.annual_leave_days is not null
+    and not public.can_manage_workspace_people_private(new.workspace_id) then
+    raise exception 'employee_annual_leave_days_write_forbidden' using errcode = '42501';
   end if;
   return new;
 end;

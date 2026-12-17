@@ -1,3 +1,5 @@
+import { addWeeks, getWeekStartDate } from './weekUtils'
+
 const MOBILE_TAB_STORAGE_KEY = 'one.mobileTab.v1'
 const MOBILE_MANAGER_TAB_STORAGE_KEY = 'one.mobileManagerTab.v1'
 const DEFAULT_MOBILE_TAB = 'home'
@@ -110,6 +112,27 @@ export function readPersistedMobileWeekStart(fallbackWeekStart = '') {
   } catch {
     return normalizeWeekStartDate(fallbackWeekStart)
   }
+}
+
+/**
+ * My week declares availability for the NEXT week by default. A persisted
+ * week from schedule browsing is honoured only when it is the current week
+ * or later; a stale past week (e.g. left over from an old session) must not
+ * stick and silently collect availability for a week that already passed.
+ */
+export function resolveAvailabilityWeekStart({
+  persistedWeekStart = '',
+  currentWeekStart = '',
+} = {}) {
+  const current = normalizeWeekStartDate(currentWeekStart)
+    ? getWeekStartDate(currentWeekStart)
+    : getWeekStartDate(new Date())
+  const persisted = normalizeWeekStartDate(persistedWeekStart)
+    ? getWeekStartDate(persistedWeekStart)
+    : ''
+
+  if (persisted && persisted >= current) return persisted
+  return addWeeks(current, 1)
 }
 
 export function persistMobileWeekStart(weekStart) {

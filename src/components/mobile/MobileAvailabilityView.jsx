@@ -15,6 +15,7 @@ import {
   getEmployeeAvailabilityWeek,
   saveEmployeeAvailabilityWeek,
 } from '../../services/availabilityService'
+import { addWeeks, getWeekDateKeys, parseLocalDate } from '../../lib/weekUtils'
 import { HourMinuteField } from '../HourMinuteField'
 import { t } from '../../i18n/i18n'
 
@@ -48,6 +49,7 @@ export function MobileAvailabilityView({
   contextError = '',
   onRetryContext,
   onDirtyChange,
+  onWeekChange,
 }) {
   const [savedWeek, setSavedWeek] = useState(null)
   const [draftWeek, setDraftWeek] = useState(null)
@@ -65,6 +67,41 @@ export function MobileAvailabilityView({
   useEffect(() => {
     onDirtyChange?.(isDirty)
   }, [isDirty, onDirtyChange])
+
+  const weekDateKeys = useMemo(
+    () => (weekStartDate ? getWeekDateKeys(weekStartDate) : []),
+    [weekStartDate],
+  )
+  const canChangeWeek = Boolean(onWeekChange && weekStartDate) && !isDirty && !isSaving && !isLoading
+
+  const handleWeekStep = (weeks) => {
+    if (!canChangeWeek) return
+    onWeekChange(addWeeks(weekStartDate, weeks))
+  }
+
+  const weekNavigation = onWeekChange ? (
+    <div className="mobile-availability-week-nav">
+      <button
+        type="button"
+        className="mobile-secondary-btn mobile-availability-week-btn"
+        onClick={() => handleWeekStep(-1)}
+        disabled={!canChangeWeek}
+        aria-label={t("Previous week")}
+      >
+        {t("‹ Previous")}
+      </button>
+      {weekLabel ? <p className="mobile-availability-week-label">{weekLabel}</p> : null}
+      <button
+        type="button"
+        className="mobile-secondary-btn mobile-availability-week-btn"
+        onClick={() => handleWeekStep(1)}
+        disabled={!canChangeWeek}
+        aria-label={t("Next week")}
+      >
+        {t("Next ›")}
+      </button>
+    </div>
+  ) : null
 
   const loadWeek = useCallback(async () => {
     if (needsEmployeeLink || !employeeId || !workspaceId || !weekStartDate) {
@@ -189,7 +226,10 @@ export function MobileAvailabilityView({
       <header className="mobile-screen-header">
         <p className="mobile-screen-eyebrow">{t("My week")}</p>
         <h1 className="mobile-screen-title">{t("Weekly availability")}</h1>
-        {weekLabel ? <p className="mobile-screen-subtitle">{weekLabel}</p> : null}
+        {weekNavigation ?? (weekLabel ? <p className="mobile-screen-subtitle">{weekLabel}</p> : null)}
+        {isDirty ? (
+          <p className="mobile-availability-week-hint">{t("Save your changes before switching weeks.")}</p>
+        ) : null}
       </header>
 
       {isLoading ? (
@@ -224,10 +264,15 @@ export function MobileAvailabilityView({
 
       {!isLoading && !loadError && draftWeek ? (
         <div className="mobile-availability-days">
-          {draftWeek.days.map((entry) => (
+          {draftWeek.days.map((entry, dayIndex) => {
+            const dayDate = weekDateKeys[dayIndex] ? parseLocalDate(weekDateKeys[dayIndex]) : null
+            const dayDateLabel = dayDate ? ` ${dayDate.getDate()}/${dayDate.getMonth() + 1}` : ''
+            return (
             <article key={entry.dayOfWeek} className="mobile-card mobile-availability-day-card">
               <div className="mobile-availability-day-head">
-                <h2 className="mobile-availability-day-title">{getMobileAvailabilityDayTitle(entry.dayOfWeek)}</h2>
+                <h2 className="mobile-availability-day-title">
+                  {getMobileAvailabilityDayTitle(entry.dayOfWeek)}{dayDateLabel}
+                </h2>
               </div>
 
               <label className="mobile-availability-field">
@@ -280,10 +325,11 @@ export function MobileAvailabilityView({
               </label>
 
               {entry.status === EMPLOYEE_AVAILABILITY_STATUS.UNAVAILABLE.key ? (
-                <p className="mobile-availability-day-hint">{t("Marked unavailable for scheduling reference.")}</p>
+                <p className="mobile-availability-day-hint">{t("Marked as a day off for scheduling reference.")}</p>
               ) : null}
             </article>
-          ))}
+            )
+          })}
         </div>
       ) : null}
 
