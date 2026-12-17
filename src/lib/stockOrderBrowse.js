@@ -2,6 +2,7 @@ import { formatStockOrderNumber, normalizeStockOrderStatus } from './stockOrderU
 import { t } from '../i18n/i18n'
 
 export const STOCK_ORDER_STATUS_FILTERS = [
+  { id: 'active', label: 'Active' },
   { id: 'all', label: 'All' },
   { id: 'draft', label: 'To send' },
   { id: 'sent', label: 'Sent' },
@@ -48,7 +49,8 @@ export function filterStockOrders(
 
   return (orders ?? []).filter((order) => {
     const status = normalizeStockOrderStatus(order.status)
-    const matchesStatus = statusFilter === 'all' || status === statusFilter
+    const matchesStatus = statusFilter === 'all'
+      || (statusFilter === 'active' ? status !== 'cancelled' : status === statusFilter)
     const matchesSearch = !normalizedSearch || getOrderSearchHaystack(order).includes(normalizedSearch)
     return matchesStatus && matchesSearch
   })
@@ -90,6 +92,14 @@ export function getStockOrdersEmptyState(statusFilter = 'all', hasAnyOrders = fa
     return {
       title: t("No orders yet"),
       description: t("Create your first supplier order from low-stock products."),
+      showCreate: true,
+    }
+  }
+
+  if (statusFilter === 'active') {
+    return {
+      title: t("No active orders"),
+      description: t("Draft, sent, and received orders will appear here. Cancelled orders stay under All."),
       showCreate: true,
     }
   }

@@ -2,7 +2,7 @@ import { computeSuggestedOrder, selectItemsToOrder } from './stockCatalog'
 import { resolveListedProductName } from './stockProductIdentity'
 import { normalizeSupplierId } from './stockSupplierUtils'
 import { formatStockPurchasePrice, formatStockQuantity } from './stockUtils'
-import { formatInVenueZone } from './timeFormatUtils'
+import { calendarDayKey, formatInVenueZone } from './timeFormatUtils'
 import { t } from '../i18n/i18n'
 import { translateStockPlaceName } from './stockLabels'
 
@@ -367,6 +367,21 @@ export function formatStockOrderDeliveryDate(value, timeZone = '') {
     month: 'short',
     year: 'numeric',
   }, timeZone)
+}
+
+/**
+ * Whole calendar days a sent order is past its expected delivery date.
+ * 0 when not sent, no date, due today, or still in the future.
+ */
+export function getStockOrderOverdueDays(order, { now = new Date(), timeZone = '' } = {}) {
+  if (normalizeStockOrderStatus(order?.status) !== 'sent') return 0
+  const expected = order?.expectedDeliveryDate ?? order?.expected_delivery_date
+  if (!expected) return 0
+  const expectedKey = calendarDayKey(expected, timeZone)
+  const todayKey = calendarDayKey(now, timeZone)
+  if (!expectedKey || !todayKey || expectedKey >= todayKey) return 0
+  const diff = Date.parse(`${todayKey}T00:00:00Z`) - Date.parse(`${expectedKey}T00:00:00Z`)
+  return Math.max(0, Math.round(diff / 86_400_000))
 }
 
 export function getOrderLineReceivedQuantity(item) {

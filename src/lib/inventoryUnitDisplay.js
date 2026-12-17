@@ -27,6 +27,28 @@ const COUNTABLE_UNIT_FORMS = Object.freeze({
   packs: { singular: 'Pack', plural: 'Packs' },
   jar: { singular: 'Jar', plural: 'Jars' },
   jars: { singular: 'Jar', plural: 'Jars' },
+  case: { singular: 'Case', plural: 'Cases' },
+  cases: { singular: 'Case', plural: 'Cases' },
+  box: { singular: 'Box', plural: 'Boxes' },
+  boxes: { singular: 'Box', plural: 'Boxes' },
+  crate: { singular: 'Crate', plural: 'Crates' },
+  crates: { singular: 'Crate', plural: 'Crates' },
+  unit: { singular: 'Unit', plural: 'Units' },
+  units: { singular: 'Unit', plural: 'Units' },
+})
+
+const GREEK_UNIT_PLURALS = Object.freeze({
+  'κιβώτιο': 'Κιβώτια',
+  'κουτί': 'Κουτιά',
+  'τεμάχιο': 'Τεμάχια',
+  'φιάλη': 'Φιάλες',
+  'πακέτο': 'Πακέτα',
+  'ρολό': 'Ρολά',
+  'βαρέλι': 'Βαρέλια',
+  'σακί': 'Σακιά',
+  'βάζο': 'Βάζα',
+  'κονσέρβα': 'Κονσέρβες',
+  'μονάδα': 'Μονάδες',
 })
 
 function countableLabel(forms, isSingular) {
@@ -120,6 +142,8 @@ export function formatInventoryUnitLabelForQuantity(quantity, unit) {
     const isSingular = Number.isFinite(numericQuantity) && numericQuantity === 1
     return countableLabel(COUNTABLE_UNIT_FORMS[key], isSingular)
   }
+  const greekPlural = GREEK_UNIT_PLURALS[normalized.toLocaleLowerCase('el-GR')]
+  if (greekPlural && Number(quantity) !== 1) return greekPlural
   return normalized
 }
 
@@ -147,6 +171,8 @@ export function formatInventoryUnit(quantity, unit = '') {
   if (Object.prototype.hasOwnProperty.call(COUNTABLE_UNIT_FORMS, key)) {
     return `${formattedQuantity} ${countableLabel(COUNTABLE_UNIT_FORMS[key], isSingular)}`
   }
+  const greekPlural = GREEK_UNIT_PLURALS[normalizedUnit.toLocaleLowerCase('el-GR')]
+  if (greekPlural && !isSingular) return `${formattedQuantity} ${greekPlural}`
 
   return `${formattedQuantity} ${normalizedUnit}`
 }

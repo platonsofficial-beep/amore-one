@@ -12,40 +12,40 @@ export const QUIET_HOUR_DEFAULTS = {
 export const NOTIFICATION_GROUPS = [
   {
     id: 'clockin',
-    label: t("Clock-in reminders"),
-    detail: t("A nudge if you have not clocked in."),
+    label: 'Clock-in reminders',
+    detail: 'A nudge if you have not clocked in.',
     icon: '⏰',
     types: ['clockin_reminder_10', 'clockin_reminder_20'],
     managerOnly: false,
   },
   {
     id: 'hours_review',
-    label: t("Hours to review"),
-    detail: t("When clocked hours are waiting for approval."),
+    label: 'Hours to review',
+    detail: 'When clocked hours are waiting for approval.',
     icon: '◷',
     types: ['hours_review_unscheduled', 'hours_review_digest'],
     managerOnly: true,
   },
   {
     id: 'timeclock_request',
-    label: t("Time clock requests"),
-    detail: t("When someone asks to fix a clock-in or clock-out."),
+    label: 'Time clock requests',
+    detail: 'When someone asks to fix a clock-in or clock-out.',
     icon: '📋',
     types: ['timeclock_request'],
     managerOnly: true,
   },
   {
     id: 'late_team',
-    label: t("Late team members"),
-    detail: t("When someone is still not clocked in 20 minutes after the shift starts."),
+    label: 'Late team members',
+    detail: 'When someone is still not clocked in 20 minutes after the shift starts.',
     icon: '⏱️',
     types: ['clockin_reminder_20_manager'],
     managerOnly: true,
   },
   {
     id: 'schedule',
-    label: t("Schedule published"),
-    detail: t("When a new week goes out."),
+    label: 'Schedule published',
+    detail: 'When a new week goes out.',
     icon: '📅',
     types: ['schedule_published'],
     managerOnly: false,
@@ -53,7 +53,7 @@ export const NOTIFICATION_GROUPS = [
   {
     id: 'announcements',
     label: 'Announcements',
-    detail: t("When a new announcement is posted for you."),
+    detail: 'When a new announcement is posted for you.',
     icon: '📣',
     types: ['announcement'],
     managerOnly: false,
@@ -61,7 +61,7 @@ export const NOTIFICATION_GROUPS = [
   {
     id: 'tasks',
     label: 'Tasks',
-    detail: t("When a task is assigned to you or added for your department."),
+    detail: 'When a task is assigned to you or added for your department.',
     icon: '✓',
     types: ['task_assigned', 'task_new'],
     managerOnly: false,
@@ -69,23 +69,23 @@ export const NOTIFICATION_GROUPS = [
   {
     id: 'checklists',
     label: 'Checklists',
-    detail: t("When a checklist starts for today."),
+    detail: 'When a checklist starts for today.',
     icon: '☑️',
     types: ['checklist_started'],
     managerOnly: false,
   },
   {
     id: 'chat_message',
-    label: t("Team & group chats"),
-    detail: t("Messages in Team and group channels."),
+    label: 'Team & group chats',
+    detail: 'Messages in Team and group channels.',
     icon: '💬',
     types: ['chat_message'],
     managerOnly: false,
   },
   {
     id: 'chat_direct',
-    label: t("Direct messages"),
-    detail: t("Private messages sent to you."),
+    label: 'Direct messages',
+    detail: 'Private messages sent to you.',
     icon: '✉️',
     types: ['chat_direct'],
     managerOnly: false,
@@ -207,11 +207,11 @@ export function formatNotificationTimeAgo(iso, now = Date.now()) {
   const seconds = Math.max(0, Math.round((now - then) / 1000))
   if (seconds < 60) return t("Just now")
   const minutes = Math.round(seconds / 60)
-  if (minutes < 60) return minutes === 1 ? '1 min ago' : `${minutes} min ago`
+  if (minutes < 60) return t('{{count}} min ago', { count: minutes })
   const hours = Math.round(minutes / 60)
-  if (hours < 24) return hours === 1 ? '1 hr ago' : `${hours} hr ago`
+  if (hours < 24) return t('{{count}} hr ago', { count: hours })
   const days = Math.round(hours / 24)
-  return days === 1 ? '1 day ago' : `${days} days ago`
+  return t('{{count}} days ago', { count: days })
 }
 
 export function deviceLabelFromAgent(userAgent = '', deviceLabel = '') {
@@ -327,5 +327,55 @@ export function pushSetupMessage(error) {
 }
 
 export function deniedNotificationHelp() {
-  return 'Notifications are blocked in your phone settings. On iPhone, open Settings, then Notifications, then ONE, and allow them. On Android or a computer, allow notifications for this site in the browser settings.'
+  return t('Notifications are blocked in your phone settings. On iPhone, open Settings, then Notifications, then ONE, and allow them. On Android or a computer, allow notifications for this site in the browser settings.')
+}
+
+/**
+ * Notification title/body are stored as English text by the database.
+ * Known app templates are re-worded in the app language at render time;
+ * anything a person typed (announcement/task titles, names) stays as written.
+ */
+const NOTIFICATION_TITLE_KEYS = {
+  'New Time clock request': 'New Time clock request',
+  'Time clock request': 'Time clock request',
+  'Hours to review': 'Hours to review',
+  'Urgent announcement': 'Urgent announcement',
+  'New task for you': 'New task for you',
+  'Online reservation': 'Online reservation',
+  'Schedule published': 'Schedule published',
+}
+
+export function localizeNotificationText(item) {
+  const title = `${item?.title ?? ''}`.trim()
+  const body = `${item?.body ?? ''}`.trim()
+  let localizedTitle = title
+  let localizedBody = body
+
+  const clockIn = /^(.+) hasn't clocked in$/.exec(title)
+  if (clockIn) {
+    localizedTitle = t("{{name}} hasn't clocked in", { name: clockIn[1] })
+  } else if (NOTIFICATION_TITLE_KEYS[title]) {
+    localizedTitle = t(NOTIFICATION_TITLE_KEYS[title])
+  } else {
+    const checklist = /^Checklist: (.+)$/.exec(title)
+    const newTaskDept = /^New task for (.+)$/.exec(title)
+    if (checklist) localizedTitle = t('Checklist: {{name}}', { name: checklist[1] })
+    else if (newTaskDept) localizedTitle = t('New task for {{name}}', { name: newTaskDept[1] })
+  }
+
+  const shiftStarted = /^Shift started at (\d{1,2}:\d{2}), (\d+) min ago\.?$/.exec(body)
+  const dueAt = /^(.+) · due (\d{1,2}:\d{2})$/.exec(body)
+  const checklistBody = /^For today · (\d+) steps?$/.exec(body)
+  if (shiftStarted) {
+    localizedBody = t('Shift started at {{time}}, {{count}} min ago.', {
+      time: shiftStarted[1],
+      count: Number(shiftStarted[2]),
+    })
+  } else if (dueAt) {
+    localizedBody = t('{{title}} · due {{time}}', { title: dueAt[1], time: dueAt[2] })
+  } else if (checklistBody) {
+    localizedBody = t('For today · {{count}} step', { count: Number(checklistBody[1]) })
+  }
+
+  return { title: localizedTitle, body: localizedBody }
 }

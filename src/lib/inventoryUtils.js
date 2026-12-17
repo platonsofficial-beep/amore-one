@@ -2,6 +2,7 @@ import {
   SELECTABLE_INVENTORY_UNIT_PRESETS,
 } from './inventoryUnitStandard.js'
 import { t } from '../i18n/i18n'
+import { formatInventoryUnitLabel } from './inventoryUnitDisplay'
 
 export const INVENTORY_TARGET_STOCK_LABEL = 'Target Stock (PAR)'
 
@@ -78,8 +79,8 @@ export function buildInventoryReorderSummary(items = []) {
 export function formatInventoryOrderQty(orderNeeded, unit) {
   const qty = Number(orderNeeded) || 0
   const trimmedUnit = `${unit ?? ''}`.trim()
-  if (!trimmedUnit) return `Order Qty: ${qty}`
-  return `Order Qty: ${qty} x ${trimmedUnit}`
+  if (!trimmedUnit) return t('Order Qty: {{quantity}}', { quantity: qty })
+  return t('Order Qty: {{quantity}} x {{unit}}', { quantity: qty, unit: formatInventoryUnitLabel(trimmedUnit) })
 }
 
 export function formatInventoryOrderQtyDetail(orderNeeded, unit) {
@@ -97,7 +98,7 @@ export function buildInventoryReorderCopyText(summary) {
   const lines = [t('Stock order'), '']
 
   summary.groups.forEach((group) => {
-    lines.push('Supplier:')
+    lines.push(t('Supplier:'))
     lines.push(group.supplier)
     lines.push('')
     lines.push('----------------')
@@ -106,7 +107,7 @@ export function buildInventoryReorderCopyText(summary) {
     group.rows.forEach((row) => {
       lines.push(row.item?.itemName || t("Unnamed item"))
       lines.push(formatInventoryOrderQty(row.orderNeeded, row.item?.unit))
-      lines.push(`Current: ${row.item?.quantity ?? 0} / Target: ${row.item?.minimumQuantity ?? 0}`)
+      lines.push(t('Current: {{current}} / Target: {{target}}', { current: row.item?.quantity ?? 0, target: row.item?.minimumQuantity ?? 0 }))
       lines.push('')
     })
 
@@ -114,7 +115,7 @@ export function buildInventoryReorderCopyText(summary) {
     lines.push('')
   })
 
-  lines.push('Thank you')
+  lines.push(t('Thank you'))
   return lines.join('\n')
 }
 

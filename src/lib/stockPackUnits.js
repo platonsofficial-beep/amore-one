@@ -1,3 +1,5 @@
+import { formatInventoryUnit } from './inventoryUnitDisplay'
+
 /**
  * Pack sizes for Quick Take (e.g. 1 Case = 6 Bottles).
  * Stock is always stored in the item's own unit. A pack is an optional
@@ -51,15 +53,28 @@ function pluralize(word, quantity) {
   const text = `${word ?? ''}`.trim()
   if (!text) return ''
   if (MEASURED_UNITS.has(text.toLowerCase())) return text
+  // A unit someone typed in Greek (e.g. Κιβώτιο) never takes an English s.
+  if (!/^[A-Za-z][A-Za-z ]*$/.test(text)) return text
   if (Math.abs(Number(quantity)) === 1) return text
   if (/(s|x|ch|sh)$/i.test(text)) return `${text}es`
   if (/[^aeiou]y$/i.test(text)) return `${text.slice(0, -1)}ies`
   return `${text}s`
 }
 
+const KNOWN_UNIT_WORDS = new Set([
+  'piece', 'pieces', 'bottle', 'bottles', 'can', 'cans', 'tin', 'tins',
+  'roll', 'rolls', 'keg', 'kegs', 'bag', 'bags', 'pack', 'packs',
+  'jar', 'jars', 'case', 'cases', 'box', 'boxes', 'crate', 'crates',
+  'unit', 'units', 'kilogram', 'kilograms', 'gram', 'grams',
+  'liter', 'liters', 'litre', 'litres', 'milliliter', 'milliliters',
+])
+
 export function formatQuantityWithUnit(quantity, unit) {
   const number = Number(quantity)
   const shown = Number.isFinite(number) ? Math.round(number * 1000) / 1000 : 0
+  const text = `${unit ?? ''}`.trim()
+  // Catalog units localize + pluralize properly (Can -> Κουτιά, Case -> Κιβώτια).
+  if (KNOWN_UNIT_WORDS.has(text.toLowerCase()) || /[\u0370-\u03FF]/.test(text)) return formatInventoryUnit(shown, text)
   const word = pluralize(unit, shown)
   return word ? `${shown} ${word}` : `${shown}`
 }
@@ -103,6 +118,24 @@ export function planQuickTake({ balance = 0, quantity = 0, mode = 'unit', pack =
     enteredLabel: formatQuantityWithUnit(quantity, enteredUnit),
     baseLabel: formatQuantityWithUnit(baseQuantity, unit),
   }
+}
+
+/**
+ * Opening quantity for the take sheet. Never defaults past what is on hand:
+ * a full pack only when a full pack is actually there, otherwise single
+ * units (or 1 when stock shows nothing, so the
+ * warning path still explains itself).
+ */
+export function resolveQuickTakeDefault({ balance = 0, pack = null, lastMode = '' } = {}) {
+  const available = Number(balance) || 0
+  if (pack && lastMode !== 'unit' && available >= pack.unitsPerPack) {
+    return { mode: 'pack', quantity: 1 }
+  }
+  if (available > 0) {
+    // Less than a full pack on hand: open in single units, never past stock.
+    return { mode: 'unit', quantity: Math.min(1, Math.round(available * 1000) / 1000) }
+  }
+  return { mode: pack && lastMode !== 'unit' ? 'pack' : 'unit', quantity: 1 }
 }
 
 export const QUICK_TAKE_UNDO_WINDOW_MS = 15 * 60 * 1000

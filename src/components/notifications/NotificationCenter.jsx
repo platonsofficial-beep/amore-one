@@ -5,6 +5,7 @@ import {
   deniedNotificationHelp,
   deviceLabelFromAgent,
   formatNotificationTimeAgo,
+  localizeNotificationText,
   isGroupPushEnabled,
   normalizeClockTime,
   notificationIcon,
@@ -24,8 +25,8 @@ export function NotificationBell({
   const unread = items.filter((item) => !item.read_at)
   const unreadCount = unread.length
   const label = unreadCount > 0
-    ? `Notifications, ${unreadCount} unread`
-    : 'Notifications'
+    ? t('Notifications, {{count}} unread', { count: unreadCount })
+    : t('Notifications')
 
   useEffect(() => {
     if (!open) return undefined
@@ -69,7 +70,9 @@ export function NotificationBell({
           <p className="notification-drawer-empty">{t("You're all caught up.")}</p>
         ) : (
           <ul className="notification-list">
-            {items.map((item) => (
+            {items.map((item) => {
+              const localized = localizeNotificationText(item)
+              return (
               <li key={item.id}>
                 <button
                   type="button"
@@ -78,13 +81,14 @@ export function NotificationBell({
                 >
                   <span className="notification-list-icon" aria-hidden="true">{notificationIcon(item.type)}</span>
                   <span className="notification-list-copy">
-                    <strong>{item.title || 'Notification'}</strong>
-                    {item.body ? <span>{item.body}</span> : null}
+                    <strong>{localized.title || t('Notification')}</strong>
+                    {localized.body ? <span>{localized.body}</span> : null}
                     <time dateTime={item.created_at}>{formatNotificationTimeAgo(item.created_at)}</time>
                   </span>
                 </button>
               </li>
-            ))}
+              )
+            })}
           </ul>
         )}
       </section>
@@ -229,7 +233,7 @@ export function NotificationSettingsPanel({
             key={group.id}
             icon={group.icon}
             label={t(group.label)}
-            detail={group.detail}
+            detail={t(group.detail)}
             checked={quiet.pushEnabled && isGroupPushEnabled(preferences, group.types)}
             disabled={busy || !quiet.pushEnabled}
             onChange={(enabled) => onToggleGroup?.(group, enabled)}

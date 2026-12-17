@@ -84,7 +84,7 @@ export function isStockMovementOnDate(movement, dateKey) {
 }
 
 export function getStockModuleAlertItems(stockItems = [], limit = 5) {
-  return (stockItems ?? [])
+  const alerts = (stockItems ?? [])
     .filter((item) => item.active !== false)
     .map((item) => ({
       item,
@@ -97,15 +97,29 @@ export function getStockModuleAlertItems(stockItems = [], limit = 5) {
       }
       return left.status === 'out' ? -1 : 1
     })
-    .slice(0, limit)
     .map(({ item, status }) => ({
       id: String(item.id),
-      name: `${item.name ?? ''}`.trim() || 'Item',
+      name: `${item.name ?? ''}`.trim() || t('Item'),
       status: status === 'out' ? t("Out of Stock") : t("Low Stock"),
       severity: status === 'out' ? 'critical' : 'low',
       quantity: item.currentQuantity,
       unit: item.unit,
     }))
+
+  if (alerts.length <= limit) return alerts
+  // Never truncate silently: the home list says how many more are waiting.
+  return [
+    ...alerts.slice(0, limit),
+    {
+      id: 'stock-alerts-more',
+      name: t('and {{count}} more item', { count: alerts.length - limit }),
+      status: '',
+      severity: 'low',
+      quantity: null,
+      unit: '',
+      isOverflow: true,
+    },
+  ]
 }
 
 export function resolveDashboardStockAlerts(stockItems = [], inventoryAlerts = []) {
@@ -117,50 +131,54 @@ export function resolveDashboardStockAlerts(stockItems = [], inventoryAlerts = [
   return inventoryAlerts
 }
 
-export function buildTodayStockActivitySummary(stockItems = [], todayKey = getCurrentDateKey()) {
+export function buildTodayStockActivitySummary(stockItems = [], todayKey = getCurrentDateKey(), movements = null) {
   const normalizedTodayKey = `${todayKey ?? ''}`.trim() || getCurrentDateKey()
   let received = 0
   let usage = 0
+  let waste = 0
   let adjustments = 0
   let counts = 0
+  let movementCount = 0
   const touchedItemIds = new Set()
 
-  ;(stockItems ?? []).forEach((item) => {
-    if (item.active === false) return
-
-    const movement = item.lastMovement
+  const applyMovement = (movement, itemId) => {
     if (!movement || !isStockMovementOnDate(movement, normalizedTodayKey)) return
-
-    touchedItemIds.add(item.id)
+    movementCount += 1
+    if (itemId != null && `${itemId}` !== '') touchedItemIds.add(String(itemId))
     const quantity = Math.abs(Number(movement.quantity) || 0)
 
-    if (movement.type === 'receive') {
-      received += quantity
-      return
+    if (movement.type === 'receive') received += quantity
+    else if (movement.type === 'usage') {
+      // Waste is recorded as usage with a "Waste · reason" note.
+      if (`${movement.note ?? ''}`.startsWith('Waste · ')) waste += quantity
+      else usage += quantity
     }
+    else if (movement.type === 'waste') waste += quantity
+    else if (movement.type === 'adjustment') adjustments += 1
+    else if (movement.type === 'stock_count') counts += 1
+  }
 
-    if (movement.type === 'usage') {
-      usage += quantity
-      return
-    }
-
-    if (movement.type === 'adjustment') {
-      adjustments += 1
-      return
-    }
-
-    if (movement.type === 'stock_count') {
-      counts += 1
-    }
-  })
+  if (Array.isArray(movements)) {
+    // Every movement recorded today, not just each item's latest one.
+    movements.forEach((movement) => {
+      applyMovement(movement, movement?.itemId ?? movement?.item_id ?? movement?.stockItemId)
+    })
+  } else {
+    ;(stockItems ?? []).forEach((item) => {
+      if (item.active === false) return
+      applyMovement(item.lastMovement, item.id)
+    })
+  }
 
   return {
     itemsTouched: touchedItemIds.size,
+    movementCount,
     received,
     usage,
+    waste,
     adjustments,
     counts,
-    hasActivity: touchedItemIds.size > 0,
+    hasActivity: movementCount > 0,
   }
 }
 
@@ -172,19 +190,23 @@ export function formatTodayStockActivityLine(summary) {
   const parts = []
 
   if (summary.counts > 0) {
-    parts.push(`${summary.counts} count${summary.counts === 1 ? '' : 's'}`)
+    parts.push(t('{{count}} count', { count: summary.counts }))
   }
 
   if (summary.received > 0) {
-    parts.push(`${summary.received} received`)
+    parts.push(t('{{count}} received', { count: summary.received }))
   }
 
   if (summary.usage > 0) {
-    parts.push(`${summary.usage} used`)
+    parts.push(t('{{count}} used', { count: summary.usage }))
+  }
+
+  if (summary.waste > 0) {
+    parts.push(t('{{count}} waste', { count: summary.waste }))
   }
 
   if (summary.adjustments > 0) {
-    parts.push(`${summary.adjustments} adjustment${summary.adjustments === 1 ? '' : 's'}`)
+    parts.push(t('{{count}} adjustment', { count: summary.adjustments }))
   }
 
   if (parts.length === 0) {
@@ -246,12 +268,14 @@ export function buildStockDashboardSummary(items = []) {
 export function formatSharedStockHealthLine(summary = {}) {
   const outCount = Math.max(0, Number(summary?.outOfStock) || 0)
   const lowCount = Math.max(0, Number(summary?.lowStock) || 0)
+  const toOrderCount = Math.max(0, Number(summary?.toOrder) || 0)
 
-  if (outCount > 0 && lowCount > 0) {
-    return `${t('{{count}} out', { count: outCount })} · ${t('{{count}} low', { count: lowCount })}`
-  }
-  if (outCount > 0) return t('{{count}} item out', { count: outCount })
-  if (lowCount > 0) return t('{{count}} item low', { count: lowCount })
+  const parts = []
+  if (outCount > 0) parts.push(t('{{count}} out', { count: outCount }))
+  if (lowCount > 0) parts.push(t('{{count}} low', { count: lowCount }))
+  // Same to-order total as Stock overview, so home and stock agree.
+  if (toOrderCount > 0) parts.push(t('{{count}} to order', { count: toOrderCount }))
+  if (parts.length > 0) return parts.join(' · ')
   return t("Stock levels OK")
 }
 
@@ -262,13 +286,13 @@ export function formatStockTotalItemsLabel(totalItems) {
 export function formatStockInactiveNote(inactiveItems = 0) {
   const inactive = Number(inactiveItems) || 0
   if (inactive <= 0) return ''
-  return `+${inactive} inactive`
+  return t('+{{count}} inactive', { count: inactive })
 }
 
 /** Header total is active products only. */
 export function formatStockActiveCountWord(totalItems) {
   const count = Number(totalItems) || 0
-  return count === 1 ? 'active item' : 'active items'
+  return t('active item', { count })
 }
 
 /**

@@ -281,8 +281,7 @@ export function buildTodayStatusSummary({
 
     if (hasStockModuleData || pendingDeliveries > 0) {
       if (outCount > 0 || lowCount > 0) {
-        stockSummaryLine = formatSharedStockHealthLine({ outOfStock: outCount, lowStock: lowCount })
-        if (toOrder > 0) stockSummaryLine = `${stockSummaryLine} · ${toOrderLabel}`
+        stockSummaryLine = formatSharedStockHealthLine({ outOfStock: outCount, lowStock: lowCount, toOrder })
       } else if (toOrder > 0) {
         stockSummaryLine = toOrderLabel
       } else if (pendingDeliveries > 0) {
@@ -435,7 +434,7 @@ export function buildTodayAttentionItems({
         tone: item.severity === 'critical' ? 'critical' : 'warning',
         priority: item.severity === 'critical' ? 'urgent' : 'reminder',
         label: item.name,
-        detail: item.severity === 'critical' ? t("Out of stock") : 'Low',
+        detail: item.isOverflow ? t('To order') : (item.severity === 'critical' ? t("Out of stock") : t('Low')),
       })
     })
   }

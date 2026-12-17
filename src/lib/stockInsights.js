@@ -8,7 +8,7 @@ const STALE_COUNT_DAYS = 14
 
 export const STOCK_ATTENTION_GROUPS = [
   { id: 'out', label: t("Out of stock"), tone: 'danger' },
-  { id: 'low', label: 'Low', tone: 'warning' },
+  { id: 'low', label: t('Low'), tone: 'warning' },
   { id: 'count', label: t("Needs count"), tone: 'warning' },
   { id: 'data', label: t("Missing supplier or cost"), tone: 'muted' },
 ]
@@ -63,7 +63,7 @@ function formatLastCountAgeLabel(daysSinceCount, lastCountCreatedAt) {
   const days = Math.max(0, Math.floor(daysSinceCount))
   if (days === 0) return t("Last count: today")
   if (days === 1) return t("Last count: 1 day ago")
-  return `Last count: ${days} days ago`
+  return t('Last count: {{count}} days ago', { count: days })
 }
 
 function itemNeedsCount(item, now = new Date()) {

@@ -1,3 +1,4 @@
+import { t } from '../i18n/i18n'
 /**
  * P8.29.14 / P8.29.15 — Import Review location allocation model.
  *
@@ -490,7 +491,7 @@ export function formatLocationAllocationEvidenceLabel(allocation) {
   if (allocation.parseStatus === 'expression_ok'
     && Array.isArray(allocation.evidence?.formulaParts)
   ) {
-    return `from ${allocation.evidence.formulaParts.join(' + ')}`
+    return t('from {{formula}}', { formula: allocation.evidence.formulaParts.join(' + ') })
   }
   const locationKey = asTrimmedString(allocation.locationKey)
   if (locationKey && isLocationAllocationQuantityPresent(allocation.quantityInput)) {

@@ -1,4 +1,4 @@
-import { formatLastCountedLabel } from './stockProductHistory'
+import { formatLastCountedLabel, translateLastCountedLabel } from './stockProductHistory'
 import { calendarDayKey, formatInVenueZone } from './timeFormatUtils'
 import { buildStockOrdersOperationsSummary } from './stockOrderUtils'
 import { countBelowParByStorage, formatItemsBelowPar } from './stockStoragePar'
@@ -37,7 +37,7 @@ export function formatLastCountFact(lastCountedAt, now = new Date()) {
   const label = formatLastCountedLabel({ createdAt: lastCountedAt }, now)
   if (!label || label === 'Never') return t("No counts yet")
   if (label === 'Today') return t("Last count today")
-  return `Last count ${label.charAt(0).toLowerCase()}${label.slice(1)}`
+  return t('Last counted {{when}}', { when: translateLastCountedLabel(label) })
 }
 
 /**
@@ -66,6 +66,8 @@ export function buildStockLiveFacts({
   parsReady = false,
   orders = [],
   lastInventoryCountAt = null,
+  pendingCountSessions = 0,
+  pausedCountSessions = 0,
   now = new Date(),
   timeZone = '',
 } = {}) {
@@ -79,5 +81,9 @@ export function buildStockLiveFacts({
     draftLabel: t('{{count}} open draft', { count: draftCount }),
     draftTone: draftCount > 0 ? 'warning' : 'default',
     lastCountLabel: formatInventoryCountFact(lastInventoryCountAt, now, timeZone),
+    pendingCountSessions: Math.max(0, Number(pendingCountSessions) || 0),
+    pendingCountLabel: pausedCountSessions > 0
+      ? t('{{count}} count paused — continue', { count: pausedCountSessions })
+      : t('{{count}} count in progress', { count: Math.max(0, Number(pendingCountSessions) || 0) }),
   }
 }

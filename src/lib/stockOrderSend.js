@@ -77,10 +77,11 @@ export function formatStockOrderSenderLine(senderName = '', language = '') {
     : `Sent by ${name}`
 }
 
-export function buildStockOrderSendSubject(order, venueName = '') {
+export function buildStockOrderSendSubject(order, venueName = '', language = '') {
   const number = formatStockOrderNumber(order?.orderNumber)
   const venue = resolveSupplierOrderVenueName(venueName)
-  return venue ? `${venue} – Order ${number}` : `Order ${number}`
+  const word = `${language ?? ''}`.trim().toLowerCase().startsWith('el') ? 'Παραγγελία' : 'Order'
+  return venue ? `${venue} – ${word} ${number}` : `${word} ${number}`
 }
 
 export function formatStockOrderSendText(order, {
@@ -90,58 +91,59 @@ export function formatStockOrderSendText(order, {
   includeCost = false,
   language = '',
 } = {}) {
-  const supplier = `${supplierName || order?.supplier || 'Supplier'}`.trim() || 'Supplier'
+  const greek = `${language ?? ''}`.trim().toLowerCase().startsWith('el')
+  const supplier = `${supplierName || order?.supplier || (greek ? 'Προμηθευτής' : 'Supplier')}`.trim() || (greek ? 'Προμηθευτής' : 'Supplier')
   const venue = resolveSupplierOrderVenueName(venueName)
   const senderLine = formatStockOrderSenderLine(senderName, language)
   const delivery = formatStockOrderDeliveryDate(
     order?.expectedDeliveryDate ?? order?.expected_delivery_date,
   )
-  const lines = [stockOrderGreeting(language), '', `Supplier: ${supplier}`]
+  const lines = [stockOrderGreeting(language), '', `${greek ? 'Προμηθευτής' : 'Supplier'}: ${supplier}`]
   // The date is printed once, as "Requested delivery" in the sign-off.
   lines.push('')
 
   const items = Array.isArray(order?.items) ? order.items : []
   let pricedLineCount = 0
   if (items.length === 0) {
-    lines.push('No products listed.')
+    lines.push(greek ? 'Δεν υπάρχουν είδη.' : 'No products listed.')
   } else {
     items.forEach((item, index) => {
       // One blank line between products so long orders are easy to read.
       if (index > 0) lines.push('')
-      const name = `${item?.itemName ?? item?.item_name ?? ''}`.trim() || 'Item'
+      const name = `${item?.itemName ?? item?.item_name ?? ''}`.trim() || (greek ? 'Είδος' : 'Item')
       const quantity = formatStockQuantity(item?.quantity, item?.unit)
       const cost = Number(item?.costPrice ?? item?.cost_price) || 0
       const total = Number(item?.totalPrice ?? item?.total_price) || computeOrderLineTotal(item?.quantity, cost)
       const showPrice = includeCost === true && cost > 0
       if (showPrice) pricedLineCount += 1
       lines.push(showPrice
-        ? `${quantity} ${name} — ${formatStockPurchasePrice(cost)} each (${formatStockPurchasePrice(total)})`
+        ? `${quantity} ${name} — ${formatStockPurchasePrice(cost)} ${greek ? 'το ένα' : 'each'} (${formatStockPurchasePrice(total)})`
         : `${quantity} ${name}`)
     })
     if (includeCost === true && pricedLineCount > 0) {
       lines.push('')
-      lines.push(`Total: ${formatStockPurchasePrice(computeOrderTotalCost(items))}`)
+      lines.push(`${greek ? 'Σύνολο' : 'Total'}: ${formatStockPurchasePrice(computeOrderTotalCost(items))}`)
     }
   }
 
   const notes = `${order?.notes ?? ''}`.trim()
   if (notes) {
     lines.push('')
-    lines.push(`Notes: ${notes}`)
+    lines.push(`${greek ? 'Σημειώσεις' : 'Notes'}: ${notes}`)
   }
 
   if (venue || senderLine || delivery) {
     lines.push('')
     if (venue) lines.push(venue)
     if (senderLine) lines.push(senderLine)
-    if (delivery) lines.push(`Requested delivery: ${delivery}`)
+    if (delivery) lines.push(`${greek ? 'Επιθυμητή παράδοση' : 'Requested delivery'}: ${delivery}`)
   }
 
   return lines.join('\n')
 }
 
 export function buildStockOrderSendMessage(order, options = {}) {
-  const subject = buildStockOrderSendSubject(order, options.venueName)
+  const subject = buildStockOrderSendSubject(order, options.venueName, options.language)
   const body = formatStockOrderSendText(order, options)
   return `${subject}\n\n${body}`
 }

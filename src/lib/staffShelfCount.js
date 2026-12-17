@@ -114,6 +114,6 @@ export function staffShelfCountPresentation(session) {
   const waiting = `${session?.status ?? ''}`.trim() === 'counting_complete'
   return {
     title: t("Staff shelf count"),
-    detail: waiting ? STAFF_SHELF_COUNT_WAITING_MESSAGE : '',
+    detail: waiting ? t(STAFF_SHELF_COUNT_WAITING_MESSAGE) : '',
   }
 }

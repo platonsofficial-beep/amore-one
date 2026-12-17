@@ -6,6 +6,7 @@
 
 import { INVENTORY_OPERATIONAL_IMPORT_PREVIEW_ACTION } from './inventoryOperationalImportPreview'
 import { t } from '../i18n/i18n'
+import { translateStockPlaceName } from './stockLabels'
 
 export const INVENTORY_IMPORT_MAP_PREVIEW_ROW_LIMIT = 5
 
@@ -41,7 +42,7 @@ const INVENTORY_IMPORT_COLUMN_FIELD_DEFS = Object.freeze([
   Object.freeze({ id: 'stock_control', oneField: t("Stock Control (evidence)"), required: false, optional: true, role: 'stock_control' }),
   ...WEEKDAY_NAMES.map((day) => Object.freeze({
     id: `weekday_${day}`,
-    oneField: `Weekday · ${day.charAt(0).toUpperCase()}${day.slice(1)}`,
+    oneField: t('Weekday · {{day}}', { day: t(day.charAt(0).toUpperCase() + day.slice(1)) }),
     required: false,
     optional: true,
     role: 'weekday',
@@ -328,7 +329,7 @@ export function listInventoryImportColumnsContinueMessages({
 } = {}) {
   if (isOperational) {
     if (Number.isFinite(operationalProductCount) && operationalProductCount > 0) return []
-    return ['No products were found in this worksheet.']
+    return [t('No products were found in this worksheet.')]
   }
 
   const fields = Array.isArray(mappings) ? mappings : []
@@ -414,15 +415,15 @@ export function buildStandardInventoryImportRowReview(parseResult, columnMapping
     const quantity = mappedCellText(row, quantityIndex)
     /** @type {string[]} */
     const issues = []
-    if (!productName) issues.push('Product name is empty')
-    if (!unit) issues.push('Unit is empty')
-    if (!quantity) issues.push('Quantity is empty')
+    if (!productName) issues.push(t('Product name is empty'))
+    if (!unit) issues.push(t('Unit is empty'))
+    if (!quantity) issues.push(t('Quantity is empty'))
     return {
       sourceRowNumber: Number(row?.sourceRowNumber) || 0,
       productName,
       unit,
       quantity,
-      status: issues.length === 0 ? 'Ready' : t("Needs attention"),
+      status: issues.length === 0 ? 'Ready' : 'Needs attention',
       issues,
     }
   })
@@ -818,26 +819,20 @@ export function buildInventoryImportValidateAssistant({
   if (state === 'blocked') {
     const attention = Math.max(blockerCount, remaining, totalRows - resolved)
     guidance = {
-      headline: attention === 1
-        ? '1 product needs attention before this import can continue.'
-        : `${attention} products need attention before this import can continue.`,
+      headline: t('{{count}} product needs attention before this import can continue.', { count: attention }),
       supporting: t("Resolve required units, storage locations, and any invalid product data first."),
-      status: 'Blocked',
+      status: t('Blocked'),
     }
   } else if (state === 'decisions_required') {
     guidance = {
-      headline: unresolvedCount === 1
-        ? '1 product may already exist in ONE.'
-        : `${unresolvedCount} products may already exist in ONE.`,
+      headline: t('{{count}} product may already exist in ONE.', { count: unresolvedCount }),
       supporting: t("Choose whether to link each row to an existing product, create a new product, or skip it."),
       status: t("Decisions required"),
     }
   } else if (state === 'warnings_only') {
     const warnCount = Math.max(warningIssueCount, warningRowCount)
     guidance = {
-      headline: warnCount === 1
-        ? t("The import is valid, but 1 warning should be reviewed.")
-        : `The import is valid, but ${warnCount} warnings should be reviewed.`,
+      headline: t('The import is valid, but {{count}} warning should be reviewed.', { count: warnCount }),
       supporting: t("You may continue after reviewing supplier or source-data warnings."),
       status: t("Ready with warnings"),
     }
@@ -845,7 +840,7 @@ export function buildInventoryImportValidateAssistant({
     guidance = {
       headline: t("All products are ready for preview."),
       supporting: t("Review what ONE will create, link, and skip before applying the import."),
-      status: 'Ready',
+      status: t('Ready'),
     }
   }
 
@@ -914,7 +909,7 @@ export function buildInventoryImportStepSummary({
   const openingStock = importSessionPolicy?.quantityPolicy === 'opening_stock'
     ? 'Yes'
     : 'No'
-  const destination = `${importSessionPolicy?.newProductLocationFallback ?? ''}`.trim() || '—'
+  const destination = translateStockPlaceName(`${importSessionPolicy?.newProductLocationFallback ?? ''}`.trim()) || '—'
 
   if (wizardView === 'columns') {
     const mappedRows = Array.isArray(columnMappingSummary?.mapped)
@@ -934,8 +929,8 @@ export function buildInventoryImportStepSummary({
     return {
       stepId: 'columns',
       items: [
-        { id: 'file', label: 'File', value: fileName },
-        { id: 'worksheet', label: 'Worksheet', value: worksheet },
+        { id: 'file', label: t('File'), value: fileName },
+        { id: 'worksheet', label: t('Worksheet'), value: worksheet },
         { id: 'detected', label: 'Detected', value: String(detected) },
         { id: 'mapped', label: 'Mapped', value: String(mappedCount) },
         {
@@ -962,10 +957,10 @@ export function buildInventoryImportStepSummary({
     return {
       stepId: 'data',
       items: [
-        { id: 'file', label: 'File', value: fileName },
-        { id: 'worksheet', label: 'Worksheet', value: worksheet },
-        { id: 'products', label: 'Products', value: String(products) },
-        { id: 'ready', label: 'Ready', value: String(ready), tone: 'ok' },
+        { id: 'file', label: t('File'), value: fileName },
+        { id: 'worksheet', label: t('Worksheet'), value: worksheet },
+        { id: 'products', label: t('Products'), value: String(products) },
+        { id: 'ready', label: t('Ready'), value: String(ready), tone: 'ok' },
         {
           id: 'attention',
           label: t("Need Attention"),
@@ -974,7 +969,7 @@ export function buildInventoryImportStepSummary({
         },
         {
           id: 'blocked',
-          label: 'Blocked',
+          label: t('Blocked'),
           value: String(blocked),
           tone: blocked > 0 ? 'danger' : 'ok',
         },
@@ -990,11 +985,11 @@ export function buildInventoryImportStepSummary({
     return {
       stepId: 'preview',
       items: [
-        { id: 'create', label: 'Create', value: String(create), tone: 'create' },
-        { id: 'link', label: 'Link', value: String(link), tone: 'link' },
-        { id: 'skip', label: 'Skip', value: String(skip) },
+        { id: 'create', label: t('Create'), value: String(create), tone: 'create' },
+        { id: 'link', label: t('Link'), value: String(link), tone: 'link' },
+        { id: 'skip', label: t('Skip'), value: String(skip) },
         { id: 'opening', label: t("Opening Stock"), value: openingStock },
-        { id: 'storage', label: 'Storage', value: destination },
+        { id: 'storage', label: t('Storage'), value: destination },
       ],
     }
   }
@@ -1004,20 +999,20 @@ export function buildInventoryImportStepSummary({
     const link = Number(readyEligibility?.counts?.link) || 0
     const skip = Number(readyEligibility?.counts?.skip) || 0
     const total = create + link + skip
-    const readyStatus = readyEligibility?.isReady === true ? 'Ready' : t("Not ready")
+    const readyStatus = readyEligibility?.isReady === true ? t('Ready') : t('Not ready')
 
     return {
       stepId: wizardView === 'completed' ? 'completed' : 'ready',
       items: [
-        { id: 'total', label: 'Total', value: String(total) },
-        { id: 'create', label: 'Create', value: String(create), tone: 'create' },
-        { id: 'link', label: 'Link', value: String(link), tone: 'link' },
-        { id: 'skip', label: 'Skip', value: String(skip) },
+        { id: 'total', label: t('Total'), value: String(total) },
+        { id: 'create', label: t('Create'), value: String(create), tone: 'create' },
+        { id: 'link', label: t('Link'), value: String(link), tone: 'link' },
+        { id: 'skip', label: t('Skip'), value: String(skip) },
         { id: 'opening', label: t("Opening Stock"), value: openingStock },
-        { id: 'destination', label: 'Destination', value: destination },
+        { id: 'destination', label: t('Destination'), value: destination },
         {
           id: 'status',
-          label: 'Status',
+          label: t('Status'),
           value: readyStatus,
           tone: readyEligibility?.isReady === true ? 'ok' : 'warn',
         },

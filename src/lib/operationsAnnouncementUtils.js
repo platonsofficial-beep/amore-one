@@ -262,7 +262,7 @@ export function countEligibleAudienceMembers(members = [], audience = 'all') {
 export function formatAnnouncementSeenLabel(readCount = 0, eligibleCount = 0) {
   const seen = Number(readCount) || 0
   const eligible = Number(eligibleCount) || 0
-  if (eligible > 0) return `Seen ${seen}/${eligible}`
-  if (seen > 0) return `Seen ${seen}`
+  if (eligible > 0) return t('Seen {{seen}}/{{eligible}}', { seen, eligible })
+  if (seen > 0) return t('Seen {{seen}}', { seen })
   return t("Not seen yet")
 }

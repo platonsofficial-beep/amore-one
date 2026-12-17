@@ -1,5 +1,6 @@
 import { isBelowStoragePar, normalizeStorageParQuantity, storageParShort } from './stockStoragePar'
 import { t } from '../i18n/i18n'
+import { translateStockPlaceName } from './stockLabels'
 
 export const REFILL_ACTION_LABEL = 'Refill'
 export const TAKE_SELECTED_LABEL = 'Take selected'
@@ -409,7 +410,7 @@ export function formatSupplyOnHand(quantity) {
  * @returns {string}
  */
 export function formatSourceStockLabel(source) {
-  const name = `${source?.storageName ?? source?.name ?? ''}`.trim() || 'Supply'
+  const name = translateStockPlaceName(`${source?.storageName ?? source?.name ?? ''}`.trim()) || t('Supply')
   const quantity = source?.quantity ?? source?.sourceAvailable ?? 0
   return `${name}: ${formatSupplyOnHand(quantity)}`
 }
@@ -434,8 +435,8 @@ export function formatRemainingLabel(available, quantity) {
  * @returns {string}
  */
 export function takeOverSourceWarning(sourceName, available) {
-  const name = `${sourceName ?? ''}`.trim() || 'this storage'
-  return `Only ${formatSupplyOnHand(available)} in ${name}.`
+  const name = translateStockPlaceName(`${sourceName ?? ''}`.trim()) || t('this storage')
+  return t('Only {{amount}} in {{place}}.', { amount: formatSupplyOnHand(available), place: name })
 }
 
 function productItemId(product) {

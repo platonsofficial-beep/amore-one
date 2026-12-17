@@ -14,6 +14,7 @@ const STOCK_DEFAULT_PLACES = new Set([
   'Freezer',
   'Wine Storage',
   'Coffee Station',
+  'Water Storage',
 ])
 
 const STOCK_CATALOG_TERMS = new Set([
@@ -79,6 +80,14 @@ const STOCK_CATALOG_TERMS = new Set([
   'Milliliter',
   'Keg',
   'Roll',
+  'Case',
+  'Box',
+  'Crate',
+  'Unit',
+  'Tin',
+  'Bag',
+  'Pack',
+  'Jar',
 ])
 
 export function translateStockPlaceName(value) {

@@ -7,6 +7,7 @@
  * Row keys reuse getOperationalMatchResolutionRowKey (preview index + source identity).
  */
 
+import { t } from '../i18n/i18n'
 import {
   INVENTORY_OPERATIONAL_IMPORT_PREVIEW_ACTION,
   INVENTORY_OPERATIONAL_IMPORT_PREVIEW_PROPOSAL_STATUS,
@@ -296,15 +297,15 @@ export function validateNewProductDraft(draft) {
 
   if (!skipped) {
     if (!productName) {
-      errors.productName = 'Product name is required'
+      errors.productName = t('Product name is required')
     }
     if (!category) {
-      errors.category = 'Category is required'
+      errors.category = t('Category is required')
     }
     if (!unit) {
-      errors.unit = 'Unit is required'
+      errors.unit = t('Unit is required')
     } else if (!isAcceptedInventoryUnitValue(unit)) {
-      errors.unit = 'Select a valid unit'
+      errors.unit = t('Select a valid unit')
     }
   }
 

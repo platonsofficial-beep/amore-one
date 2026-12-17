@@ -245,8 +245,8 @@ export function buildStandardInventoryImportPreview({
     if (override === STANDARD_IMPORT_ACTION.LINK && linkOffered) action = STANDARD_IMPORT_ACTION.LINK
     if (override === STANDARD_IMPORT_ACTION.CREATE && createOffered) action = STANDARD_IMPORT_ACTION.CREATE
 
-    if (!group.name || group.missingName) messages.push('Product name is empty.')
-    if (group.missingUnit || !group.unit) messages.push('Unit is empty.')
+    if (!group.name || group.missingName) messages.push(t('Product name is empty.'))
+    if (group.missingUnit || !group.unit) messages.push(t('Unit is empty.'))
     if (group.units.size > 1) messages.push('This name uses more than one unit.')
     if (group.missingQuantity) messages.push('Quantity must be a number zero or greater.')
     if (group.invalidNumber) messages.push('Minimum and cost price must be numbers.')
@@ -257,9 +257,9 @@ export function buildStandardInventoryImportPreview({
       messages.push('Skipped so the existing product is left unchanged.')
     }
     if (group.categoryDiffers) messages.push('Category differs across rows. The first value is kept.')
-    if (group.minimumDiffers) messages.push('Minimum differs across rows. The first value is kept.')
-    if (group.costDiffers) messages.push('Cost price differs across rows. The first value is kept.')
-    if (group.supplierDiffers) messages.push('Supplier differs across rows. The first value is kept.')
+    if (group.minimumDiffers) messages.push(t('Minimum differs across rows. The first value is kept.'))
+    if (group.costDiffers) messages.push(t('Cost price differs across rows. The first value is kept.'))
+    if (group.supplierDiffers) messages.push(t('Supplier differs across rows. The first value is kept.'))
 
     const hardDataProblem = !group.name || group.missingUnit || group.units.size > 1
       || group.missingQuantity || group.invalidNumber || group.negativeNumber
@@ -271,15 +271,15 @@ export function buildStandardInventoryImportPreview({
     const dataBlocksAction = hardDataProblem && action !== STANDARD_IMPORT_ACTION.SKIP
     if (needsStorage) {
       for (const issue of group.storageIssues) {
-        if (issue.status === 'missing') messages.push('Choose a storage that already exists in this workspace.')
+        if (issue.status === 'missing') messages.push(t('Choose a storage that already exists in this workspace.'))
         else if (issue.status === 'ambiguous') {
-          messages.push(`Storage “${issue.label}” matches more than one workspace storage.`)
+          messages.push(t('Storage “{{name}}” matches more than one workspace storage.', { name: issue.label }))
         } else if (issue.status === 'unknown') {
-          messages.push(`Storage “${issue.label}” is not in this workspace.`)
+          messages.push(t('Storage “{{name}}” is not in this workspace.', { name: issue.label }))
         }
       }
       if (group.locations.size === 0 && group.storageIssues.length === 0) {
-        messages.push('Choose a storage that already exists in this workspace.')
+        messages.push(t('Choose a storage that already exists in this workspace.'))
       }
       for (const location of group.locations.values()) {
         if (location.destinationLocationKey.length > 80 || !location.destinationStorageId) {
@@ -366,10 +366,10 @@ export function listStandardImportContinueMessages(preview, policy = {}) {
     && (preview.counts?.link ?? 0) > 0
     && policy.existingQuantityOverwriteConfirmed !== true
   ) {
-    messages.push('Confirm replacing quantities on existing products.')
+    messages.push(t('Confirm replacing quantities on existing products.'))
   }
   if (messages.length === 0 && preview.isReady !== true) {
-    messages.push('Finish required validation before continuing.')
+    messages.push(t('Finish required validation before continuing.'))
   }
   return messages
 }
@@ -419,9 +419,9 @@ export function buildStandardInventoryImportStagingPayload({
   mapping = {},
 } = {}) {
   const normalizedWorkspaceId = text(workspaceId)
-  if (!normalizedWorkspaceId) throw new Error('Workspace is required to apply this import.')
+  if (!normalizedWorkspaceId) throw new Error(t('Workspace is required to apply this import.'))
   if (!preview || preview.isReady !== true || !Array.isArray(preview.rows)) {
-    throw new Error('Resolve the remaining rows before applying this import.')
+    throw new Error(t('Resolve the remaining rows before applying this import.'))
   }
   const quantityPolicy = policy.quantityPolicy === INVENTORY_IMPORT_QUANTITY_POLICY.NO_CHANGE
     ? INVENTORY_IMPORT_QUANTITY_POLICY.NO_CHANGE
@@ -432,7 +432,7 @@ export function buildStandardInventoryImportStagingPayload({
     && preview.rows.some((row) => row.action === STANDARD_IMPORT_ACTION.LINK)
     && !overwriteConfirmed
   ) {
-    throw new Error('Confirm replacing quantities on existing products before applying.')
+    throw new Error(t('Confirm replacing quantities on existing products before applying.'))
   }
 
   const seen = new Set()
@@ -448,7 +448,7 @@ export function buildStandardInventoryImportStagingPayload({
       && action !== STANDARD_IMPORT_ACTION.LINK
       && action !== STANDARD_IMPORT_ACTION.SKIP
     ) {
-      throw new Error('Resolve the remaining rows before applying this import.')
+      throw new Error(t('Resolve the remaining rows before applying this import.'))
     }
 
     const locationQuantities = (row.locationQuantities ?? []).map((location) => ({
@@ -479,7 +479,7 @@ export function buildStandardInventoryImportStagingPayload({
     }
     if (action === STANDARD_IMPORT_ACTION.LINK) {
       if (!row.matchedStockItemId || !UUID_RE.test(row.matchedStockItemId)) {
-        throw new Error(`Link for ${row.name || 'a product'} needs an existing product.`)
+        throw new Error(t('Link for {{name}} needs an existing product.', { name: row.name || t('a product') }))
       }
       normalized.matchedStockItemId = row.matchedStockItemId
     }

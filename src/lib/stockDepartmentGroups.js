@@ -72,7 +72,7 @@ export function validateWorkspaceDepartmentName(rawName) {
     return {
       ok: false,
       value: trimmed,
-      error: `Department name must be ${DEPARTMENT_NAME_MAX_LENGTH} characters or fewer.`,
+      error: t('Department name must be {{count}} characters or fewer.', { count: DEPARTMENT_NAME_MAX_LENGTH }),
     }
   }
   return { ok: true, value: trimmed, error: '' }

@@ -1,4 +1,4 @@
-import { uiLocale } from '../i18n/i18n'
+import { t, uiLocale } from '../i18n/i18n'
 import { selectItemsToOrder } from './stockCatalog'
 import { normalizeSupplierId } from './stockSupplierUtils'
 import { normalizeStorageParQuantity, storageParShort } from './stockStoragePar'
@@ -222,15 +222,15 @@ function orderTotalAmount(order) {
 export function formatSupplyOrderDraftPreview(plan = [], existingOrders = []) {
   const orders = Array.isArray(existingOrders) ? existingOrders : []
   return (Array.isArray(plan) ? plan : []).map((step) => {
-    const supplier = `${step?.group?.supplier ?? ''}`.trim() || 'Supplier'
+    const supplier = `${step?.group?.supplier ?? ''}`.trim() || t('Supplier')
     const nextTotal = formatEuroAmount(step?.group?.totalCost)
     if (step?.action !== 'update') {
-      return `Create an order for ${supplier} · ${nextTotal}`
+      return t('Create an order for {{supplier}} · {{total}}', { supplier, total: nextTotal })
     }
     const existing = orders.find((order) => String(order?.id) === String(step.orderId))
     const number = formatStockOrderNumber(existing?.orderNumber ?? existing?.order_number)
     const previousTotal = formatEuroAmount(orderTotalAmount(existing))
-    return `Update order ${number} for ${supplier} · ${previousTotal} → ${nextTotal}`
+    return t('Update order {{number}} for {{supplier}} · {{previous}} → {{total}}', { number, supplier, previous: previousTotal, total: nextTotal })
   })
 }
 
@@ -241,7 +241,7 @@ export function buildSupplyOrderDraftReview(plan = []) {
   return (Array.isArray(plan) ? plan : []).map((step) => ({
     action: step?.action === 'update' ? 'update' : 'create',
     orderId: step?.orderId ?? null,
-    supplier: `${step?.group?.supplier ?? ''}`.trim() || 'Supplier',
+    supplier: `${step?.group?.supplier ?? ''}`.trim() || t('Supplier'),
     supplierId: step?.group?.supplierId ?? null,
     notes: step?.notes ?? '',
     expectedDeliveryDate: step?.expectedDeliveryDate ?? null,
@@ -291,16 +291,16 @@ export function reviewPlanToWrites(groups = []) {
 export function formatSupplyOrderDraftNotice({ created = [], updated = [] } = {}) {
   const createdCount = Array.isArray(created) ? created.length : 0
   const updatedCount = Array.isArray(updated) ? updated.length : 0
-  if (createdCount === 0 && updatedCount === 0) return SUPPLY_ORDER_DRAFT_EMPTY_MESSAGE
+  if (createdCount === 0 && updatedCount === 0) return t(SUPPLY_ORDER_DRAFT_EMPTY_MESSAGE)
 
   const parts = []
   if (createdCount > 0) {
-    parts.push(`Created ${createdCount} order${createdCount === 1 ? '' : 's'}`)
+    parts.push(t('Created {{count}} order', { count: createdCount }))
   }
   if (updatedCount > 0) {
-    parts.push(`updated ${updatedCount} order${updatedCount === 1 ? '' : 's'}`)
+    parts.push(t('updated {{count}} order', { count: updatedCount }))
   }
-  const lead = parts.join(' and ')
+  const lead = parts.join(t(' and '))
   const capitalized = lead.charAt(0).toUpperCase() + lead.slice(1)
-  return `${capitalized}. Edit them before sending.`
+  return t('{{summary}}. Edit them before sending.', { summary: capitalized })
 }

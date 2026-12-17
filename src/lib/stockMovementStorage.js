@@ -133,24 +133,24 @@ export function describeOtherLocationStock(balances, selectedStorageId, formatQu
   if (others.length === 1) {
     const only = others[0]
     const name = only.locationName || only.locationKey || t("Another storage")
-    return `${name} keeps ${format(only.quantity, unit)}`
+    return t('{{name}} keeps {{amount}}', { name, amount: format(only.quantity, unit) })
   }
   const total = others.reduce((sum, balance) => sum + balance.quantity, 0)
   const parts = others.map((balance) => {
-    const name = balance.locationName || balance.locationKey || 'Storage'
+    const name = balance.locationName || balance.locationKey || t('Storage')
     return `${name} ${format(balance.quantity, unit)}`
   })
-  return `Other locations keep ${format(total, unit)} (${parts.join(', ')}).`
+  return t('Other locations keep {{amount}} ({{parts}}).', { amount: format(total, unit), parts: parts.join(', ') })
 }
 
 export function stockMovementStorageActionLabel(movementType, storageName) {
   const name = asText(storageName)
   if (!name) return t("Choose a storage")
-  if (movementType === 'receive') return `Receive into ${name}`
-  if (movementType === 'usage') return `Use from ${name}`
-  if (movementType === 'waste') return `Waste from ${name}`
-  if (movementType === 'adjustment') return `Adjust ${name}`
-  if (movementType === 'stock_count') return `Count ${name}`
+  if (movementType === 'receive') return t('Receive into {{name}}', { name })
+  if (movementType === 'usage') return t('Use from {{name}}', { name })
+  if (movementType === 'waste') return t('Waste from {{name}}', { name })
+  if (movementType === 'adjustment') return t('Adjust {{name}}', { name })
+  if (movementType === 'stock_count') return t('Count {{name}}', { name })
   return name
 }
 
