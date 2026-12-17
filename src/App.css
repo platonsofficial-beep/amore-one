@@ -33634,6 +33634,7 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+  flex-wrap: wrap;
 }
 
 .stock-order-card-heading {
@@ -33668,7 +33669,8 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-shrink: 0;
+  flex-shrink: 1;
+  min-width: 0;
   flex-wrap: wrap;
   justify-content: flex-end;
 }
