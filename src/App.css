@@ -55225,8 +55225,50 @@ summary:focus-visible {
   flex: 1 1 0;
   min-width: 0;
 }
+/* Greek labels are longer than English ("Χωρίς κράτηση" / "Προσθήκη" /
+   "Πελάτες" vs "Walk-in" / "Add" / "Guests"): with the default 16px side
+   padding the words overflowed their equal-width pills and the next button
+   painted over them. Narrow padding + centered wrapping keeps all three
+   fully inside their pill on one row, down to 360px phones. */
+.manager-portrait-reservations .manager-portrait-create-actions > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 8px 6px;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.15;
+}
 .manager-portrait-reservations .manager-portrait-hours {
   width: 100%;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.15;
+}
+/* Search + Problems: the search field's 14rem floor forced a wrap (or a
+   clipped placeholder) on narrow phones in Greek. Let the field shrink so
+   "Αναζήτηση πελάτη" and "Προβλήματα" share one row at 360px. */
+.manager-portrait-reservations .manager-portrait-find {
+  flex-wrap: nowrap;
+}
+.manager-portrait-reservations .manager-portrait-search {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.manager-portrait-reservations .manager-portrait-problems {
+  /* Never shrink: "Προβλήματα" broke mid-word; the search field gives way. */
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  text-align: center;
+  white-space: nowrap;
+  line-height: 1.15;
 }
 .manager-portrait-reservations .manager-portrait-seatings {
   flex-wrap: wrap;
@@ -55236,7 +55278,16 @@ summary:focus-visible {
 }
 .manager-portrait-reservations .manager-portrait-seatings button {
   max-width: 100%;
+  box-sizing: border-box;
+  padding-block: 8px;
+  text-align: center;
   white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.15;
+}
+.manager-portrait-reservations .manager-portrait-seatings button > span {
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 .manager-portrait-reservations .manager-portrait-date-nav {
   margin: 0;
