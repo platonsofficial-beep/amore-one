@@ -1,4 +1,4 @@
-import { t, uiLocale } from '../i18n/i18n'
+import { getLocale, t, uiLocale } from '../i18n/i18n'
 import { selectScheduleIssues } from './operationalSnapshotUtils'
 import {
   getHostStatusGroupId,
@@ -414,13 +414,13 @@ export function buildInsightsStockRemainders(attentionItems = [], stockReport = 
 
   const remainders = []
   const lowTotal = Math.max(0, Number(stockReport.metrics?.lowStock) || 0)
-  const shownLow = countShownStockRows(attentionItems, { summaryKey: 'stock-module:low', detail: 'Low' })
+  const shownLow = countShownStockRows(attentionItems, { summaryKey: 'stock-module:low', detail: t('Low') })
   const moreLow = shownLow == null ? 0 : Math.max(0, lowTotal - shownLow)
   if (moreLow > 0) {
     remainders.push({
       key: 'more-low',
       moduleId: 'stock',
-      label: moreLow === 1 ? '+1 more low → Stock' : `+${moreLow} more low → Stock`,
+      label: t('+{{count}} more low → Stock', { count: moreLow }),
     })
   }
 
@@ -431,7 +431,7 @@ export function buildInsightsStockRemainders(attentionItems = [], stockReport = 
     remainders.push({
       key: 'more-out',
       moduleId: 'stock',
-      label: moreOut === 1 ? '+1 more out → Stock' : `+${moreOut} more out → Stock`,
+      label: t('+{{count}} more out → Stock', { count: moreOut }),
     })
   }
 
@@ -440,8 +440,11 @@ export function buildInsightsStockRemainders(attentionItems = [], stockReport = 
 
 function joinEnglishList(parts) {
   if (parts.length <= 1) return parts[0] ?? ''
-  if (parts.length === 2) return `${parts[0]} and ${parts[1]}`
-  return `${parts.slice(0, -1).join(', ')}, and ${parts[parts.length - 1]}`
+  const and = t('and')
+  if (parts.length === 2) return `${parts[0]} ${and} ${parts[1]}`
+  return getLocale() === 'el'
+    ? `${parts.slice(0, -1).join(', ')} ${and} ${parts[parts.length - 1]}`
+    : `${parts.slice(0, -1).join(', ')}, ${and} ${parts[parts.length - 1]}`
 }
 
 function buildInsightsWeekSummary({ reservationsReport, tasksReport, scheduleReport }) {
@@ -458,17 +461,17 @@ function buildInsightsWeekSummary({ reservationsReport, tasksReport, scheduleRep
     parts.push(t('{{count}} task completed', { count: completed }))
   }
   if (scheduleReport?.connected && hours > 0) {
-    parts.push(`${hoursLabel || hours}h scheduled`)
+    parts.push(t('{{hours}}h scheduled', { hours: hoursLabel || hours }))
   }
   if (parts.length > 0) return parts.join(' · ')
 
   const quiet = []
-  if (reservationsReport?.connected) quiet.push('no bookings')
-  if (tasksReport?.connected) quiet.push('no tasks completed')
-  if (scheduleReport?.connected) quiet.push('no hours scheduled')
+  if (reservationsReport?.connected) quiet.push(t('no bookings'))
+  if (tasksReport?.connected) quiet.push(t('no tasks completed'))
+  if (scheduleReport?.connected) quiet.push(t('no hours scheduled'))
   if (quiet.length === 0) return t("Weekly overview from connected modules.")
   const sentence = joinEnglishList(quiet)
-  return `${sentence.charAt(0).toUpperCase()}${sentence.slice(1)} this week.`
+  return t('{{summary}} this week.', { summary: `${sentence.charAt(0).toUpperCase()}${sentence.slice(1)}` })
 }
 
 export function buildInsightsHealthSummary({
@@ -485,11 +488,11 @@ export function buildInsightsHealthSummary({
   if (failedCount > 0) {
     const connectedCount = moduleReports.filter((report) => report?.connected && !report.loadFailed).length
     if (connectedCount === 0) {
-      return "Couldn't load today's picture. Check your connection and try again."
+      return t("Couldn't load today's picture. Check your connection and try again.")
     }
     return period === REPORT_PERIOD_WEEK
-      ? "Some of this week's numbers couldn't be loaded."
-      : "Some of today's numbers couldn't be loaded."
+      ? t("Some of this week's numbers couldn't be loaded.")
+      : t("Some of today's numbers couldn't be loaded.")
   }
 
   if (period === REPORT_PERIOD_WEEK) {
@@ -542,14 +545,14 @@ export function buildReportsOverview({
     return [
       {
         key: 'bookings',
-        label: 'Bookings',
+        label: t('Bookings'),
         value: reservationsReport?.connected ? reservationsReport.metrics.bookings : null,
         connected: reservationsReport?.connected,
         format: 'count',
       },
       {
         key: hasCovers ? 'covers' : 'guests',
-        label: hasCovers ? 'Covers' : 'Guests',
+        label: hasCovers ? t('Covers') : t('Guests'),
         value: reservationsReport?.connected
           ? (hasCovers ? reservationsReport.metrics.covers : reservationsReport.metrics.guests)
           : null,
@@ -594,14 +597,14 @@ export function buildReportsOverview({
   return [
     {
       key: 'bookings',
-      label: 'Bookings',
+      label: t('Bookings'),
       value: reservationsReport?.connected ? reservationsReport.metrics.bookings : null,
       connected: reservationsReport?.connected,
       format: 'count',
     },
     {
       key: 'guests',
-      label: 'Guests',
+      label: t('Guests'),
       value: reservationsReport?.connected ? reservationsReport.metrics.guests : null,
       connected: reservationsReport?.connected,
       format: 'count',
@@ -666,7 +669,7 @@ function applyOverviewLoadFailures(overview, reportsBySource) {
 }
 
 export function formatReportMetricValue(value, { connected = true, format = 'count', loadFailed = false } = {}) {
-  if (loadFailed) return 'Unavailable'
+  if (loadFailed) return t('Unavailable')
   if (!connected) return t("Not connected")
   if (value === null || value === undefined) return '—'
 
