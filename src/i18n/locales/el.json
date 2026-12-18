@@ -5242,5 +5242,14 @@
   "Does not repeat": "Δεν επαναλαμβάνεται",
   "Repeat": "Επανάληψη",
   "When this task is completed, the next copy is created automatically.": "Όταν ολοκληρωθεί αυτή η εργασία, το επόμενο αντίγραφο δημιουργείται αυτόματα.",
-  "Request": "Αίτημα"
+  "Request": "Αίτημα",
+  "{{count}} checklist": "{{count}} λίστες ελέγχου",
+  "{{count}} checklist_one": "{{count}} λίστα ελέγχου",
+  "{{count}} checklist_other": "{{count}} λίστες ελέγχου",
+  "{{count}} overdue checklist": "{{count}} εκπρόθεσμες λίστες ελέγχου",
+  "{{count}} overdue checklist_one": "{{count}} εκπρόθεσμη λίστα ελέγχου",
+  "{{count}} overdue checklist_other": "{{count}} εκπρόθεσμες λίστες ελέγχου",
+  "Active includes {{count}} open checklist. Task boards count tasks only.": "Το «Ενεργές» περιλαμβάνει {{count}} ανοιχτές λίστες ελέγχου. Οι πίνακες εργασιών μετράνε μόνο εργασίες.",
+  "Active includes {{count}} open checklist. Task boards count tasks only._one": "Το «Ενεργές» περιλαμβάνει {{count}} ανοιχτή λίστα ελέγχου. Οι πίνακες εργασιών μετράνε μόνο εργασίες.",
+  "Active includes {{count}} open checklist. Task boards count tasks only._other": "Το «Ενεργές» περιλαμβάνει {{count}} ανοιχτές λίστες ελέγχου. Οι πίνακες εργασιών μετράνε μόνο εργασίες."
 }

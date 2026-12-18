@@ -1,8 +1,8 @@
 import { formatTime24, normalizeTimeValue } from './timeFormatUtils'
 import { parseTimeToMinutes } from './shiftHoursUtils'
-import { isTaskOverdue } from './taskUtils'
+import { isTaskCompleted, isTaskOpen, isTaskOverdue } from './taskStatus'
 import { compareOperationsTasksByWorkflow, isOperationsTaskOverdue } from './operationsBrowse'
-import { canStaffCompleteTask, getTaskAssigneeId, normalizeOperationsStatus } from './operationsUtils'
+import { canStaffCompleteTask, getTaskAssigneeId } from './operationsUtils'
 import { translateKnownLabel } from './areaLabels'
 import { t } from '../i18n/i18n'
 
@@ -243,9 +243,9 @@ function normalizeMobileTaskDateKey(value) {
   return raw.slice(0, 10)
 }
 
+// Closed = not open (completed, skipped or cancelled): taskStatus.js.
 function isMobileOperationsTaskDone(task) {
-  const status = normalizeOperationsStatus(task?.status)
-  return status === 'completed' || status === 'skipped'
+  return !isTaskOpen(task)
 }
 
 function isMobileOperationsTaskOverdue(task, todayKey) {
@@ -303,7 +303,8 @@ export function getMobileStaffTaskTabEmptyState(tabId) {
 }
 
 function isMobileOperationsTaskCompletedToday(task, todayKey) {
-  if (!isMobileOperationsTaskDone(task)) return false
+  // Completed today means completed — a skipped task is not a completion.
+  if (!isTaskCompleted(task)) return false
   const completedAt = task?.completedAt ?? task?.completed_at ?? null
   if (!completedAt) return false
 

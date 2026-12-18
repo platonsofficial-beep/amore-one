@@ -1,5 +1,6 @@
 import { filterTasksExcludingAnnouncementDuplicates } from './operationsAnnouncementUtils'
-import { calculateTaskOverview, isTaskOverdue } from './taskUtils'
+import { calculateTaskOverview } from './taskUtils'
+import { isTaskOpen, isTaskOverdue } from './taskStatus'
 
 function taskStatus(task) {
   return `${task?.status ?? ''}`.trim().toLowerCase()
@@ -11,16 +12,13 @@ function taskDueDate(task) {
   return raw.includes('T') ? raw.split('T')[0] : raw.slice(0, 10)
 }
 
+// Open/overdue: the one definition in taskStatus.js.
 export function isSharedOpenTask(task) {
-  const status = taskStatus(task)
-  return status !== 'completed' && status !== 'skipped'
+  return isTaskOpen(task)
 }
 
-export function isSharedTaskOverdue(task, todayKey = '') {
-  if (!isSharedOpenTask(task)) return false
-  const dueDate = taskDueDate(task)
-  const today = `${todayKey ?? ''}`.trim()
-  return Boolean(dueDate && today && dueDate < today)
+export function isSharedTaskOverdue(task, todayKey = '', nowMinutes = null) {
+  return isTaskOverdue(task, todayKey, nowMinutes)
 }
 
 function checklistTemplateName(templateId, checklistTemplates = []) {
@@ -121,7 +119,7 @@ export function combineOperationalTasks(
   checklistTemplates = [],
 ) {
   const workspaceRows = filterTasksExcludingAnnouncementDuplicates(workspaceTasks, announcements)
-    .filter((task) => taskStatus(task) !== 'skipped')
+    .filter((task) => taskStatus(task) !== 'skipped' && taskStatus(task) !== 'cancelled')
     .map((task) => ({
       ...task,
       taskSource: 'workspace',
@@ -139,7 +137,7 @@ export function combineOperationalTasks(
   return collapseChecklistRuns([...workspaceRows, ...operationsRows], checklistTemplates)
 }
 
-export function buildSharedTaskWindow(tasks = [], todayKey = '') {
+export function buildSharedTaskWindow(tasks = [], todayKey = '', nowMinutes = null) {
   const today = `${todayKey ?? ''}`.trim()
   const openTasks = []
   const pastDueTasks = []
@@ -159,7 +157,7 @@ export function buildSharedTaskWindow(tasks = [], todayKey = '') {
 
     openTasks.push(task)
     const dueDate = taskDueDate(task)
-    if (dueDate && today && dueDate < today) pastDueTasks.push(task)
+    if (isTaskOverdue(task, today, nowMinutes)) pastDueTasks.push(task)
     else if (dueDate && dueDate === today) dueTodayTasks.push(task)
   })
 
@@ -192,6 +190,7 @@ export function buildUnifiedOperationalTaskCounts({
   todayKey = '',
   announcements = [],
   checklistTemplates = [],
+  nowMinutes = null,
 } = {}) {
   const combined = combineOperationalTasks(
     boardTasks,
@@ -200,11 +199,18 @@ export function buildUnifiedOperationalTaskCounts({
     announcements,
     checklistTemplates,
   )
-  const window = buildSharedTaskWindow(combined, todayKey)
+  const window = buildSharedTaskWindow(combined, todayKey, nowMinutes)
   const openTasks = combined.filter((task) => isSharedOpenTask(task))
   const boardOpenTasks = openTasks.filter((task) => task.taskSource === 'workspace')
   const boardOpen = boardOpenTasks.length
-  const boardPastDue = boardOpenTasks.filter((task) => isSharedTaskOverdue(task, todayKey)).length
+  const boardPastDue = boardOpenTasks.filter((task) => isSharedTaskOverdue(task, todayKey, nowMinutes)).length
+  // Checklist runs are open work, but they live in Checklists, not on the
+  // department boards. Split them out so Home can say "26 open tasks ·
+  // 5 checklists" instead of one total that contradicts the boards.
+  const openChecklistRuns = openTasks.filter((task) => task.checklistRun).length
+  const pastDueChecklistRuns = openTasks.filter(
+    (task) => task.checklistRun && isTaskOverdue(task, todayKey, nowMinutes),
+  ).length
   const taskOverview = calculateTaskOverview(combined, todayKey)
 
   return {
@@ -214,6 +220,8 @@ export function buildUnifiedOperationalTaskCounts({
     completionPercent: taskOverview.completionPercent,
     boardOpen,
     boardPastDue,
+    openChecklistRuns,
+    pastDueChecklistRuns,
     opsOpen: openTasks.length - boardOpen,
     listTasks: window.listTasks,
   }

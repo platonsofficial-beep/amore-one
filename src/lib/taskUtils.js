@@ -10,7 +10,12 @@ import {
 } from './taskDepartments'
 import { formatLocalDateKey } from './weekUtils'
 import { translateOperationsWord } from './operationsUtils'
+import { isTaskCompleted, isTaskOpen, isTaskOverdue } from './taskStatus'
 import { t } from '../i18n/i18n'
+
+// Open/overdue definitions live in taskStatus.js (one definition
+// everywhere); re-exported here for existing imports.
+export { isTaskCompleted, isTaskOpen, isTaskOverdue } from './taskStatus'
 
 const BOARD_PRIORITY_KEYS = {
   low: 'Task priority low',
@@ -49,27 +54,15 @@ function normalizeTaskDateKey(value) {
   return raw.slice(0, 10)
 }
 
-function normalizeTaskStatus(value) {
-  const status = `${value ?? ''}`.trim().toLowerCase()
-  return status === 'completed' ? 'completed' : 'active'
-}
-
 function normalizeDepartmentKey(value) {
   return `${value ?? ''}`.trim().toLowerCase()
 }
 
 function isCompletedToday(task, todayKey = getTodayKey()) {
-  if (normalizeTaskStatus(task?.status) !== 'completed') return false
+  if (!isTaskCompleted(task)) return false
   const completedAt = task?.completedAt ?? task?.completed_at ?? null
   if (!completedAt) return false
   return normalizeTaskDateKey(completedAt) === todayKey
-}
-
-export function isTaskOverdue(task, todayKey = getTodayKey()) {
-  if (normalizeTaskStatus(task?.status) !== 'active') return false
-  const dueDate = normalizeTaskDateKey(task?.dueDate ?? task?.due_date)
-  if (!dueDate) return false
-  return dueDate < todayKey
 }
 
 export function getTaskDepartmentLabel(task) {
@@ -170,13 +163,14 @@ export function groupTasksBySection(tasks = [], todayKey = getTodayKey()) {
   const completed = []
 
   ;(tasks ?? []).forEach((task) => {
-    const status = normalizeTaskStatus(task?.status)
     const dueDate = normalizeTaskDateKey(task?.dueDate ?? task?.due_date)
 
-    if (status === 'completed') {
+    if (isTaskCompleted(task)) {
       completed.push(task)
       return
     }
+    // Skipped/cancelled tasks are closed: they belong to no board section.
+    if (!isTaskOpen(task)) return
 
     if (!dueDate || dueDate <= todayKey) {
       today.push(task)
@@ -196,17 +190,17 @@ export function groupTasksBySection(tasks = [], todayKey = getTodayKey()) {
 export function calculateDepartmentStats(tasks = [], boardKey, todayKey = getTodayKey()) {
   const departmentTasks = (tasks ?? []).filter((task) => taskMatchesDepartmentBoard(task, boardKey))
 
-  const activeTasks = departmentTasks.filter((task) => normalizeTaskStatus(task?.status) === 'active')
+  const activeTasks = departmentTasks.filter((task) => isTaskOpen(task))
   const overdue = activeTasks.filter((task) => isTaskOverdue(task, todayKey)).length
   const completedToday = departmentTasks.filter((task) => isCompletedToday(task, todayKey)).length
 
   const todayWorkload = departmentTasks.filter((task) => {
-    const status = normalizeTaskStatus(task?.status)
     const dueDate = normalizeTaskDateKey(task?.dueDate ?? task?.due_date)
 
-    if (status === 'completed') {
+    if (isTaskCompleted(task)) {
       return isCompletedToday(task, todayKey)
     }
+    if (!isTaskOpen(task)) return false
 
     return Boolean(dueDate) && dueDate <= todayKey
   })
@@ -245,18 +239,18 @@ export function groupTaskTemplatesByDepartment(templates = []) {
 
 export function calculateTaskOverview(tasks = [], todayKey = getTodayKey()) {
   const allTasks = tasks ?? []
-  const activeTasks = allTasks.filter((task) => normalizeTaskStatus(task?.status) === 'active')
+  const activeTasks = allTasks.filter((task) => isTaskOpen(task))
   const active = activeTasks.length
   const overdue = activeTasks.filter((task) => isTaskOverdue(task, todayKey)).length
   const completedToday = allTasks.filter((task) => isCompletedToday(task, todayKey)).length
 
   const todayWorkload = allTasks.filter((task) => {
-    const status = normalizeTaskStatus(task?.status)
     const dueDate = normalizeTaskDateKey(task?.dueDate ?? task?.due_date)
 
-    if (status === 'completed') {
+    if (isTaskCompleted(task)) {
       return isCompletedToday(task, todayKey)
     }
+    if (!isTaskOpen(task)) return false
 
     return Boolean(dueDate) && dueDate <= todayKey
   })
@@ -341,7 +335,7 @@ export function buildTaskAlerts(tasks = [], todayKey = getTodayKey()) {
   const dueToday = []
 
   ;(tasks ?? []).forEach((task) => {
-    if (normalizeTaskStatus(task?.status) !== 'active') return
+    if (!isTaskOpen(task)) return
 
     const dueDate = normalizeTaskDateKey(task?.dueDate ?? task?.due_date)
     const priority = `${task?.priority ?? ''}`.trim().toLowerCase()

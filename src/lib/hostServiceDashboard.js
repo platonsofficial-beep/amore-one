@@ -14,8 +14,6 @@ import {
   getHostListGroupId,
   isReservationInHouse,
   isReservationLate,
-  isReservationWaiting,
-  isTerminalReservationStatus,
   isUpcomingReservationStatus,
   normalizeReservationStatus,
   reservationOccupiesFloorTables,
@@ -68,7 +66,6 @@ export function getHostReservationProblemReasons(
 ) {
   const groupId = getHostListGroupId(reservation)
   if (groupId === 'problems') {
-    const status = normalizeReservationStatus(reservation?.status)
     return [{
       type: status === 'Not Shown' ? HOST_ALERT_TYPES.LATE : status,
       tone: 'problem',
@@ -123,7 +120,6 @@ export function buildHostServiceDashboard({
   reservations.forEach((reservation) => {
     if (!reservationBelongsToDay(reservation, todayKey)) return
 
-    const status = normalizeReservationStatus(reservation?.status)
     const guests = Math.max(0, Number(reservation?.guests) || 0)
 
     // Bookings/guests: the one definition (countsTowardBookingsAndCovers),
@@ -267,7 +263,6 @@ export function countHostListFilterMatches(
 function getProblemSeverityRank(reservation, nowMinutes, todayKey, problemOptions = {}) {
   const groupId = getHostListGroupId(reservation)
   if (groupId === 'problems') {
-    const status = normalizeReservationStatus(reservation?.status)
     if (status === 'Not Shown') return 0
     if (status === 'Cancelled') return 1
     return 2

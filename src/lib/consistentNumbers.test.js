@@ -5,6 +5,11 @@ import { buildDailyServiceSnapshot } from './reservationServiceIntelligence'
 import { buildHostServiceDashboard } from './hostServiceDashboard'
 import { buildHostQueueServiceMetrics } from './hostQueueServiceMetrics'
 import { countsTowardBookingsAndCovers } from './reservationHostStatus'
+import { isTaskOpen, isTaskOverdue } from './taskStatus'
+import { calculateTaskOverview } from './taskUtils'
+import { buildUnifiedOperationalTaskCounts } from './sharedTaskWindow'
+import { buildTasksReport } from './reportsUtils'
+import { buildTodayStatusSummary } from './todayViewUtils'
 
 // Package F: one definition per metric, everywhere. These tests pin the
 // surfaces to each other so a local status list cannot drift again.
@@ -112,5 +117,88 @@ describe('free tables definition', () => {
 
     expect(queue.reservedTables).toBe(2)
     expect(queue.freeTables).toBe(6)
+  })
+})
+
+describe('task open/overdue definition', () => {
+  it('open means not completed, skipped or cancelled', () => {
+    expect(isTaskOpen({ status: 'active' })).toBe(true)
+    expect(isTaskOpen({ status: 'pending' })).toBe(true)
+    expect(isTaskOpen({ status: 'completed' })).toBe(false)
+    expect(isTaskOpen({ status: 'skipped' })).toBe(false)
+    expect(isTaskOpen({ status: 'cancelled' })).toBe(false)
+  })
+
+  it('overdue means the due date and time have passed', () => {
+    const task = { status: 'pending', dueDate: TODAY, dueTime: '18:00' }
+    // Not overdue before its time, overdue after it.
+    expect(isTaskOverdue(task, TODAY, 10 * 60)).toBe(false)
+    expect(isTaskOverdue(task, TODAY, 19 * 60)).toBe(true)
+    // No time: overdue only from tomorrow.
+    expect(isTaskOverdue({ status: 'pending', dueDate: TODAY }, TODAY, 23 * 60)).toBe(false)
+    expect(isTaskOverdue({ status: 'pending', dueDate: '2026-12-17' }, TODAY, 0)).toBe(true)
+    // Closed tasks are never overdue.
+    expect(isTaskOverdue({ status: 'skipped', dueDate: '2026-12-17' }, TODAY, 0)).toBe(false)
+    expect(isTaskOverdue({ status: 'cancelled', dueDate: '2026-12-17' }, TODAY, 0)).toBe(false)
+  })
+
+  it('boards, unified counts and Insights agree, with checklists split out', () => {
+    const boardTasks = [
+      { id: 'b1', title: 'Board open', status: 'active', dueDate: '2026-12-17' },
+      { id: 'b2', title: 'Board skipped', status: 'skipped', dueDate: '2026-12-17' },
+      { id: 'b3', title: 'Board cancelled', status: 'cancelled', dueDate: '2026-12-17' },
+    ]
+    const operationsTasks = [
+      { id: 'o1', title: 'Ops open', status: 'pending', dueDate: TODAY, dueTime: '09:00' },
+      { id: 's1', title: 'Step 1', status: 'pending', dueDate: '2026-12-17', checklistTemplateId: 'tpl' },
+      { id: 's2', title: 'Step 2', status: 'completed', dueDate: '2026-12-17', checklistTemplateId: 'tpl' },
+    ]
+
+    const unified = buildUnifiedOperationalTaskCounts({
+      boardTasks,
+      operationsTasks,
+      todayKey: TODAY,
+      checklistTemplates: [{ id: 'tpl', name: 'BAR OPENING' }],
+      nowMinutes: 12 * 60,
+    })
+    // Open: b1 + o1 + one checklist run. Overdue: b1 + o1 (due 09:00,
+    // now 12:00) + the run.
+    expect(unified.openCount).toBe(3)
+    expect(unified.pastDueCount).toBe(3)
+    expect(unified.openChecklistRuns).toBe(1)
+    expect(unified.pastDueChecklistRuns).toBe(1)
+    // The boards-only slice is what the department boards show.
+    expect(unified.openCount - unified.openChecklistRuns).toBe(2)
+    expect(calculateTaskOverview(boardTasks, TODAY)).toMatchObject({ active: 1, overdue: 1 })
+
+    const insights = buildTasksReport(boardTasks, {
+      period: REPORT_PERIOD_TODAY,
+      todayKey: TODAY,
+      connected: true,
+      operationsTasks,
+    })
+    expect(insights.metrics.active).toBe(unified.openCount)
+    expect(insights.metrics.overdue).toBe(unified.pastDueCount)
+    expect(insights.metrics.checklistRuns).toBe(1)
+  })
+
+  it('Home summary splits tasks and checklists so it matches the boards', () => {
+    const summary = buildTodayStatusSummary({
+      tasksConnected: true,
+      tasksOverview: {
+        active: 20,
+        overdue: 9,
+        completedToday: 0,
+        openChecklistRuns: 5,
+        pastDueChecklistRuns: 2,
+        showEmptyToday: false,
+      },
+      operationsOpenCount: 11,
+    })
+    expect(summary.tasksSummary).toBe(
+      '26 open tasks · 5 checklists · 7 overdue tasks · 2 overdue checklists',
+    )
+    expect(summary.tasksOpen).toBe(31)
+    expect(summary.tasksOpenChecklists).toBe(5)
   })
 })

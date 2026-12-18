@@ -4,7 +4,7 @@ import { formatTime24, normalizeTimeValue } from './timeFormatUtils'
 import { parseTimeToMinutes } from './shiftHoursUtils'
 import { getCurrentDateKey } from './currentDateUtils'
 import { buildScheduleAttentionDetail } from './operationalSnapshotUtils'
-import { isTaskOverdue } from './taskUtils'
+import { isTaskOpen, isTaskOverdue } from './taskStatus'
 import {
   buildHostReservationAlerts,
   HOST_ALERT_TYPES,
@@ -105,11 +105,6 @@ function normalizeDate(value) {
   if (!raw) return ''
   if (raw.includes('T')) return raw.split('T')[0]
   return raw.slice(0, 10)
-}
-
-function normalizeTaskStatus(value) {
-  const status = `${value ?? ''}`.trim().toLowerCase()
-  return status === 'completed' ? 'completed' : 'active'
 }
 
 function normalizeTaskDateKey(value) {
@@ -247,18 +242,39 @@ export function buildTodayStatusSummary({
   }
 
   const operationsOpen = Math.max(0, Number(operationsOpenCount) || 0)
+  const openChecklistRuns = Math.max(0, Number(tasksOverview.openChecklistRuns) || 0)
+  const pastDueChecklistRuns = Math.max(0, Number(tasksOverview.pastDueChecklistRuns) || 0)
   let tasksSummary = tasksConnected ? t("No open tasks today") : t("Tasks not connected")
   const boardHasTasks = tasksConnected && !tasksOverview.showEmptyToday
   if (boardHasTasks || operationsOpen > 0) {
     const active = (tasksConnected ? (Number(tasksOverview.active) || 0) : 0) + operationsOpen
     const overdue = tasksConnected ? (Number(tasksOverview.overdue) || 0) : 0
     const completedToday = tasksConnected ? (Number(tasksOverview.completedToday) || 0) : 0
+    // Checklist runs are open work but live in Checklists, not on the task
+    // boards. Say the split ("26 open tasks · 5 checklists") so Home
+    // reconciles with the boards instead of contradicting them.
+    const openChecklists = Math.min(active, openChecklistRuns)
+    const overdueChecklists = Math.min(overdue, pastDueChecklistRuns)
+    const openTasksOnly = active - openChecklists
+    const overdueTasksOnly = overdue - overdueChecklists
 
     if (active > 0) {
-      tasksSummary = t('{{count}} open task', { count: active })
-      if (overdue > 0) {
-        tasksSummary = `${tasksSummary} · ${t('{{count}} overdue', { count: overdue })}`
+      const parts = []
+      if (openTasksOnly > 0 || openChecklists === 0) {
+        parts.push(t('{{count}} open task', { count: openTasksOnly }))
       }
+      if (openChecklists > 0) {
+        parts.push(t('{{count}} checklist', { count: openChecklists }))
+      }
+      if (overdueChecklists > 0 && overdueTasksOnly > 0) {
+        parts.push(t('{{count}} overdue task', { count: overdueTasksOnly }))
+        parts.push(t('{{count}} overdue checklist', { count: overdueChecklists }))
+      } else if (overdueChecklists > 0) {
+        parts.push(t('{{count}} overdue checklist', { count: overdueChecklists }))
+      } else if (overdue > 0) {
+        parts.push(t('{{count}} overdue', { count: overdue }))
+      }
+      tasksSummary = parts.join(' · ')
       if (completedToday > 0) {
         tasksSummary = `${tasksSummary} · ${t('{{count}} done today', { count: completedToday })}`
       }
@@ -312,6 +328,8 @@ export function buildTodayStatusSummary({
       ? 0
       : (tasksConnected ? (Number(tasksOverview.active) || 0) : 0) + operationsOpen,
     tasksOverdue: tasksConnected ? (Number(tasksOverview.overdue) || 0) : 0,
+    tasksOpenChecklists: tasksConnected ? openChecklistRuns : 0,
+    tasksOverdueChecklists: tasksConnected ? pastDueChecklistRuns : 0,
     tasksDone: tasksConnected ? (Number(tasksOverview.completedToday) || 0) : 0,
     stockOut: Number(stockSummary?.outOfStock) || 0,
     stockLow: Number(stockSummary?.lowStock) || 0,
@@ -440,7 +458,7 @@ export function buildTodayAttentionItems({
   }
 
   ;(tasks ?? []).forEach((task) => {
-    if (normalizeTaskStatus(task?.status) !== 'active') return
+    if (!isTaskOpen(task)) return
 
     const dueDate = normalizeTaskDateKey(task?.dueDate ?? task?.due_date)
     const title = `${task?.title ?? task?.name ?? 'Task'}`.trim() || 'Task'
@@ -511,7 +529,7 @@ export function buildTodayServiceTimeline({
 
   if (tasksConnected) {
     ;(tasks ?? []).forEach((task) => {
-      if (normalizeTaskStatus(task?.status) !== 'active') return
+      if (!isTaskOpen(task)) return
 
       const dueDate = normalizeTaskDateKey(task?.dueDate ?? task?.due_date)
       if (!dueDate || dueDate > todayKey) return

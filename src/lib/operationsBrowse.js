@@ -1,4 +1,5 @@
 import { normalizeOperationsPriority, normalizeOperationsStatus } from './operationsUtils'
+import { isTaskOverdue } from './taskStatus'
 
 const OPERATIONS_PRIORITY_WEIGHT = {
   urgent: 4,
@@ -15,11 +16,9 @@ function normalizeOperationsTaskDateKey(value) {
   return raw.slice(0, 10)
 }
 
-export function isOperationsTaskOverdue(task, todayKey = '') {
-  if (normalizeOperationsStatus(task?.status) !== 'pending') return false
-  const dueDate = normalizeOperationsTaskDateKey(task?.dueDate ?? task?.due_date)
-  if (!dueDate || !todayKey) return false
-  return dueDate < todayKey
+// Overdue: the one definition in taskStatus.js (due date/time passed).
+export function isOperationsTaskOverdue(task, todayKey = '', nowMinutes = null) {
+  return isTaskOverdue(task, todayKey, nowMinutes)
 }
 
 export function compareOperationsTasksByWorkflow(left, right, todayKey = '') {

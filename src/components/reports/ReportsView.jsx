@@ -450,6 +450,11 @@ export default function ReportsView({
     ? t("Open orders include drafts to review and orders awaiting delivery.")
     : null
 
+  const openChecklistRuns = Number(reports.tasksReport.metrics.checklistRuns) || 0
+  const tasksNote = reports.tasksReport.connected && openChecklistRuns > 0
+    ? t('Active includes {{count}} open checklist. Task boards count tasks only.', { count: openChecklistRuns })
+    : null
+
   const scheduleNote = [
     reports.scheduleReport.usesDraftSchedule ? t("Draft schedule data") : null,
     reports.scheduleReport.coverageDetail,
@@ -595,6 +600,7 @@ export default function ReportsView({
       key: 'tasks',
       title: 'Tasks',
       icon: '✓',
+      note: tasksNote,
       metrics: taskMetrics,
       emptyMessage: reports.tasksReport.loadFailed
         ? "Couldn't load tasks. Check your connection and try again."

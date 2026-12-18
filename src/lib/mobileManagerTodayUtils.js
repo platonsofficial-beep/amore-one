@@ -6,6 +6,7 @@ import {
 } from './todayViewUtils'
 import { buildOperationsTaskAttentionItems } from './todayAttentionNavigation'
 import { compareOperationsTasksByWorkflow } from './operationsBrowse'
+import { isTaskCompleted, isTaskOpen } from './taskStatus'
 import { t } from '../i18n/i18n'
 
 export function buildManagerMobileAttentionItems({
@@ -183,9 +184,9 @@ function normalizeManagerTaskDateKey(value) {
   return raw.slice(0, 10)
 }
 
+// Closed = not open (completed, skipped or cancelled): taskStatus.js.
 function isManagerMobileTaskDone(task) {
-  const status = `${task?.status ?? ''}`.trim().toLowerCase()
-  return status === 'completed' || status === 'skipped'
+  return !isTaskOpen(task)
 }
 
 function sortManagerMobileTasks(left, right) {
@@ -196,7 +197,7 @@ function sortManagerMobileTasks(left, right) {
 }
 
 function isManagerMobileTaskCompletedToday(task, todayKey) {
-  if (!isManagerMobileTaskDone(task)) return false
+  if (!isTaskCompleted(task)) return false
   const completedAt = task?.completedAt ?? task?.completed_at ?? null
   if (!completedAt) return false
 
@@ -289,7 +290,7 @@ export function buildManagerMobileTeamProgress(tasks = [], employees = [], today
 
     const bucket = buckets.get(employeeId) ?? { employeeId, done: 0, total: 0 }
     bucket.total += 1
-    if (isManagerMobileTaskDone(task)) {
+    if (isTaskCompleted(task)) {
       bucket.done += 1
     }
     buckets.set(employeeId, bucket)

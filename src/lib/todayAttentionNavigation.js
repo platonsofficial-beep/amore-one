@@ -1,5 +1,6 @@
 import { isOperationsTaskOverdue } from './operationsBrowse'
-import { normalizeOperationsStatus, normalizeOperationsTaskDate } from './operationsUtils'
+import { normalizeOperationsTaskDate } from './operationsUtils'
+import { isTaskOpen } from './taskStatus'
 import { t } from '../i18n/i18n'
 
 export const TODAY_ATTENTION_DESTINATION_VIEWS = new Set([
@@ -121,7 +122,7 @@ export function buildOperationsTaskAttentionItems(tasks = [], todayKey = '') {
   let dueTodayCount = 0
 
   ;(tasks ?? []).forEach((task) => {
-    if (normalizeOperationsStatus(task?.status) !== 'pending') return
+    if (!isTaskOpen(task)) return
 
     const dueDate = normalizeOperationsTaskDate(task?.dueDate ?? task?.due_date)
     const title = `${task?.title ?? ''}`.trim() || 'Task'

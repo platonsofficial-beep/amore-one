@@ -184,6 +184,8 @@ export function buildTasksReport(
         urgent: null,
         completed: null,
         completionPercent: null,
+        checklistRuns: null,
+        pastDueChecklistRuns: null,
       },
     }
   }
@@ -195,7 +197,9 @@ export function buildTasksReport(
     todayKey,
     announcements,
   })
-  const alerts = buildTaskAlerts(tasks, todayKey)
+  // Urgent counts the same combined open set as active/overdue
+  // (board + operations + checklist runs), not board tasks alone.
+  const alerts = buildTaskAlerts(overview.listTasks, todayKey)
   const completed = period === REPORT_PERIOD_TODAY
     ? overview.completedToday
     : tasks.filter((task) => taskCompletedInPeriod(task, period, todayKey, weekDateKeys)).length
@@ -209,6 +213,10 @@ export function buildTasksReport(
       urgent: alerts.urgent.length,
       completed,
       completionPercent: period === REPORT_PERIOD_TODAY ? overview.completionPercent : null,
+      // Active/overdue include checklist runs; the split lets Insights
+      // reconcile with the task boards, which count tasks only.
+      checklistRuns: overview.openChecklistRuns,
+      pastDueChecklistRuns: overview.pastDueChecklistRuns,
     },
   }
 }

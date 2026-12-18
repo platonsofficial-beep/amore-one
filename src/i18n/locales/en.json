@@ -5242,5 +5242,14 @@
   "Does not repeat": "Does not repeat",
   "Repeat": "Repeat",
   "When this task is completed, the next copy is created automatically.": "When this task is completed, the next copy is created automatically.",
-  "Request": "Request"
+  "Request": "Request",
+  "{{count}} checklist": "{{count}} checklists",
+  "{{count}} checklist_one": "{{count}} checklist",
+  "{{count}} checklist_other": "{{count}} checklists",
+  "{{count}} overdue checklist": "{{count}} overdue checklists",
+  "{{count}} overdue checklist_one": "{{count}} overdue checklist",
+  "{{count}} overdue checklist_other": "{{count}} overdue checklists",
+  "Active includes {{count}} open checklist. Task boards count tasks only.": "Active includes {{count}} open checklists. Task boards count tasks only.",
+  "Active includes {{count}} open checklist. Task boards count tasks only._one": "Active includes {{count}} open checklist. Task boards count tasks only.",
+  "Active includes {{count}} open checklist. Task boards count tasks only._other": "Active includes {{count}} open checklists. Task boards count tasks only."
 }
