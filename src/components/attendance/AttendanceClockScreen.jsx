@@ -543,7 +543,7 @@ export function AttendanceClockScreen({
               setShowEdit((open) => !open)
             }}
           >
-            ✎ Request a time change
+            {t('✎ Request a time change')}
           </button>
         ) : null}
         {showEdit && canRequestChange ? (

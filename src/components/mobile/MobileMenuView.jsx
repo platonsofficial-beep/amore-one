@@ -283,7 +283,7 @@ export function MobileMenuView({
             ) : null}
             {onOpenAttendance ? (
               <button type="button" className="mobile-menu-btn" onClick={onOpenAttendance}>
-                ⏱ Time clock
+                {t('⏱ Time clock')}
               </button>
             ) : null}
           </div>

@@ -647,7 +647,7 @@ function EmbeddedFloorPlanEditorShell({
             </div>
             {state.multiSelectEnabled && selectionCount >= 2 ? (
               <span className="unified-floor-editor-selection-count" role="status">
-                {selectionCount} tables selected
+                {t('{{count}} tables selected', { count: selectionCount })}
               </span>
             ) : null}
             <EditorZoomControls

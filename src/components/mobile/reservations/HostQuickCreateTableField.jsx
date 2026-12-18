@@ -129,14 +129,14 @@ export function HostQuickCreateTableField({
             data-testid="host-quick-create-extra-chair-toggle"
             onClick={handleToggleExtraChair}
           >
-            🪑 Extra chair +1
+            {t('🪑 Extra chair +1')}
           </button>
         </div>
       ) : null}
 
       {hasSelection && capacityTotals.isUnderCapacity ? (
         <p className="mobile-host-quick-create-table-capacity-warning" role="status">
-          Selected capacity is below party size by {capacityTotals.capacityGap} guest{capacityTotals.capacityGap === 1 ? '' : 's'}.
+          {t('Selected capacity is below party size by {{count}} guest.', { count: capacityTotals.capacityGap })}
         </p>
       ) : null}
 

@@ -20,7 +20,7 @@ export function BuilderToolbar({ onBack, onViewFit }) {
     <header className="fpb-toolbar fpb-toolbar-simple" aria-label={t("Floor plan builder")}>
       <div className="fpb-toolbar-group">
         <button type="button" className="fpb-toolbar-btn" onClick={onBack}>
-          ← Back
+          {t('← Back')}
         </button>
       </div>
 

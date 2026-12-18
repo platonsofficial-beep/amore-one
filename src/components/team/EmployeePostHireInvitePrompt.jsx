@@ -42,7 +42,7 @@ export function EmployeePostHireInvitePrompt({
         </div>
 
         <p className="welcome-subtitle" style={{ marginTop: 0 }}>
-          Would you like to invite {employeeName} to ONE now?
+          {t('Would you like to invite {{name}} to ONE now?', { name: employeeName })}
         </p>
 
         <div className="modal-actions">

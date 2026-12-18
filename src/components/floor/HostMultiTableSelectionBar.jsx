@@ -22,9 +22,7 @@ export function HostMultiTableSelectionBar({
     partySize: Number(reservation?.guests) || 0,
   })
   const tableCount = selectedUnitIds.length
-  const selectionLabel = tableCount === 1
-    ? '1 table selected'
-    : `${tableCount} tables selected`
+  const selectionLabel = t('{{count}} table selected', { count: tableCount })
 
   return (
     <div

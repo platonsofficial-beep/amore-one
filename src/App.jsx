@@ -129,7 +129,7 @@ import { HostLoadNotice } from './components/reservations/HostLoadNotice'
 import { formatHostLoadError, isHostLoadFailureMessage } from './lib/hostLoadNotice'
 import { withTimeout } from './lib/withTimeout'
 import { loadTeamRoster } from './lib/teamRosterLoad'
-import { translateKnownLabel } from './lib/areaLabels'
+import { translateKnownLabel, translatePlaceLabel } from './lib/areaLabels'
 import { LocaleDateField } from './components/LocaleDateField'
 import { isLoadFailureMessage, logLoadFailure, presentLoadFailure } from './lib/userFacingLoadError'
 import { LoadFailureBanner } from './components/shell/LoadFailureBanner'
@@ -2557,7 +2557,7 @@ function EmployeePremiumAdditionalPositionsField({
           </h4>
           <div className="employee-premium-custom-position-remove-body">
             <p className="employee-premium-custom-position-remove-lead">
-              &ldquo;{removePending.label}&rdquo; will be removed from this employee.
+              {t('“{{name}}” will be removed from this employee.', { name: removePending.label })}
             </p>
             <p className="employee-premium-custom-position-remove-followup">
               {t("If no other employee uses this position, it will also be removed from the workspace catalog after you save this employee.")}
@@ -2817,7 +2817,7 @@ function EmployeePremiumIdentitySection({
                   </button>
                   {isOccupied ? (
                     <span className="employee-premium-identity-swatch-occupied-label">
-                      Used by {occupantLabel}
+                      {t('Used by {{name}}', { name: occupantLabel })}
                     </span>
                   ) : null}
                 </div>
@@ -6493,11 +6493,11 @@ function ScheduleView({
                       </header>
 
                       {isCustomRow ? (
-                        <p className="schedule-shift-staff-ratio" aria-label={`${cell.assignedCount} custom ${cell.assignedCount === 1 ? 'shift' : 'shifts'}`}>
-                          <span className="schedule-shift-staff-ratio-value">{cell.assignedCount} custom</span>
+                        <p className="schedule-shift-staff-ratio" aria-label={t('{{count}} custom shift', { count: cell.assignedCount })}>
+                          <span className="schedule-shift-staff-ratio-value">{t('{{count}} custom', { count: cell.assignedCount })}</span>
                         </p>
                       ) : (
-                      <p className="schedule-shift-staff-ratio" aria-label={`${cell.assignedCount} of ${cell.requiredCount} staff scheduled`}>
+                      <p className="schedule-shift-staff-ratio" aria-label={t('{{assigned}} of {{required}} staff scheduled', { assigned: cell.assignedCount, required: cell.requiredCount })}>
                         <span className="schedule-shift-staff-ratio-value schedule-shift-staff-ratio-full">
                           {t('{{assigned}} / {{required}} scheduled', {
                             assigned: cell.assignedCount,
@@ -6575,13 +6575,13 @@ function ScheduleView({
                                       employeeName,
                                       isOverWeeklyHours ? 'over weekly hours' : '',
                                       assignedDayMarker ? formatScheduleDayMarkerLabel(assignedDayMarker) : '',
-                                      customTimeLabel ? `custom time ${customTimeLabel}` : '',
+                                      customTimeLabel ? t('custom time {{time}}', { time: customTimeLabel }) : '',
                                     ].filter(Boolean).join(', ')}
                                   >
                                     <span className="schedule-assigned-pill-name">{displayNameLabel}</span>
                                     {isOverWeeklyHours ? <span className="schedule-assigned-pill-hours">{t("Over weekly hours")}</span> : null}
                                     <ScheduleDayMarker marker={assignedDayMarker} className="schedule-assigned-pill-availability" />
-                                    {customTimeLabel ? <span className="schedule-assigned-pill-custom">Custom {customTimeLabel}</span> : null}
+                                    {customTimeLabel ? <span className="schedule-assigned-pill-custom">{t('Custom {{time}}', { time: customTimeLabel })}</span> : null}
                                   </button>
                                 </li>
                               )
@@ -6986,8 +6986,8 @@ function ScheduleView({
           {departmentGroups.map((group) => (
             <section key={group.department} className="roster-department-card">
               <div className="roster-department-heading">
-                <h4>{group.department}</h4>
-                <span>{group.shifts.length} shift{group.shifts.length === 1 ? '' : 's'}</span>
+                <h4>{translatePlaceLabel(group.department)}</h4>
+                <span>{t('{{count}} shift', { count: group.shifts.length })}</span>
               </div>
 
               {group.shifts.length === 0 ? (
@@ -7221,7 +7221,7 @@ function ScheduleView({
             </div>
 
             <p className="template-delete-copy">
-              Copy {weekRangeLabel(browseWeekDays)} into {weekRangeLabel(weekDays)}? Existing shifts in the current week will be replaced only after confirmation.
+              {t('Copy {{from}} into {{to}}? Existing shifts in the current week will be replaced only after confirmation.', { from: weekRangeLabel(browseWeekDays), to: weekRangeLabel(weekDays) })}
             </p>
 
             {assignmentError ? <div className="staff-status-banner">{assignmentError}</div> : null}
@@ -7240,7 +7240,7 @@ function ScheduleView({
             <div className="drawer-header">
               <div>
                 <p className="eyebrow">{t("Copy day")}</p>
-                <h3>Copy {copyDaySourceDay.label} assignments</h3>
+                <h3>{t('Copy {{day}} assignments', { day: copyDaySourceDay.label })}</h3>
               </div>
               <button type="button" className="icon-btn" onClick={() => setIsCopyDayModalOpen(false)}>✕</button>
             </div>
@@ -7266,7 +7266,7 @@ function ScheduleView({
 
             {copyDayTargetShiftCount > 0 ? (
               <p className="template-delete-copy">
-                {copyDayTargetShiftCount} assignment{copyDayTargetShiftCount === 1 ? '' : 's'} already exist on the target day. Copying will replace them.
+                {t('{{count}} assignment already exists on the target day. Copying will replace them.', { count: copyDayTargetShiftCount })}
               </p>
             ) : copyDayWillReplaceTarget ? (
               <p className="template-delete-copy">
@@ -7274,7 +7274,7 @@ function ScheduleView({
               </p>
             ) : (
               <p className="template-delete-copy">
-                All assignments from {copyDaySourceDay.label} will be copied to the selected day.
+                {t('All assignments from {{day}} will be copied to the selected day.', { day: copyDaySourceDay.label })}
               </p>
             )}
 
@@ -7296,7 +7296,7 @@ function ScheduleView({
             <div className="drawer-header">
               <div>
                 <p className="eyebrow">{t("Clear day")}</p>
-                <h3>Remove all {clearDayTarget.label} assignments?</h3>
+                <h3>{t('Remove all {{day}} assignments?', { day: clearDayTarget.label })}</h3>
               </div>
               <button type="button" className="icon-btn" onClick={() => setIsClearDayModalOpen(false)}>✕</button>
             </div>
@@ -7324,7 +7324,7 @@ function ScheduleView({
             <div className="drawer-header">
               <div>
                 <p className="eyebrow">{t("Copy week")}</p>
-                <h3>Copy {weekRangeLabel(weekDays)} to another week</h3>
+                <h3>{t('Copy {{range}} to another week', { range: weekRangeLabel(weekDays) })}</h3>
               </div>
               <button type="button" className="icon-btn" onClick={() => setIsCopyWeekModalOpen(false)}>✕</button>
             </div>
@@ -7451,7 +7451,7 @@ function ScheduleView({
             <p className="schedule-capacity-edit-date">
               {capacityEditPending.day?.label}
               {' · '}
-              Template default: {getTemplateDefaultRequiredCount(capacityEditPending.template)}
+              {t('Template default: {{count}}', { count: getTemplateDefaultRequiredCount(capacityEditPending.template) })}
             </p>
 
             <div className="schedule-capacity-edit-stepper">
@@ -7503,7 +7503,7 @@ function ScheduleView({
           <div className="employee-modal blend-compact-modal" onClick={(event) => event.stopPropagation()}>
             <div className="drawer-header">
               <div>
-                <h3>Copy shift to {cellCopyPending.mode === 'next-day' ? 'next day' : 'rest of week'}?</h3>
+                <h3>{cellCopyPending.mode === 'next-day' ? t('Copy shift to next day?') : t('Copy shift to rest of week?')}</h3>
               </div>
               <button type="button" className="icon-btn" onClick={() => setCellCopyPending(null)}>✕</button>
             </div>
@@ -7872,9 +7872,9 @@ function ScheduleView({
 
             <form className="employee-form" onSubmit={handleSaveAssignmentTimeEdit}>
               <div className="assignment-context-card">
-                <h4>{assignmentTimeEdit.shift.employees?.full_name || assignmentTimeEdit.shift.employeeName || 'Employee'}</h4>
+                <h4>{assignmentTimeEdit.shift.employees?.full_name || assignmentTimeEdit.shift.employeeName || t('Employee')}</h4>
                 <p>{formatScheduleShiftDisplayName(assignmentTimeEdit.template.name)}</p>
-                <p>Template: {formatTimeRange24(assignmentTimeEdit.template.startTime, assignmentTimeEdit.template.endTime)}</p>
+                <p>{t('Template: {{range}}', { range: formatTimeRange24(assignmentTimeEdit.template.startTime, assignmentTimeEdit.template.endTime) })}</p>
               </div>
 
               <div className="assignment-time-mode">
@@ -7958,7 +7958,7 @@ function ScheduleView({
                 </p>
               ) : (
                 <p className="template-delete-copy">
-                  Reset to template time ({formatTimeRange24(assignmentTimeEdit.template.startTime, assignmentTimeEdit.template.endTime)}).
+                  {t('Reset to template time ({{range}}).', { range: formatTimeRange24(assignmentTimeEdit.template.startTime, assignmentTimeEdit.template.endTime) })}
                 </p>
               )}
 
@@ -10175,7 +10175,7 @@ function FloorTableNode({
               <span className="floor-table-heatmap-value">{heatmapMetrics?.utilizationPercent ?? 0}%</span>
             ) : hasMultipleTableBookings ? (
               <div className="floor-table-multi-bookings">
-                <span className="floor-table-booking-count">{tableSchedule.length} BOOKINGS</span>
+                <span className="floor-table-booking-count">{t('{{count}} BOOKINGS', { count: tableSchedule.length })}</span>
                 <span className="floor-table-booking-entries">
                   {tableBookingEntries.map((entry) => (
                     <span key={entry.id} className="floor-table-booking-entry">
@@ -10185,7 +10185,7 @@ function FloorTableNode({
                   ))}
                   {tableSchedule.length > 3 ? (
                     <span className="floor-table-booking-entry is-more">
-                      +{tableSchedule.length - 3} more
+                      {t('+{{count}} more', { count: tableSchedule.length - 3 })}
                     </span>
                   ) : null}
                 </span>
@@ -10237,7 +10237,7 @@ function FloorTableNode({
           role="tooltip"
           onClick={(event) => event.stopPropagation()}
         >
-          <strong>Table {table.label}</strong>
+          <strong>{t('Table {{table}}', { table: table.label })}</strong>
           <div className="floor-table-analytics-row">
             <span>{t("Occupancy")}</span>
             <strong>{heatmapMetrics?.utilizationPercent ?? 0}%</strong>
@@ -10276,7 +10276,7 @@ function FloorTableNode({
           role="tooltip"
         >
           <strong>{unitLabel}</strong>
-          <span>Available · {capacityLabel}</span>
+          <span>{t('Available · {{capacity}}', { capacity: capacityLabel })}</span>
         </div>
       ) : null}
     </div>
@@ -12160,7 +12160,7 @@ function FloorPlanView({
 
       {mergeSelection.length > 0 && !isHeatmap ? (
         <p className="floor-plan-merge-hint">
-          Shift + click another table to merge · {mergeSelection.length}/2 selected
+          {t('Shift + click another table to merge · {{count}}/2 selected', { count: mergeSelection.length })}
         </p>
       ) : null}
 
@@ -13838,7 +13838,7 @@ function ArrivalWavePanel({ waves }) {
             <div className="arrival-wave-copy">
               <p className="arrival-wave-label">{wave.label}</p>
               <strong className="arrival-wave-window">{wave.windowLabel}</strong>
-              <p className="arrival-wave-meta">{wave.count} reservations</p>
+              <p className="arrival-wave-meta">{t('{{count}} reservation', { count: wave.count })}</p>
             </div>
             <p className="arrival-wave-message">{wave.message}</p>
           </button>
@@ -13885,12 +13885,12 @@ function SmartGuestFormPanel({ guestReservation, allReservations, onApplyGuest }
         <div><span>{t("Visits")}</span><strong>{profile.lifetimeVisits}</strong></div>
         <div><span>{t("Last visit")}</span><strong>{profile.lastVisit}</strong></div>
         <div><span>{t("Favorite table")}</span><strong>{profile.favoriteTable}</strong></div>
-        <div><span>{t("Favorite area")}</span><strong>{profile.favoriteArea}</strong></div>
+        <div><span>{t("Favorite area")}</span><strong>{translateKnownLabel(profile.favoriteArea)}</strong></div>
       </div>
       {profile.history.length > 0 ? (
         <ul className="smart-guest-form-history">
           {profile.history.slice(0, 3).map((entry) => (
-            <li key={entry.id}>{entry.date || '—'} · {formatTime24(entry.time) || '—'} · {entry.guests || 0} guests</li>
+            <li key={entry.id}>{entry.date || '—'} · {formatTime24(entry.time) || '—'} · {t('{{count}} guest', { count: entry.guests || 0 })}</li>
           ))}
         </ul>
       ) : null}
@@ -13964,7 +13964,7 @@ function GuestProfileDrawer({
             <div className="drawer-row"><span>{t("Last visit")}</span><strong>{profile.lastVisit}</strong></div>
             <div className="drawer-row"><span>{t("Average spend")}</span><strong>{profile.averageSpend}</strong></div>
             <div className="drawer-row"><span>{t("Favorite table")}</span><strong>{profile.favoriteTable}</strong></div>
-            <div className="drawer-row"><span>{t("Favorite area")}</span><strong>{profile.favoriteArea}</strong></div>
+            <div className="drawer-row"><span>{t("Favorite area")}</span><strong>{translateKnownLabel(profile.favoriteArea)}</strong></div>
             <div className="drawer-row"><span>{t("Favorite server")}</span><strong>{profile.favoriteServer}</strong></div>
             <div className="drawer-row"><span>{t("Favorite drinks")}</span><strong>{profile.favoriteDrinks}</strong></div>
             <div className="drawer-row"><span>{t("Birthday")}</span><strong>{profile.birthday}</strong></div>
@@ -13974,7 +13974,7 @@ function GuestProfileDrawer({
         </section>
 
         <div className="drawer-grid guest-profile-grid">
-          <div className="drawer-row"><span>{t("Current status")}</span><strong>{getReservationDisplayStatus(reservation, nowMinutes, todayKey)}</strong></div>
+          <div className="drawer-row"><span>{t("Current status")}</span><strong>{getHostListStatusLabel(getReservationDisplayStatus(reservation, nowMinutes, todayKey))}</strong></div>
           <div className="drawer-row"><span>{t("Arrival")}</span><strong>{formatTime24(reservation.time) || '—'} · {formatEuropeanDayMonth(reservation.date) || '—'}</strong></div>
           <div className="drawer-row"><span>{t("Party size")}</span><strong>{reservation.guests || 0}</strong></div>
           <div className="drawer-row"><span>{t("Table")}</span><strong>{reservation.tableNumber || '—'}</strong></div>
@@ -13988,17 +13988,17 @@ function GuestProfileDrawer({
         <section className="guest-profile-section">
           <div className="guest-profile-section-heading">
             <p className="eyebrow">{t("Reservation history")}</p>
-            <h4>{profile.visitCount} visit{profile.visitCount === 1 ? '' : 's'}</h4>
+            <h4>{t('{{count}} visit', { count: profile.visitCount })}</h4>
           </div>
           <div className="guest-history-list">
             {profile.history.slice(0, 10).map((entry) => (
               <article key={entry.id} className={`guest-history-item${String(entry.id) === String(reservation.id) ? ' is-current' : ''}`}>
                 <div>
                   <strong>{formatEuropeanDayMonth(entry.date) || '—'} · {formatTime24(entry.time) || '—'}</strong>
-                  <p>{entry.guests || 0} guests · Table {entry.tableNumber || '—'} · {entry.area || '—'}</p>
+                  <p>{t('{{count}} guest', { count: entry.guests || 0 })} · {t('Table {{table}}', { table: entry.tableNumber || '—' })} · {translateKnownLabel(entry.area) || '—'}</p>
                 </div>
                 <span className={`reservation-status-badge tone-${getReservationDisplayStatusTone(getReservationDisplayStatus(entry, nowMinutes, todayKey))}`}>
-                  {getReservationDisplayStatus(entry, nowMinutes, todayKey)}
+                  {getHostListStatusLabel(getReservationDisplayStatus(entry, nowMinutes, todayKey))}
                 </span>
               </article>
             ))}
@@ -28312,19 +28312,19 @@ function App() {
                         onPointerMove={handleShiftTemplateReorderPointerMove}
                         onPointerUp={handleShiftTemplateReorderPointerUp}
                         onPointerCancel={handleShiftTemplateReorderPointerUp}
-                        aria-label={`Reorder ${template.name}`}
+                        aria-label={t('Reorder {{name}}', { name: template.name })}
                         disabled={isTemplateReorderDisabled}
                       >
                         ☰
                       </button>
                       <div className="schedule-template-list-main">
                         <strong>{formatScheduleShiftDisplayName(template.name)}</strong>
-                        <p>{formatTimeRange24(template.startTime, template.endTime, ' - ')} · {template.defaultArea || t("No area")} · Staff {getTemplateDefaultRequiredCount(template)}</p>
+                        <p>{formatTimeRange24(template.startTime, template.endTime, ' - ')} · {template.defaultArea ? translateKnownLabel(template.defaultArea) : t("No area")} · {t('Staff {{count}}', { count: getTemplateDefaultRequiredCount(template) })}</p>
                       </div>
                       <div className="action-group schedule-template-list-actions">
                         <button type="button" className="ghost-btn small" onClick={() => handleEditTemplate(template)} disabled={isReorderingTemplates}>{t("Edit")}</button>
                         <button type="button" className="ghost-btn small" onClick={() => handleDeleteTemplate(template)} disabled={isDeletingTemplate || isReorderingTemplates}>
-                          {isDeletingTemplate ? 'Deleting…' : 'Delete'}
+                          {isDeletingTemplate ? t('Deleting…') : t('Delete')}
                         </button>
                       </div>
                     </article>
@@ -28407,7 +28407,7 @@ function App() {
 
                 <div className="modal-actions schedule-compact-modal-actions">
                   <button type="button" className="ghost-btn" onClick={() => { setEditingTemplate(null); setTemplateForm(buildTemplateForm(null, shiftTemplates)) }}>
-                    + New template
+                    {t('+ New template')}
                   </button>
                   <button type="submit" className="primary-btn" disabled={isSavingTemplate}>
                     {isSavingTemplate ? t("Saving…") : editingTemplate ? t("Update") : t("Save")}
@@ -28665,11 +28665,11 @@ function App() {
                     />
                   </label>
                 </div>
-                <p className="quick-reservation-hint">Tap Create to save · Pending status</p>
+                <p className="quick-reservation-hint">{t('Tap Create to save · Pending status')}</p>
                 <div className="modal-actions">
                   <button type="button" className="ghost-btn" onClick={handleCloseQuickReservation}>{t("Cancel")}</button>
                   <button type="button" className="primary-btn" disabled={isSavingReservation} onClick={handleQuickReservationSubmit}>
-                    {isSavingReservation ? 'Creating…' : 'Create'}
+                    {isSavingReservation ? t('Creating…') : t('Create')}
                   </button>
                 </div>
               </form>
@@ -28807,17 +28807,17 @@ function App() {
                 <button type="button" className="icon-btn" onClick={() => setPositionPendingDelete(null)}>✕</button>
               </div>
 
-              <p className="staff-subtitle">Delete {positionPendingDelete.name}? This action cannot be undone.</p>
+              <p className="staff-subtitle">{t('Delete {{name}}? This action cannot be undone.', { name: positionPendingDelete.name })}</p>
               {getPositionUsageCount(positionPendingDelete) > 0 ? (
                 <div className="staff-status-banner">
-                  Warning: {getPositionUsageCount(positionPendingDelete)} employee{getPositionUsageCount(positionPendingDelete) === 1 ? '' : 's'} currently use this position.
+                  {t('Warning: {{count}} employee currently uses this position.', { count: getPositionUsageCount(positionPendingDelete) })}
                 </div>
               ) : null}
 
               <div className="modal-actions">
                 <button type="button" className="ghost-btn" onClick={() => setPositionPendingDelete(null)}>{t("Cancel")}</button>
                 <button type="button" className="primary-btn" onClick={handleConfirmDeletePosition} disabled={isSavingPosition}>
-                  {isSavingPosition ? 'Deleting…' : t("Delete Position")}
+                  {isSavingPosition ? t('Deleting…') : t("Delete Position")}
                 </button>
               </div>
             </div>

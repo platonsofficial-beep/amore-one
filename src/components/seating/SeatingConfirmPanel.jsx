@@ -149,7 +149,7 @@ export function SeatingConfirmPanel({
 
           {hasSelection && totals.isOverCapacity ? (
             <p className="host-seating-drawer-warning" role="status">
-              Need {chairsNeeded} extra chair{chairsNeeded === 1 ? '' : 's'} or more seating.
+              {t('Need {{count}} extra chair or more seating.', { count: chairsNeeded })}
             </p>
           ) : null}
 
@@ -221,7 +221,7 @@ export function SeatingConfirmPanel({
 
       {totals.isOverCapacity ? (
         <p className="seating-confirm-warning" role="status">
-          Not enough capacity for {totals.guests} guests. Add units, extra chairs, or standing guests.
+          {t('Not enough capacity for {{count}} guests. Add units, extra chairs, or standing guests.', { count: totals.guests })}
         </p>
       ) : null}
 

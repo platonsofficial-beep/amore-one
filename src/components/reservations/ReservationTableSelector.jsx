@@ -202,7 +202,7 @@ export function ReservationTableSelector({
                 <span className="reservation-table-selector-unit-meta">
                   {zoneLabel ? <span className="reservation-table-selector-unit-area">{zoneLabel}</span> : null}
                   <span className="reservation-table-selector-unit-capacity">
-                    {unit.minGuestCapacity ?? unit.seatedCapacity ?? 0}–{unit.maxGuestCapacity} guests
+                    {t('{{min}}–{{max}} guests', { min: unit.minGuestCapacity ?? unit.seatedCapacity ?? 0, max: unit.maxGuestCapacity })}
                   </span>
                 </span>
                 {isUnavailable ? (
@@ -235,7 +235,7 @@ export function ReservationTableSelector({
 
       {assignedUnits.length > 0 && totals.isUnderCapacity ? (
         <p className="host-reservation-edit-warning">
-          Selected capacity is below party size by {totals.capacityGap} guest{totals.capacityGap === 1 ? '' : 's'}. You can still save.
+          {t('Selected capacity is below party size by {{count}} guest. You can still save.', { count: totals.capacityGap })}
         </p>
       ) : null}
 
