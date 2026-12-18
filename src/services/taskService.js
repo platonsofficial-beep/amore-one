@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabaseClient'
 import { isTaskDepartmentKey, normalizeTaskDepartmentKey } from '../lib/taskDepartments'
 import { normalizeTimeValue } from '../lib/timeFormatUtils'
+import { nextRepeatDueDate } from '../lib/taskTemplateRecurrence'
 import {
   createWorkspaceColumnProbe,
   isMissingWorkspaceIdColumnError,
@@ -65,6 +66,7 @@ function mapTask(record) {
     createdAt: record.created_at ?? record.createdAt ?? null,
     updatedAt: record.updated_at ?? record.updatedAt ?? null,
     workspaceId: record.workspace_id ?? record.workspaceId ?? null,
+    templateId: record.template_id ?? record.templateId ?? null,
   }
 }
 
@@ -120,6 +122,13 @@ function serializeTask(task, { partial = false } = {}) {
 
   if (!partial || task.completedAt !== undefined || task.completed_at !== undefined) {
     payload.completed_at = task.completedAt ?? task.completed_at ?? null
+  }
+
+  // Only sent when set, so saves keep working before the column exists
+  // (recurring_tasks_integrity.sql); createTask retries without it.
+  const templateId = task.templateId ?? task.template_id
+  if (templateId !== undefined && templateId !== null && `${templateId}`.trim() !== '') {
+    payload.template_id = Number(templateId) || templateId
   }
 
   return payload
@@ -226,6 +235,12 @@ export async function createTask(task) {
     nextPayload = payloadWithoutWorkspaceId(nextPayload)
     ;({ data, error } = await insertTask(nextPayload))
   }
+  // template_id column not applied yet: create without the link.
+  if (error && nextPayload.template_id !== undefined
+    && `${error.message ?? ''}`.toLowerCase().includes('template_id')) {
+    const { template_id: _skipped, ...withoutTemplate } = nextPayload
+    ;({ data, error } = await insertTask(withoutTemplate))
+  }
 
   if (error) {
     handleServiceError(error, 'create task')
@@ -294,10 +309,45 @@ export async function deleteTask(taskId) {
 }
 
 export async function completeTask(taskId) {
-  return updateTask(taskId, {
+  const updated = await updateTask(taskId, {
     status: 'completed',
     completedAt: new Date().toISOString(),
   })
+  // A repeating department task creates its next copy on completion,
+  // unless that copy already exists (template-generated tasks repeat via
+  // their template instead, so they are excluded here).
+  const nextDueDate = updated.templateId
+    ? ''
+    : nextRepeatDueDate(updated.recurrence, updated.dueDate)
+  if (nextDueDate) {
+    try {
+      const existing = await getTasks(updated.workspaceId ?? '')
+      const alreadyThere = existing.some((entry) => (
+        entry.title === updated.title
+        && entry.department === updated.department
+        && entry.dueDate === nextDueDate
+        && entry.recurrence === updated.recurrence
+      ))
+      if (!alreadyThere) {
+        await createTask({
+          title: updated.title,
+          department: updated.department,
+          departmentCustom: updated.departmentCustom,
+          assignedEmployeeId: updated.assignedEmployeeId,
+          priority: updated.priority,
+          dueDate: nextDueDate,
+          dueTime: updated.dueTime,
+          recurrence: updated.recurrence,
+          notes: updated.notes,
+          status: 'active',
+          workspaceId: updated.workspaceId ?? '',
+        })
+      }
+    } catch (error) {
+      console.warn('[taskService] repeat spawn skipped:', error)
+    }
+  }
+  return updated
 }
 
 export async function reopenTask(taskId) {

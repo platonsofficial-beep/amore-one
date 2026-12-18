@@ -5225,5 +5225,22 @@
   "These shifts have no employee yet. Assign someone or delete them — the week cannot be published while they exist.": "Αυτές οι βάρδιες δεν έχουν ακόμη υπάλληλο. Ανάθεσε κάποιον ή διέγραψέ τες — η εβδομάδα δεν μπορεί να δημοσιευτεί όσο υπάρχουν.",
   "Assign employee": "Ανάθεση υπαλλήλου",
   "Auto filled {{count}} assignment(s) from template.": "Συμπληρώθηκαν αυτόματα {{count}} αναθέσεις από το πρότυπο.",
-  "{{count}} skipped because of overlap with an existing shift.": "{{count}} παραλείφθηκαν λόγω επικάλυψης με υπάρχουσα βάρδια."
+  "{{count}} skipped because of overlap with an existing shift.": "{{count}} παραλείφθηκαν λόγω επικάλυψης με υπάρχουσα βάρδια.",
+  "Table {{table}} is already booked at {{time}} for {{guest}}. Choose another table or time.": "Το τραπέζι {{table}} είναι ήδη κρατημένο στις {{time}} για {{guest}}. Διάλεξε άλλο τραπέζι ή ώρα.",
+  "Table {{table}} is already booked at {{time}}. Choose another table or time.": "Το τραπέζι {{table}} είναι ήδη κρατημένο στις {{time}}. Διάλεξε άλλο τραπέζι ή ώρα.",
+  "Table {{table}} is already booked then. Choose another table or time.": "Το τραπέζι {{table}} είναι ήδη κρατημένο τότε. Διάλεξε άλλο τραπέζι ή ώρα.",
+  "That table": "Αυτό το τραπέζι",
+  "Forgotten clock-out": "Ξεχασμένη λήξη",
+  "Clocked in {{when}} · still open ({{hours}})": "Έναρξη {{when}} · ακόμη ανοιχτή ({{hours}})",
+  "No clock-out recorded. Close it with the real date and time.": "Δεν καταγράφηκε λήξη. Κλείσ' την με την πραγματική ημερομηνία και ώρα.",
+  "No clock-out recorded": "Δεν καταγράφηκε λήξη",
+  "Close with date and time": "Κλείσιμο με ημερομηνία και ώρα",
+  "Add a note before you approve or reject.": "Πρόσθεσε σημείωση πριν εγκρίνεις ή απορρίψεις.",
+  "Time updated.": "Η ώρα ενημερώθηκε.",
+  "You clocked in {{when}} and never clocked out.": "Έκανες έναρξη {{when}} και δεν έκανες ποτέ λήξη.",
+  "earlier": "νωρίτερα",
+  "Does not repeat": "Δεν επαναλαμβάνεται",
+  "Repeat": "Επανάληψη",
+  "When this task is completed, the next copy is created automatically.": "Όταν ολοκληρωθεί αυτή η εργασία, το επόμενο αντίγραφο δημιουργείται αυτόματα.",
+  "Request": "Αίτημα"
 }

@@ -185,7 +185,7 @@ export default function TaskFormModal({
           </div>
 
           <p className="task-form-recurrence-note">
-            {t("Repeat schedule will be used for automatic tasks.")}
+            {t("When this task is completed, the next copy is created automatically.")}
           </p>
 
           <div className="modal-actions">

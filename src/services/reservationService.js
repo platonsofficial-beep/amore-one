@@ -25,6 +25,7 @@ import {
 } from '../lib/reservationPurpose'
 import { getReservationEditableNotesText } from '../lib/hostQueueNoteBadges'
 import { fetchReservationContacts } from './reservationContactAccess'
+import { reservationConflictMessage } from '../lib/reservationConflict'
 
 // Explicit columns only: phone/guest_email come via the gated contacts RPC
 // (reservationContactAccess.js); confirm_token never reaches any client.
@@ -338,6 +339,19 @@ function isTableUnavailableError(error) {
   return message.includes('does not exist') || message.includes('relation') || message.includes('could not find the table')
 }
 
+function throwReservationWriteError(error, fallback) {
+  const conflict = reservationConflictMessage(error)
+  if (conflict) {
+    const wrapped = new Error(conflict)
+    wrapped.code = 'reservation_table_conflict'
+    throw wrapped
+  }
+  if (isTableUnavailableError(error)) {
+    throw new Error('Reservations table is not ready yet.')
+  }
+  throw new Error(error.message || fallback)
+}
+
 function requireWorkspaceId(workspaceId) {
   const normalizedWorkspaceId = `${workspaceId ?? ''}`.trim()
   if (!normalizedWorkspaceId) {
@@ -387,11 +401,7 @@ export async function createReservation(workspaceId, reservation, createdBy = nu
   if (error) {
     console.error('[reservationService] createReservation error:', error)
 
-    if (isTableUnavailableError(error)) {
-      throw new Error('Reservations table is not ready yet.')
-    }
-
-    throw new Error(error.message || 'Unable to create reservation right now.')
+    throwReservationWriteError(error, 'Unable to create reservation right now.')
   }
 
   const contacts = await fetchReservationContacts(normalizedWorkspaceId)
@@ -430,11 +440,7 @@ export async function updateReservation(workspaceId, id, reservation) {
   if (error) {
     console.error('[reservationService] updateReservation error:', error)
 
-    if (isTableUnavailableError(error)) {
-      throw new Error('Reservations table is not ready yet.')
-    }
-
-    throw new Error(error.message || 'Unable to update reservation right now.')
+    throwReservationWriteError(error, 'Unable to update reservation right now.')
   }
 
   const contacts = await fetchReservationContacts(normalizedWorkspaceId)

@@ -277,7 +277,9 @@ export function buildOperationsTaskSubmitPayload(form) {
     assignedTo: form.assignedTo || null,
     dueDate: form.dueDate || null,
     dueTime: form.dueTime || null,
-    repeatRule: '',
+    repeatRule: ['daily', 'weekly', 'monthly'].includes(`${form.repeatRule ?? ''}`.trim().toLowerCase())
+      ? `${form.repeatRule}`.trim().toLowerCase()
+      : '',
     steps: normalizeOperationsTaskFormSteps(form.steps),
   }
 }

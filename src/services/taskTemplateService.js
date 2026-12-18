@@ -11,6 +11,7 @@ import {
 import { replaceTaskChecklist } from './taskChecklistService'
 import { getTemplateChecklistItems } from './taskTemplateChecklistService'
 import { createTask, getTasks } from './taskService'
+import { isTemplateSkippedForDate, templateTaskKey } from '../lib/taskTemplateRecurrence'
 
 const TASK_TEMPLATES_TABLE = 'task_templates'
 
@@ -277,6 +278,85 @@ export async function deleteTaskTemplate(templateId) {
   }
 }
 
+
+const SKIPS_TABLE = 'task_template_skips'
+const SKIP_STORAGE_KEY = 'one.taskTemplateSkips.v1'
+
+function readLocalSkips() {
+  try {
+    const parsed = JSON.parse(globalThis.localStorage?.getItem(SKIP_STORAGE_KEY) ?? '[]')
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+function writeLocalSkips(skips) {
+  try {
+    // Keep only the last 60 days so storage stays small.
+    const cutoff = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+    globalThis.localStorage?.setItem(
+      SKIP_STORAGE_KEY,
+      JSON.stringify(skips.filter((skip) => `${skip.dueDate ?? ''}` >= cutoff)),
+    )
+  } catch {
+    // Storage unavailable: the DB tombstone still applies once SQL is live.
+  }
+}
+
+/**
+ * Deletion tombstones for generated tasks. DB table when the Package E SQL
+ * is applied, localStorage until then (per device). Both are merged.
+ */
+export async function loadTemplateSkips(workspaceId) {
+  const local = readLocalSkips().filter(
+    (skip) => !workspaceId || `${skip.workspaceId ?? ''}` === `${workspaceId}`,
+  )
+  const normalizedWorkspaceId = `${workspaceId ?? ''}`.trim()
+  if (!normalizedWorkspaceId || !supabase) return local
+  try {
+    const { data, error } = await supabase
+      .from(SKIPS_TABLE)
+      .select('template_id, due_date')
+      .eq('workspace_id', normalizedWorkspaceId)
+    if (error) return local
+    const remote = (data ?? []).map((row) => ({
+      workspaceId: normalizedWorkspaceId,
+      templateId: row.template_id,
+      dueDate: normalizeTaskDateKey(row.due_date),
+    }))
+    const seen = new Set(remote.map((skip) => templateTaskKey(skip.templateId, skip.dueDate)))
+    return [...remote, ...local.filter((skip) => !seen.has(templateTaskKey(skip.templateId, skip.dueDate)))]
+  } catch {
+    return local
+  }
+}
+
+export async function recordTemplateSkip({ workspaceId = '', templateId, dueDate }) {
+  const skip = {
+    workspaceId: `${workspaceId ?? ''}`.trim(),
+    templateId,
+    dueDate: normalizeTaskDateKey(dueDate),
+  }
+  if (!skip.templateId || !skip.dueDate) return
+  const local = readLocalSkips()
+  if (!local.some((entry) => templateTaskKey(entry.templateId, entry.dueDate)
+    === templateTaskKey(skip.templateId, skip.dueDate)
+    && `${entry.workspaceId ?? ''}` === skip.workspaceId)) {
+    writeLocalSkips([...local, skip])
+  }
+  if (!skip.workspaceId || !supabase) return
+  try {
+    await supabase.from(SKIPS_TABLE).upsert([{
+      workspace_id: skip.workspaceId,
+      template_id: Number(skip.templateId) || skip.templateId,
+      due_date: skip.dueDate,
+    }], { onConflict: 'workspace_id,template_id,due_date', ignoreDuplicates: true })
+  } catch {
+    // Table not applied yet: local tombstone above still holds on this device.
+  }
+}
+
 export async function generateTasksFromTemplates({ templates, selectedDate, workspaceId = '' }) {
   const dueDate = normalizeTaskDateKey(selectedDate)
   if (!dueDate) {
@@ -288,10 +368,19 @@ export async function generateTasksFromTemplates({ templates, selectedDate, work
     return { createdCount: 0, skippedCount: 0 }
   }
 
-  const existingTasks = await getTasks(workspaceId)
+  const [existingTasks, skips] = await Promise.all([
+    getTasks(workspaceId),
+    loadTemplateSkips(workspaceId).catch(() => []),
+  ])
   const existingKeys = new Set(
     existingTasks.map((task) => buildTaskDuplicateKey(task.title, task.department, task.dueDate)),
   )
+  const existingTemplateKeys = new Set(
+    existingTasks
+      .map((task) => templateTaskKey(task.templateId, task.dueDate))
+      .filter(Boolean),
+  )
+
 
   const templateChecklistsById = await getTemplateChecklistItems(
     activeTemplates.map((template) => template.id),
@@ -302,23 +391,39 @@ export async function generateTasksFromTemplates({ templates, selectedDate, work
 
   for (const template of activeTemplates) {
     const duplicateKey = buildTaskDuplicateKey(template.title, template.department, dueDate)
-    if (existingKeys.has(duplicateKey)) {
+    const templateKey = templateTaskKey(template.id, dueDate)
+    if (existingKeys.has(duplicateKey)
+      || (templateKey && existingTemplateKeys.has(templateKey))
+      || isTemplateSkippedForDate(skips, template, dueDate)) {
       skippedCount += 1
       continue
     }
 
-    const createdTask = await createTask({
-      title: template.title,
-      department: template.department,
-      departmentCustom: template.departmentCustom,
-      priority: template.priority,
-      dueDate,
-      dueTime: template.defaultTime,
-      recurrence: template.recurrence,
-      notes: template.notes,
-      status: 'active',
-      workspaceId: workspaceId || template.workspaceId || '',
-    })
+    let createdTask
+    try {
+      createdTask = await createTask({
+        title: template.title,
+        department: template.department,
+        departmentCustom: template.departmentCustom,
+        priority: template.priority,
+        dueDate,
+        dueTime: template.defaultTime,
+        recurrence: template.recurrence,
+        notes: template.notes,
+        status: 'active',
+        templateId: template.id,
+        workspaceId: workspaceId || template.workspaceId || '',
+      })
+    } catch (error) {
+      // Another manager generated it first: the unique index on
+      // (template_id, due_date) refused our copy. That is a skip, not a failure.
+      const message = `${error?.message ?? ''}`.toLowerCase()
+      if (message.includes('tasks_template_due_unique') || message.includes('duplicate key')) {
+        skippedCount += 1
+        continue
+      }
+      throw error
+    }
 
     const templateChecklistItems = templateChecklistsById[String(template.id)] ?? []
     if (templateChecklistItems.length > 0) {
@@ -333,6 +438,7 @@ export async function generateTasksFromTemplates({ templates, selectedDate, work
     }
 
     existingKeys.add(duplicateKey)
+    if (templateKey) existingTemplateKeys.add(templateKey)
     createdCount += 1
   }
 

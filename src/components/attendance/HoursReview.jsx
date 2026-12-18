@@ -7,6 +7,7 @@ import {
   formatClockTime,
   formatHoursMinutes,
   fromDateTimeLocalValue,
+  isForgottenClockIn,
   toDateTimeLocalValue,
 } from '../../lib/attendance'
 import {
@@ -228,7 +229,9 @@ export function HoursReview({
   function openFix(entry) {
     setFixEntry(entry)
     setFixClockIn(toDateTimeLocalValue(entry.clock_in_at, timeZone))
-    setFixClockOut(toDateTimeLocalValue(entry.clock_out_at, timeZone))
+    const suggestedOut = entry.clock_out_at
+      ?? new Date(new Date(entry.clock_in_at).getTime() + 8 * 60 * 60 * 1000).toISOString()
+    setFixClockOut(toDateTimeLocalValue(suggestedOut, timeZone))
     setFixNote('')
   }
 
@@ -398,6 +401,7 @@ export function HoursReview({
               return (
                 <li key={entry.id} className="hours-review-row">
                   <strong>{entry.personName}</strong>
+                  <span>{formatDay(`${entry.work_date ?? day.date}`.slice(0, 10))}</span>
                   <span>
                     {entry.scheduledLabel || t("No scheduled shift")}
                     {' · '}
@@ -406,7 +410,10 @@ export function HoursReview({
                   {entry.is_late ? <span>{t("Late by {{count}} min", { count: entry.late_minutes ?? 0 })}</span> : null}
                   <span>{t("Worked {{hours}}", { hours: formatHoursMinutes(minutes) })}</span>
                   {isUnscheduledEntry(entry) ? <span className="attendance-pill is-gold">{t("Unscheduled")}</span> : null}
-                  {missingOut ? <span className="attendance-clock-banner is-alert">{t("Missing clock-out")}</span> : null}
+                  {missingOut && isForgottenClockIn(entry, now)
+                    ? <span className="attendance-pill is-gold">{t("Forgotten clock-out")}</span>
+                    : null}
+                  {missingOut ? <span className="attendance-clock-banner is-alert">{t("No clock-out recorded")}</span> : null}
                   <span className={`attendance-pill is-${review}`}>{statusLabel(review)}</span>
                   {decided ? <span>{decided}</span> : null}
                   <div className="hours-review-actions">

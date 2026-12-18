@@ -86,7 +86,7 @@ describe('Hours review screen', () => {
     expect(view.container.textContent).not.toContain('This week')
     expect(view.container.textContent).toContain('Nina')
     expect(view.container.textContent).toContain('Unscheduled')
-    expect(view.container.textContent).toContain('Missing clock-out')
+    expect(view.container.textContent).toContain('No clock-out recorded')
     const approve = [...view.container.querySelectorAll('button')].find((button) => button.textContent === 'Approve' && button.disabled)
     expect(approve).toBeTruthy()
     view.unmount()

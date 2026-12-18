@@ -7,6 +7,7 @@ import {
 import { supabase } from '../lib/supabaseClient'
 import { getMemberDisplayNamesByAuthUserIds } from './membershipService'
 import { normalizeTimeValue } from '../lib/timeFormatUtils'
+import { nextRepeatDueDate } from '../lib/taskTemplateRecurrence'
 
 const OPERATIONS_TASKS_TABLE = 'operations_tasks'
 
@@ -41,6 +42,7 @@ function mapOperationsTask(record) {
     checklistTemplateId: record.checklist_template_id ?? record.checklistTemplateId ?? null,
     checklistItemId: record.checklist_item_id ?? record.checklistItemId ?? null,
     checklistOrderIndex: record.checklist_order_index ?? record.checklistOrderIndex ?? null,
+    repeatSourceId: record.repeat_source_id ?? record.repeatSourceId ?? null,
   }
 }
 
@@ -99,6 +101,11 @@ function serializeOperationsTask(task, workspaceId, { partial = false } = {}) {
     payload.checklist_order_index = checklistOrderIndex === null || checklistOrderIndex === undefined
       ? null
       : Number(checklistOrderIndex)
+  }
+
+  const repeatSourceId = task.repeatSourceId ?? task.repeat_source_id
+  if (repeatSourceId) {
+    payload.repeat_source_id = `${repeatSourceId}`
   }
 
   if (!partial) {
@@ -176,11 +183,22 @@ export async function createOperationsTask(workspaceId, task, createdBy = null) 
     created_by: createdBy,
   }
 
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from(OPERATIONS_TASKS_TABLE)
     .insert([payload])
     .select('*')
     .single()
+
+  // repeat_source_id column not applied yet: create without the link.
+  if (error && payload.repeat_source_id
+    && `${error.message ?? ''}`.toLowerCase().includes('repeat_source_id')) {
+    const { repeat_source_id: _skipped, ...withoutSource } = payload
+    ;({ data, error } = await supabase
+      .from(OPERATIONS_TASKS_TABLE)
+      .insert([withoutSource])
+      .select('*')
+      .single())
+  }
 
   if (error) {
     console.error('[operationsTaskService] createOperationsTask error:', error)
@@ -252,12 +270,54 @@ export async function completeOperationsTask(workspaceId, taskId, {
   completionNote = '',
   status = 'completed',
 } = {}) {
-  return updateOperationsTask(workspaceId, taskId, {
+  const updated = await updateOperationsTask(workspaceId, taskId, {
     status: normalizeOperationsStatus(status),
     completedAt: new Date().toISOString(),
     completedBy,
     completionNote: `${completionNote ?? ''}`.trim(),
   })
+  if (normalizeOperationsStatus(status) === 'completed') {
+    await spawnNextRepeatCopy(workspaceId, updated, completedBy).catch((error) => {
+      // Completion already saved; a failed spawn (e.g. staff cannot insert
+      // operations tasks under RLS) must not undo it in the UI.
+      console.warn('[operationsTaskService] repeat spawn skipped:', error)
+    })
+  }
+  return updated
+}
+
+/**
+ * repeat_rule used to be saved and never read. Completing a repeating
+ * operations task now creates its next copy (daily +1d, weekly +7d,
+ * monthly same day next month), unless that copy already exists.
+ */
+async function spawnNextRepeatCopy(workspaceId, task, createdBy = null) {
+  const nextDueDate = nextRepeatDueDate(task?.repeatRule, task?.dueDate)
+  if (!nextDueDate || task?.checklistTemplateId || task?.checklistItemId) return null
+
+  const existing = await getOperationsTasks(workspaceId, { dueDate: nextDueDate })
+  const alreadyThere = existing.some((entry) => (
+    `${entry.repeatSourceId ?? ''}` === `${task.id}`
+    || (entry.title === task.title
+      && entry.category === task.category
+      && `${entry.repeatRule ?? ''}`.trim().toLowerCase()
+        === `${task.repeatRule ?? ''}`.trim().toLowerCase()
+      && normalizeOperationsStatus(entry.status) !== 'skipped')
+  ))
+  if (alreadyThere) return null
+
+  return createOperationsTask(workspaceId, {
+    title: task.title,
+    description: task.description,
+    category: task.category,
+    priority: task.priority,
+    status: 'pending',
+    assignedTo: task.assignedTo,
+    dueDate: nextDueDate,
+    dueTime: task.dueTime,
+    repeatRule: task.repeatRule,
+    repeatSourceId: task.id,
+  }, createdBy)
 }
 
 export async function reopenOperationsTask(workspaceId, taskId) {
