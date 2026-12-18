@@ -7,7 +7,7 @@ const PLANS = liveLabels(() => ([
   {
     id: 'start',
     name: 'Start',
-    detail: '1 venue, up to 15 staff',
+    detail: t('1 venue, up to 15 staff'),
     freeMonth: true,
   },
   {
@@ -36,6 +36,7 @@ export function PlansBillingSection({
   freeMonthEligible = false,
   statusMessage = '',
   statusAction = '',
+  currentPlanId = '',
 }) {
   const [interval, setInterval] = useState('month')
   const period = BILLING_INTERVALS.find((item) => item.id === interval) ?? BILLING_INTERVALS[0]
@@ -99,26 +100,29 @@ export function PlansBillingSection({
             return (
               <article
                 key={plan.id}
-                className={`subscription-plan-card${plan.recommended ? ' is-recommended' : ''}`}
+                className={`subscription-plan-card${plan.recommended ? ' is-recommended' : ''}${plan.id === currentPlanId ? ' is-current' : ''}`}
               >
                 <div className="subscription-plan-name">
                   <h3>{plan.name}</h3>
-                  {plan.recommended ? <span className="subscription-plan-badge">{t("Recommended")}</span> : null}
+                  <span className="subscription-plan-badges">
+                    {plan.id === currentPlanId ? <span className="subscription-plan-badge is-current">{t("Current plan")}</span> : null}
+                    {plan.recommended ? <span className="subscription-plan-badge">{t("Recommended")}</span> : null}
+                  </span>
                 </div>
                 <p className="subscription-plan-price">
                   <span>{formatEuro(amount)}</span>
                   <span className="subscription-plan-suffix"> {period.suffix}</span>
                 </p>
                 {equivalent != null ? (
-                  <p className="subscription-plan-equivalent">{formatEuro(equivalent)} / month · {period.saving}</p>
+                  <p className="subscription-plan-equivalent">{t('{{price}} / month · {{saving}}', { price: formatEuro(equivalent), saving: period.saving })}</p>
                 ) : null}
                 {freeMonthEligible && plan.freeMonth ? <p className="subscription-plan-free">{t("1 month free")}</p> : null}
                 <p className="subscription-plan-detail">{plan.detail}</p>
                 {extra != null ? (
-                  <p className="subscription-plan-detail">Extra venue {formatEuro(extra)} for this period.</p>
+                  <p className="subscription-plan-detail">{t('Extra venue {{price}} for this period.', { price: formatEuro(extra) })}</p>
                 ) : null}
                 <button type="button" className="subscription-plan-continue" onClick={() => onCheckout?.(plan.id, interval)}>
-                  Continue with {plan.name}
+                  {t('Continue with {{plan}}', { plan: plan.name })}
                 </button>
               </article>
             )

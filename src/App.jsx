@@ -27173,6 +27173,7 @@ function App() {
                 freeMonthEligible={subscriptionUi.freeMonthEligible}
                 statusMessage={subscriptionUi.statusMessage}
                 statusAction={subscriptionUi.statusAction}
+                currentPlanId={subscriptionUi.currentPlanId}
                 onCheckout={handleSubscriptionCheckout}
                 onPortal={handleSubscriptionPortal}
                 onClose={closeSubscriptionBilling}

@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabaseClient'
+import { t } from '../i18n/i18n'
 
 const BILLING_NOTICE = "Billing isn't connected yet."
 
@@ -66,7 +67,7 @@ export async function loadWorkspaceSubscription(workspaceId) {
 async function invokeBilling(name, body) {
   const { data, error } = await supabase.functions.invoke(name, { body })
   if (error || !data?.url) {
-    throw new Error(BILLING_NOTICE)
+    throw new Error(t(BILLING_NOTICE))
   }
   return data.url
 }

@@ -5497,5 +5497,20 @@
   "{{count}} day": "{{count}} day",
   "{{count}} day_one": "{{count}} day",
   "{{count}} day_other": "{{count}} days",
-  "{{min}}–{{max}} Employees": "{{min}}–{{max}} Employees"
+  "{{min}}–{{max}} Employees": "{{min}}–{{max}} Employees",
+  "Yearly": "Yearly",
+  "3 months": "3 months",
+  "6 months": "6 months",
+  "3 mo": "3 mo",
+  "6 mo": "6 mo",
+  "/ month": "/ month",
+  "/ 3 months": "/ 3 months",
+  "/ 6 months": "/ 6 months",
+  "/ year": "/ year",
+  "1 venue, up to 15 staff": "1 venue, up to 15 staff",
+  "Current plan": "Current plan",
+  "{{price}} / month · {{saving}}": "{{price}} / month · {{saving}}",
+  "Extra venue {{price}} for this period.": "Extra venue {{price}} for this period.",
+  "Continue with {{plan}}": "Continue with {{plan}}",
+  "{{venue}} is paused": "{{venue}} is paused"
 }

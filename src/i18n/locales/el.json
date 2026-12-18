@@ -5497,5 +5497,20 @@
   "{{count}} day": "{{count}} μέρα",
   "{{count}} day_one": "{{count}} μέρα",
   "{{count}} day_other": "{{count}} μέρες",
-  "{{min}}–{{max}} Employees": "{{min}}–{{max}} άτομα"
+  "{{min}}–{{max}} Employees": "{{min}}–{{max}} άτομα",
+  "Yearly": "Ετήσια",
+  "3 months": "3 μήνες",
+  "6 months": "6 μήνες",
+  "3 mo": "3 μήν.",
+  "6 mo": "6 μήν.",
+  "/ month": "/ μήνα",
+  "/ 3 months": "/ 3 μήνες",
+  "/ 6 months": "/ 6 μήνες",
+  "/ year": "/ χρόνο",
+  "1 venue, up to 15 staff": "1 κατάστημα, έως 15 άτομα προσωπικό",
+  "Current plan": "Τρέχον πλάνο",
+  "{{price}} / month · {{saving}}": "{{price}} / μήνα · {{saving}}",
+  "Extra venue {{price}} for this period.": "Επιπλέον κατάστημα {{price}} για αυτή την περίοδο.",
+  "Continue with {{plan}}": "Συνέχεια με {{plan}}",
+  "{{venue}} is paused": "Το {{venue}} είναι σε παύση"
 }
