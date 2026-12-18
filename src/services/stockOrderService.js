@@ -7,10 +7,65 @@ import { normalizeSupplierId, resolveSupplierIdForWrite } from '../lib/stockSupp
 import { supabase } from '../lib/supabaseClient'
 import { getMemberDisplayNamesByAuthUserIds } from './membershipService'
 import { getSuppliers } from './supplierService'
+import { fetchStockOrderCosts, isMissingColumnError } from './stockCostAccess'
 
 const STOCK_ORDERS_TABLE = 'stock_orders'
 const STOCK_ORDER_ITEMS_TABLE = 'stock_order_items'
 const VALID_STATUSES = new Set(['draft', 'sent', 'received', 'cancelled'])
+
+/**
+ * Explicit read columns — total_cost / cost_price / total_price are absent so
+ * purchase prices never travel to staff devices. Managers get costs merged
+ * back via fetchStockOrderCosts (gated RPC). supplier_id may not exist on
+ * older databases; reads retry with the base list on missing-column errors.
+ */
+export const STOCK_ORDER_BASE_COLUMNS = [
+  'id', 'workspace_id', 'supplier', 'status', 'notes', 'expected_delivery_date',
+  'sent_at', 'sent_by', 'partial_received_at', 'partial_received_by',
+  'received_at', 'received_by', 'created_by', 'created_at', 'updated_at',
+].join(', ')
+export const STOCK_ORDER_EXTENDED_COLUMNS = `${STOCK_ORDER_BASE_COLUMNS}, supplier_id`
+export const STOCK_ORDER_ITEM_COLUMNS = [
+  'id', 'order_id', 'stock_item_id', 'item_name', 'quantity',
+  'received_quantity', 'unit',
+].join(', ')
+
+async function selectStockOrders(buildQuery) {
+  let result = await buildQuery(STOCK_ORDER_EXTENDED_COLUMNS)
+  if (result.error && isMissingColumnError(result.error)) {
+    result = await buildQuery(STOCK_ORDER_BASE_COLUMNS)
+  }
+  return result
+}
+
+/** Merge manager-only costs into raw order/item rows (no-op for staff). */
+async function withOrderCosts(workspaceId, orderRows, itemsByOrderId) {
+  const orderIds = (orderRows ?? []).map((order) => order.id).filter(Boolean)
+  if (!orderIds.length) return { orderRows, itemsByOrderId }
+  const { orderTotals, itemCosts } = await fetchStockOrderCosts(workspaceId, orderIds)
+  if (!orderTotals.size && !itemCosts.size) return { orderRows, itemsByOrderId }
+  return {
+    orderRows: orderRows.map((order) => (
+      orderTotals.has(String(order.id))
+        ? { ...order, total_cost: orderTotals.get(String(order.id)) }
+        : order
+    )),
+    itemsByOrderId: Object.fromEntries(
+      Object.entries(itemsByOrderId).map(([orderId, items]) => [
+        orderId,
+        items.map((item) => (
+          itemCosts.has(String(item.id))
+            ? {
+              ...item,
+              cost_price: itemCosts.get(String(item.id)).costPrice,
+              total_price: itemCosts.get(String(item.id)).totalPrice,
+            }
+            : item
+        )),
+      ]),
+    ),
+  }
+}
 
 function isTableUnavailableError(error) {
   const message = `${error?.message ?? ''}`.toLowerCase()
@@ -121,7 +176,7 @@ async function fetchOrderItems(orderIds = []) {
 
   const { data, error } = await supabase
     .from(STOCK_ORDER_ITEMS_TABLE)
-    .select('*')
+    .select(STOCK_ORDER_ITEM_COLUMNS)
     .in('order_id', orderIds)
     .order('item_name', { ascending: true })
 
@@ -175,11 +230,11 @@ export async function getStockOrders(workspaceId) {
   const normalizedWorkspaceId = `${workspaceId ?? ''}`.trim()
   if (!normalizedWorkspaceId) return []
 
-  const { data, error } = await supabase
+  const { data, error } = await selectStockOrders((columns) => supabase
     .from(STOCK_ORDERS_TABLE)
-    .select('*')
+    .select(columns)
     .eq('workspace_id', normalizedWorkspaceId)
-    .order('created_at', { ascending: true })
+    .order('created_at', { ascending: true }))
 
   if (error) {
     console.warn('[stockOrderService] getStockOrders error:', error)
@@ -187,8 +242,11 @@ export async function getStockOrders(workspaceId) {
     return []
   }
 
-  const orders = data ?? []
-  const itemsByOrderId = await fetchOrderItems(orders.map((order) => order.id))
+  const rawOrders = data ?? []
+  const rawItemsByOrderId = await fetchOrderItems(rawOrders.map((order) => order.id))
+  const { orderRows: orders, itemsByOrderId } = await withOrderCosts(
+    normalizedWorkspaceId, rawOrders, rawItemsByOrderId,
+  )
 
   return orders.map((order, index) => ({
     ...mapStockOrder(order, itemsByOrderId[order.id] ?? []),
@@ -209,12 +267,12 @@ export async function getStockOrderById(workspaceId, orderId) {
   const normalizedOrderId = `${orderId ?? ''}`.trim()
   if (!normalizedWorkspaceId || !normalizedOrderId) return null
 
-  const { data, error } = await supabase
+  const { data, error } = await selectStockOrders((columns) => supabase
     .from(STOCK_ORDERS_TABLE)
-    .select('*')
+    .select(columns)
     .eq('workspace_id', normalizedWorkspaceId)
     .eq('id', normalizedOrderId)
-    .maybeSingle()
+    .maybeSingle())
 
   if (error) {
     console.warn('[stockOrderService] getStockOrderById error:', error)
@@ -224,10 +282,13 @@ export async function getStockOrderById(workspaceId, orderId) {
 
   if (!data) return null
 
-  const itemsByOrderId = await fetchOrderItems([data.id])
+  const rawItemsByOrderId = await fetchOrderItems([data.id])
+  const { orderRows: [orderRow], itemsByOrderId } = await withOrderCosts(
+    normalizedWorkspaceId, [data], rawItemsByOrderId,
+  )
   const allOrders = await getStockOrders(normalizedWorkspaceId)
   const orderNumber = allOrders.find((order) => order.id === data.id)?.orderNumber ?? 1
-  const order = mapStockOrder(data, itemsByOrderId[data.id] ?? [])
+  const order = mapStockOrder(orderRow, itemsByOrderId[data.id] ?? [])
   const authorNames = await getMemberDisplayNamesByAuthUserIds(
     normalizedWorkspaceId,
     collectOrderActorIds([order]),
@@ -257,7 +318,7 @@ export async function createStockOrder(workspaceId, order, { createdBy = null } 
   const { data, error } = await supabase
     .from(STOCK_ORDERS_TABLE)
     .insert([payload])
-    .select('*')
+    .select(STOCK_ORDER_BASE_COLUMNS)
     .single()
 
   if (error) {

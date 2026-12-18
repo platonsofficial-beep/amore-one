@@ -8,7 +8,6 @@ import {
   getWorkspaceStorageSummaries,
   sortStorageProductRows,
   STOCK_STORAGE_CENTER_BALANCE_COLUMNS,
-  STOCK_STORAGE_CENTER_COST_COLUMNS,
   STOCK_STORAGE_PRODUCT_ITEM_COLUMNS,
   WORKSPACE_STORAGE_BUYING_COLUMNS,
 } from './stockStorageCenterService.js'
@@ -254,7 +253,7 @@ describe('getWorkspaceStorageSummaries', () => {
     expect(storagesQuery.eq).toHaveBeenCalledWith('workspace_id', 'ws-1')
     expect(balancesQuery.eq).toHaveBeenCalledWith('workspace_id', 'ws-1')
     expect(balancesQuery.select).toHaveBeenCalledWith(STOCK_STORAGE_CENTER_BALANCE_COLUMNS)
-    expect(costsQuery.select).toHaveBeenCalledWith(STOCK_STORAGE_CENTER_COST_COLUMNS)
+    expect(costsQuery.select).toHaveBeenCalledWith('id, cost_price')
     expect(result.storages[0]).toMatchObject({
       id: 's-main',
       productCount: 1,

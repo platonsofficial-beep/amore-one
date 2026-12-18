@@ -19,6 +19,7 @@ import {
 } from '../lib/stockCatalog'
 import { buildStockProductSearchHaystack } from '../lib/stockProductMetadataDisplay'
 import { resolveStockItemStatus } from '../lib/stockUtils'
+import { fetchStockItemCosts } from './stockCostAccess'
 import { normalizeSupplierId } from '../lib/stockSupplierUtils'
 import {
   isBuyingStorageColumnMissing,
@@ -50,7 +51,6 @@ export const STOCK_STORAGE_CENTER_BALANCE_COLUMNS = [
   'quantity_version',
 ].join(', ')
 
-export const STOCK_STORAGE_CENTER_COST_COLUMNS = 'id, cost_price'
 
 /** Storage Center select. Falls back to WORKSPACE_STORAGE_LIST_COLUMNS when unset. */
 export const WORKSPACE_STORAGE_DEPARTMENT_COLUMNS =
@@ -72,7 +72,6 @@ export const STOCK_STORAGE_PRODUCT_ITEM_COLUMNS = [
   'minimum_quantity',
   'target_quantity',
   'order_quantity',
-  'cost_price',
   'storage_location',
   'supplier',
   'supplier_id',
@@ -391,20 +390,10 @@ async function loadWorkspaceStorageSummaries(normalizedWorkspaceId) {
   )]
 
   if (itemIds.length > 0) {
-    const { data: itemRows, error: itemError } = await supabase
-      .from(STOCK_ITEMS_TABLE)
-      .select(STOCK_STORAGE_CENTER_COST_COLUMNS)
-      .eq('workspace_id', normalizedWorkspaceId)
-      .in('id', itemIds)
-
-    if (itemError) {
-      console.warn('[stockStorageCenterService] cost_price lookup skipped:', itemError)
-    } else {
-      for (const item of itemRows ?? []) {
-        const id = asTrimmedString(item?.id)
-        if (!id) continue
-        costByItemId.set(id, asFiniteNumber(item?.cost_price))
-      }
+    // Manager-gated costs (RPC); empty for staff, values simply absent.
+    const costs = await fetchStockItemCosts(normalizedWorkspaceId)
+    for (const id of itemIds) {
+      if (costs.has(id)) costByItemId.set(id, costs.get(id))
     }
   }
 
@@ -719,6 +708,12 @@ export async function getWorkspaceStorageProducts(workspaceId, storageId) {
       throw new Error(itemError.message || 'Unable to load storage products right now.')
     }
     items = itemRows ?? []
+    const costs = await fetchStockItemCosts(normalizedWorkspaceId)
+    if (costs.size) {
+      items = items.map((item) => (
+        costs.has(String(item.id)) ? { ...item, cost_price: costs.get(String(item.id)) } : item
+      ))
+    }
   }
 
   const products = buildStorageProductRows({

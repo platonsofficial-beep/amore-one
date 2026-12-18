@@ -11,9 +11,41 @@ import {
 import { normalizeSupplierId, resolveSupplierIdForWrite } from '../lib/stockSupplierUtils'
 import { resolveStockItemStatus } from '../lib/stockUtils'
 import { getSuppliers } from './supplierService'
+import { fetchStockItemCosts, isMissingColumnError } from './stockCostAccess'
 import { isStockPackSchemaAvailable, normalizePackUnit, normalizeUnitsPerPack, notePackSchemaFromRecord } from '../lib/stockPackUnits'
 
 const STOCK_ITEMS_TABLE = 'stock_items'
+
+/**
+ * Explicit read columns — cost_price is deliberately absent so purchase
+ * prices never travel to staff devices. Managers get costs merged back via
+ * fetchStockItemCosts (gated RPC). Extended columns may not exist on older
+ * databases; reads retry with the base list on a missing-column error.
+ */
+export const STOCK_ITEM_BASE_COLUMNS = [
+  'id', 'workspace_id', 'name', 'category', 'item_type', 'supplier', 'unit',
+  'packaging_note', 'brand', 'size', 'barcode', 'current_quantity',
+  'minimum_quantity', 'target_quantity', 'order_quantity', 'storage_location',
+  'active', 'created_at', 'updated_at',
+].join(', ')
+export const STOCK_ITEM_EXTENDED_COLUMNS = `${STOCK_ITEM_BASE_COLUMNS}, supplier_id, pack_unit, units_per_pack, subcategory`
+
+async function selectStockItems(buildQuery) {
+  let result = await buildQuery(STOCK_ITEM_EXTENDED_COLUMNS)
+  if (result.error && isMissingColumnError(result.error)) {
+    result = await buildQuery(STOCK_ITEM_BASE_COLUMNS)
+  }
+  return result
+}
+
+async function withItemCosts(workspaceId, items) {
+  if (!items.length) return items
+  const costs = await fetchStockItemCosts(workspaceId)
+  if (!costs.size) return items
+  return items.map((item) => (
+    costs.has(String(item.id)) ? { ...item, costPrice: costs.get(String(item.id)) } : item
+  ))
+}
 
 function isTableUnavailableError(error) {
   const message = `${error?.message ?? ''}`.toLowerCase()
@@ -136,17 +168,17 @@ export async function getStockItems(workspaceId, { includeInactive = true, throw
   const normalizedWorkspaceId = `${workspaceId ?? ''}`.trim()
   if (!normalizedWorkspaceId) return []
 
-  let query = supabase
-    .from(STOCK_ITEMS_TABLE)
-    .select('*')
-    .eq('workspace_id', normalizedWorkspaceId)
-    .order('name', { ascending: true })
-
-  if (!includeInactive) {
-    query = query.eq('active', true)
-  }
-
-  const { data, error } = await query
+  const { data, error } = await selectStockItems((columns) => {
+    let query = supabase
+      .from(STOCK_ITEMS_TABLE)
+      .select(columns)
+      .eq('workspace_id', normalizedWorkspaceId)
+      .order('name', { ascending: true })
+    if (!includeInactive) {
+      query = query.eq('active', true)
+    }
+    return query
+  })
 
   if (error) {
     console.warn('[stockItemService] getStockItems error:', error)
@@ -156,7 +188,7 @@ export async function getStockItems(workspaceId, { includeInactive = true, throw
     return []
   }
 
-  return (data ?? []).map(mapStockItem)
+  return withItemCosts(normalizedWorkspaceId, (data ?? []).map(mapStockItem))
 }
 
 /**
@@ -250,7 +282,7 @@ export async function createStockItem(workspaceId, item) {
   const { data, error } = await supabase
     .from(STOCK_ITEMS_TABLE)
     .insert([payload])
-    .select('*')
+    .select(STOCK_ITEM_BASE_COLUMNS)
     .single()
 
   if (error) {
@@ -261,7 +293,7 @@ export async function createStockItem(workspaceId, item) {
     throw new Error(error.message || 'Unable to create stock item right now.')
   }
 
-  return mapStockItem(data)
+  return { ...mapStockItem(data), costPrice: Number(payload.cost_price ?? 0) }
 }
 
 export async function updateStockItem(id, item, workspaceId) {
@@ -280,7 +312,7 @@ export async function updateStockItem(id, item, workspaceId) {
     .update(payload)
     .eq('id', id)
     .eq('workspace_id', normalizedWorkspaceId)
-    .select('*')
+    .select(STOCK_ITEM_BASE_COLUMNS)
     .single()
 
   if (error) {
@@ -291,7 +323,7 @@ export async function updateStockItem(id, item, workspaceId) {
     throw new Error(error.message || 'Unable to update stock item right now.')
   }
 
-  return mapStockItem(data)
+  return { ...mapStockItem(data), costPrice: Number(payload.cost_price ?? 0) }
 }
 
 export async function updateStockItemQuantity(id, workspaceId, nextQuantity) {
@@ -305,7 +337,7 @@ export async function updateStockItemQuantity(id, workspaceId, nextQuantity) {
     .update({ current_quantity: Math.max(0, Number(nextQuantity) || 0) })
     .eq('id', id)
     .eq('workspace_id', normalizedWorkspaceId)
-    .select('*')
+    .select(STOCK_ITEM_BASE_COLUMNS)
     .single()
 
   if (error) {
@@ -331,7 +363,7 @@ export async function updateStockItemActive(id, workspaceId, active) {
     .update({ active: active === true })
     .eq('id', id)
     .eq('workspace_id', normalizedWorkspaceId)
-    .select('*')
+    .select(STOCK_ITEM_BASE_COLUMNS)
     .single()
 
   if (error) {
