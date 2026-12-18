@@ -32,6 +32,21 @@ describe('liveLabels', () => {
     expect(JSON.stringify(meta)).toBe('{"pending":{"label":"Εκκρεμεί"}}')
     setLocale('en')
     expect(meta.pending.label).toBe('Pending')
+    expect(Object.isFrozen(meta)).toBe(true)
+    expect(Object.isFrozen(meta.pending)).toBe(true)
+  })
+
+  it('keeps frozen arrays reporting frozen across language switches', () => {
+    const palette = liveLabels(() => Object.freeze([
+      Object.freeze({ id: 'pending', label: t('Pending') }),
+    ]))
+    expect(Object.isFrozen(palette)).toBe(true)
+    expect(Object.isFrozen(palette[0])).toBe(true)
+    setLocale('el')
+    expect(palette[0].label).toBe('Εκκρεμεί')
+    expect(Object.isFrozen(palette)).toBe(true)
+    expect(palette.map((entry) => entry.id)).toEqual(['pending'])
+    expect(() => { palette.push({ id: 'x' }) }).toThrow()
   })
 
   it('keeps derived Maps reading fresh labels', () => {

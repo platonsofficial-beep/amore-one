@@ -222,6 +222,27 @@ export function liveLabels(build) {
     return cached
   }
   const target = Array.isArray(cached) ? [] : {}
+  // A frozen table must still report Object.isFrozen(...) === true. Mirror
+  // its keys on the proxy target as non-configurable accessors delegating to
+  // the current build, then seal the target: reads stay live across language
+  // switches, while frozen checks and write attempts behave as before.
+  const frozenShell = Object.isFrozen(cached) && !(cached instanceof Map)
+  if (frozenShell) {
+    for (const key of Reflect.ownKeys(cached)) {
+      if (Array.isArray(cached) && key === 'length') continue
+      const descriptor = Reflect.getOwnPropertyDescriptor(cached, key)
+      Object.defineProperty(target, key, {
+        enumerable: descriptor?.enumerable ?? true,
+        configurable: false,
+        get: () => current()[key],
+      })
+    }
+    if (Array.isArray(cached)) {
+      target.length = cached.length
+      Object.defineProperty(target, 'length', { writable: false })
+    }
+    Object.preventExtensions(target)
+  }
   return new Proxy(target, {
     get(_target, prop) {
       const fresh = current()
@@ -235,6 +256,10 @@ export function liveLabels(build) {
       return Reflect.ownKeys(current())
     },
     getOwnPropertyDescriptor(_target, prop) {
+      if (frozenShell) {
+        // Report the sealed target's own descriptor so frozen checks pass.
+        return Reflect.getOwnPropertyDescriptor(target, prop)
+      }
       const fresh = current()
       const descriptor = Reflect.getOwnPropertyDescriptor(fresh, prop)
       if (!descriptor) return undefined

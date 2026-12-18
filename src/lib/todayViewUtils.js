@@ -492,7 +492,7 @@ export function buildTodayAttentionItems({
       category: 'schedule',
       tone: issueCount >= 3 ? 'critical' : 'warning',
       priority: issueCount >= 3 ? 'urgent' : 'reminder',
-      label: t('{{count}} schedule issue', { count: issueCount }),
+      label: issueCount === 1 ? t("Schedule issue") : t('{{count}} schedule issues', { count: issueCount }),
       detail: scheduleDetail,
     })
   }
