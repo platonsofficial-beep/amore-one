@@ -614,11 +614,13 @@
   padding: 14px 16px;
   border-radius: 16px;
   border: 1px solid var(--one-overlay-08);
+  /* Package F: explicit token surface + text colour (was color: inherit
+     over a translucent layer) so card text is always readable. */
   background:
     linear-gradient(160deg, var(--one-gold-a04), transparent 58%),
-    rgba(18, 32, 51, 0.92);
+    var(--one-surface-card);
   box-shadow: inset 0 1px 0 var(--one-overlay-04);
-  color: inherit;
+  color: var(--one-text);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -633,21 +635,21 @@
   border-color: color-mix(in srgb, var(--one-success) 24%, transparent);
   background:
     linear-gradient(160deg, color-mix(in srgb, var(--one-success) 8%, transparent), transparent 58%),
-    rgba(18, 32, 51, 0.92);
+    var(--one-surface-card);
 }
 
 .today-status-premium-card.tone-warning {
   border-color: rgba(255, 193, 94, 0.22);
   background:
     linear-gradient(160deg, rgba(255, 193, 94, 0.07), transparent 58%),
-    rgba(18, 32, 51, 0.92);
+    var(--one-surface-card);
 }
 
 .today-status-premium-card.tone-alert {
   border-color: color-mix(in srgb, var(--one-danger) 24%, transparent);
   background:
     linear-gradient(160deg, color-mix(in srgb, var(--one-danger) 8%, transparent), transparent 58%),
-    rgba(18, 32, 51, 0.92);
+    var(--one-surface-card);
 }
 
 .today-status-premium-card.tone-muted {
@@ -670,8 +672,8 @@
 
 .today-status-premium-title {
   margin: 0;
-  color: rgba(232, 215, 168, 0.68);
-  font-size: 0.62rem;
+  color: var(--one-gold-light);
+  font-size: 0.66rem;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -691,7 +693,7 @@
 
 .today-status-premium-secondary {
   margin: 0;
-  color: rgba(247, 239, 225, 0.72);
+  color: var(--one-text-muted);
   font-size: 0.76rem;
   line-height: 1.35;
   overflow-wrap: anywhere;
@@ -21075,12 +21077,16 @@ body:has(.employee-premium-form-modal) .phone-country-picker-portal.is-sheet .ph
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+  min-width: 0;
 }
 
 .form-field {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  /* Package F: without min-width: 0 the field keeps its content's intrinsic
+     width and pushes past the right edge on 360px phones (Settings profile). */
+  min-width: 0;
 }
 
 .form-field span {
@@ -21093,12 +21099,23 @@ body:has(.employee-premium-form-modal) .phone-country-picker-portal.is-sheet .ph
 .form-field textarea,
 .form-field .reservation-time-select-trigger,
 .form-field .time-select-trigger {
+  /* Package F: inputs keep an intrinsic min-width (~20ch) unless told
+     otherwise; that overflowed the Settings profile form at 360px. */
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   padding: 10px 12px;
   border-radius: 12px;
   border: 1px solid var(--one-border);
   background: rgba(10, 22, 40, 0.55);
   color: var(--one-text);
   outline: 0;
+}
+
+.form-field input[type='checkbox'],
+.form-field input[type='radio'],
+.form-field input[type='file'] {
+  width: auto;
 }
 
 .form-field input:focus,
@@ -54943,6 +54960,15 @@ summary:focus-visible {
 
 .manager-portrait-problems.is-active {
   background: var(--one-gold-a24);
+}
+
+/* Package F: one line under Search + Problems saying what «Προβλήματα»
+   actually filters, in both languages. */
+.manager-portrait-problems-hint {
+  margin: 0;
+  color: var(--one-text-muted);
+  font-size: 0.78rem;
+  line-height: 1.35;
 }
 
 .manager-portrait-seatings {

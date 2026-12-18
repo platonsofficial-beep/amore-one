@@ -430,6 +430,35 @@ describe('MobileReservationQuickCreateSheet walk-in name validation', () => {
   })
 })
 
+describe('MobileReservationQuickCreateSheet walk-in surname (Package F)', () => {
+  it('seats a walk-in with only a first name; surname is optional', async () => {
+    const onSubmit = vi.fn(async () => true)
+    const { container, unmount } = renderWalkInSheet({ onSubmit })
+
+    const lastNameInput = container.querySelector('input[autocomplete="family-name"]')
+    expect(lastNameInput.required).toBe(false)
+    expect(container.textContent).toContain('Last name (Optional)')
+
+    act(() => {
+      setInputValue(container.querySelector('input[autocomplete="given-name"]'), 'Alex')
+    })
+    await clickSeatNow(container)
+
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+    expect(onSubmit.mock.calls[0][0].guestName).toBe('Alex')
+    expect(onSubmit.mock.calls[0][0].walkIn).toBe(true)
+
+    unmount()
+  })
+
+  it('still requires a surname for a regular reservation', () => {
+    const { container, unmount } = renderSheet({ mode: 'create' })
+    expect(container.querySelector('input[autocomplete="family-name"]').required).toBe(true)
+    expect(container.textContent).not.toContain('Last name (Optional)')
+    unmount()
+  })
+})
+
 describe('MobileReservationQuickCreateSheet venue phone default', () => {
   afterEach(() => {
     setWorkspaceDefaultPhoneCountryCode('')

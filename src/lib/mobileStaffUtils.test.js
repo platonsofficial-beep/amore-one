@@ -35,16 +35,20 @@ describe('mobileStaffUtils task workflow', () => {
   })
 
   it('labels overdue and completed status', () => {
-    expect(getMobileOperationsTaskStatusLabel(task({ dueDate: '2026-07-07' }), TODAY)).toBe('Overdue')
-    expect(getMobileOperationsTaskStatusLabel(task({ status: 'completed' }), TODAY)).toBe('Completed')
-    expect(getMobileOperationsTaskStatusLabel(task(), TODAY)).toBe('Pending')
+    // Package F: overdue only after the due date+time (task due 10:00 today).
+    const beforeDue = new Date(2026, 6, 8, 9, 0)
+    const afterDue = new Date(2026, 6, 8, 10, 1)
+    expect(getMobileOperationsTaskStatusLabel(task({ dueDate: '2026-07-07' }), TODAY, beforeDue)).toBe('Overdue')
+    expect(getMobileOperationsTaskStatusLabel(task({ status: 'completed' }), TODAY, afterDue)).toBe('Completed')
+    expect(getMobileOperationsTaskStatusLabel(task(), TODAY, beforeDue)).toBe('Pending')
+    expect(getMobileOperationsTaskStatusLabel(task(), TODAY, afterDue)).toBe('Overdue')
   })
 
   it('groups pending tasks into overdue and due today', () => {
     const groups = groupMobileStaffPendingTasks([
       task({ id: 'overdue', dueDate: '2026-07-07' }),
       task({ id: 'today', dueDate: TODAY }),
-    ], TODAY)
+    ], TODAY, new Date(2026, 6, 8, 9, 0))
 
     expect(groups.overdue.map((item) => item.id)).toEqual(['overdue'])
     expect(groups.dueToday.map((item) => item.id)).toEqual(['today'])
