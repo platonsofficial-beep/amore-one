@@ -1,6 +1,6 @@
 import { getWorkspaceRoleLabel, isOwnerRole, normalizeWorkspaceRole } from './membershipRoles'
 import { PERMISSION_MODULES, getRolePreset, resolvePermissions } from './permissions'
-import { t } from '../i18n/i18n'
+import { t, liveLabels } from '../i18n/i18n'
 
 // Live workspace_member_permissions modules. Levels match the database:
 // 0 none, 1 view, 2 manage.
@@ -21,7 +21,7 @@ const LEVEL_NAMES = ['none', 'view', 'manage']
 
 const PRESET_MODULE_KEYS = new Set(PERMISSION_MODULES)
 
-export const MEMBER_ACCESS_AREAS = [
+export const MEMBER_ACCESS_AREAS = liveLabels(() => ([
   {
     module: 'reservations',
     label: t("Bookings & floor plan"),
@@ -92,7 +92,7 @@ export const MEMBER_ACCESS_AREAS = [
     icon: '🔒',
     control: 'toggle',
   },
-]
+]))
 
 export function permissionLevelFromRank(rank) {
   if (rank === 'manage' || rank === 'view' || rank === 'none') return rank

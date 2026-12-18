@@ -1,5 +1,5 @@
 import { needsVenueCallConfirm, guestCallHref } from './onlineBooking'
-import { t } from '../i18n/i18n'
+import { t, liveLabels } from '../i18n/i18n'
 export const HOST_RESERVATION_STATUSES = [
   {
     id: 'Pending',
@@ -424,7 +424,7 @@ export function getHostReservationStatusOptions() {
 }
 
 /** Simplified status menu for Host Station tablet list rows. */
-export const HOST_STATION_STATUS_MENU_OPTIONS = [
+export const HOST_STATION_STATUS_MENU_OPTIONS = liveLabels(() => ([
   { status: 'Pending', menuLabel: 'Pending' },
   { status: 'Confirmed', menuLabel: 'Confirmed' },
   { status: 'Waiting', menuLabel: 'Arrived' },
@@ -432,7 +432,7 @@ export const HOST_STATION_STATUS_MENU_OPTIONS = [
   { status: t("Checked Out"), menuLabel: 'Finished' },
   { status: t("Not Shown"), menuLabel: 'No-show' },
   { status: 'Cancelled', menuLabel: 'Cancelled' },
-]
+]))
 
 export function getHostStationStatusMenuOptions() {
   return HOST_STATION_STATUS_MENU_OPTIONS.map((entry) => {

@@ -1,5 +1,5 @@
-import { t } from '../i18n/i18n'
-export const TASK_PRESET_DEPARTMENTS = [
+import { t, liveLabels } from '../i18n/i18n'
+export const TASK_PRESET_DEPARTMENTS = liveLabels(() => ([
   {
     key: 'service',
     label: 'Service',
@@ -36,9 +36,9 @@ export const TASK_PRESET_DEPARTMENTS = [
     icon: '📦',
     description: t("Deliveries, storage, prep flow, and back-of-house supply."),
   },
-]
+]))
 
-const LEGACY_TASK_DEPARTMENTS = [
+const LEGACY_TASK_DEPARTMENTS = liveLabels(() => ([
   {
     key: 'customers',
     label: 'Customers',
@@ -46,7 +46,7 @@ const LEGACY_TASK_DEPARTMENTS = [
     description: t("Legacy customer-facing department."),
     hidden: true,
   },
-]
+]))
 
 export const CUSTOM_DEPARTMENT_TYPE = 'custom'
 export const CUSTOM_DEPARTMENT_BOARD_PREFIX = 'custom:'
@@ -106,22 +106,22 @@ export function isDeletableCustomDepartmentName(name) {
   return trimmed.toLowerCase() !== UNASSIGNED_CUSTOM_DEPARTMENT_NAME.toLowerCase()
 }
 
-const CUSTOM_DEPARTMENT_META = {
+const CUSTOM_DEPARTMENT_META = liveLabels(() => ({
   key: CUSTOM_DEPARTMENT_TYPE,
   label: 'Custom',
   icon: CUSTOM_DEPARTMENT_ICON,
   description: t("User-created department board."),
   isCustomType: true,
-}
+}))
 
 /** @deprecated Use TASK_PRESET_DEPARTMENTS for UI lists. Includes legacy + custom type for lookups. */
-export const TASK_DEPARTMENTS = [
+export const TASK_DEPARTMENTS = liveLabels(() => ([
   ...TASK_PRESET_DEPARTMENTS,
   ...LEGACY_TASK_DEPARTMENTS,
   CUSTOM_DEPARTMENT_META,
-]
+]))
 
-const departmentByKey = new Map(TASK_DEPARTMENTS.map((department) => [department.key, department]))
+const departmentByKey = liveLabels(() => (new Map(TASK_DEPARTMENTS.map((department) => [department.key, department]))))
 
 export function isTaskDepartmentKey(value) {
   const key = `${value ?? ''}`.trim().toLowerCase()

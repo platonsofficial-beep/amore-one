@@ -1,7 +1,7 @@
 import { FLOOR_PLAN_OBJECT_TYPES } from './floorPlanObject'
-import { t } from '../../i18n/i18n'
+import { t, liveLabels } from '../../i18n/i18n'
 
-export const TABLE_TYPES = [
+export const TABLE_TYPES = liveLabels(() => ([
   {
     id: 'round-table',
     label: t("Round Table"),
@@ -34,4 +34,4 @@ export const TABLE_TYPES = [
     icon: '⬭',
     preview: 'island',
   },
-]
+]))

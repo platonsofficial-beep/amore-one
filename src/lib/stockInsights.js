@@ -2,16 +2,16 @@ import { resolveStockStorageLocation, selectItemsToOrder, computeSuggestedOrder 
 import { filterStockDashboardItems } from './stockDashboardBrowse'
 import { buildStockDashboardSummary, resolveStockItemQuantityStatus } from './stockUtils'
 import { isStockItemSupplierInactive } from './stockOrderUtils'
-import { t } from '../i18n/i18n'
+import { t, liveLabels } from '../i18n/i18n'
 
 const STALE_COUNT_DAYS = 14
 
-export const STOCK_ATTENTION_GROUPS = [
+export const STOCK_ATTENTION_GROUPS = liveLabels(() => ([
   { id: 'out', label: t("Out of stock"), tone: 'danger' },
   { id: 'low', label: t('Low'), tone: 'warning' },
   { id: 'count', label: t("Needs count"), tone: 'warning' },
   { id: 'data', label: t("Missing supplier or cost"), tone: 'muted' },
-]
+]))
 
 export function getStockAttentionGroupLabel(groupId, canManage = false) {
   if (groupId === 'data') {

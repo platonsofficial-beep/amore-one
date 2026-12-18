@@ -1,4 +1,4 @@
-import { t } from '../../i18n/i18n'
+import { t, liveLabels } from '../../i18n/i18n'
 /** @typedef {{ id: string, name: string, background: string, ring: string, text: string }} IdentityColor */
 
 export const IDENTITY_NEUTRAL_COLOR = Object.freeze({
@@ -9,7 +9,7 @@ export const IDENTITY_NEUTRAL_COLOR = Object.freeze({
   text: '#c4bcb0',
 })
 
-const RAW_IDENTITY_COLOR_PALETTE = [
+const RAW_IDENTITY_COLOR_PALETTE = liveLabels(() => ([
   { id: 'champagne', name: 'Champagne', background: '#2a2418', ring: '#c9a24d', text: '#f0ddb0' },
   { id: 'rose-gold', name: t("Rose Gold"), background: '#2a1f1e', ring: '#c9877a', text: '#f0cfc7' },
   { id: 'amber', name: 'Amber', background: '#2a2214', ring: '#d4a043', text: '#f2ddb0' },
@@ -58,16 +58,16 @@ const RAW_IDENTITY_COLOR_PALETTE = [
   { id: 'ash', name: 'Ash', background: '#1e1e1c', ring: '#909088', text: '#d4d4cc' },
   { id: 'ember', name: 'Ember', background: '#241612', ring: '#c86840', text: '#ecc0a8' },
   { id: 'dusk', name: 'Dusk', background: '#1a1820', ring: '#787098', text: '#c8c4d8' },
-]
+]))
 
 /** @type {readonly IdentityColor[]} */
-export const IDENTITY_COLOR_PALETTE = Object.freeze(
+export const IDENTITY_COLOR_PALETTE = liveLabels(() => (Object.freeze(
   RAW_IDENTITY_COLOR_PALETTE.map((entry) => Object.freeze({ ...entry })),
-)
+)))
 
-const PALETTE_BY_ID = Object.freeze(
+const PALETTE_BY_ID = liveLabels(() => (Object.freeze(
   Object.fromEntries(IDENTITY_COLOR_PALETTE.map((entry) => [entry.id, entry])),
-)
+)))
 
 export function isPaletteColorId(colorId) {
   const normalized = `${colorId ?? ''}`.trim()

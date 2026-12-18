@@ -1,6 +1,6 @@
 import { Fragment, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './lib/supabaseClient'
-import { getLocale, subscribeLocale, t, uiLocale, upper, useLocale } from './i18n/i18n'
+import { getLocale, subscribeLocale, t, uiLocale, upper, useLocale, liveLabels } from './i18n/i18n'
 import { resolveDemoDisplayName } from './lib/demoAttendance'
 import { applyDemoProfile } from './lib/demoMediaDataset'
 import { startVisibleInterval } from './lib/visibleInterval'
@@ -1580,19 +1580,19 @@ function employeePositionOptionValuesMatch(left, right) {
   return positionLabelsMatch(left, right)
 }
 
-const EMPLOYEE_SHIFT_OPTIONS = [
+const EMPLOYEE_SHIFT_OPTIONS = liveLabels(() => ([
   { value: t("Flexible / Rotating"), label: t("Flexible / Rotating") },
   { value: 'Morning', label: 'Morning' },
   { value: 'Evening', label: 'Evening' },
   { value: 'Night', label: 'Night' },
-]
+]))
 
-const EMPLOYEE_STATUS_OPTIONS = [
+const EMPLOYEE_STATUS_OPTIONS = liveLabels(() => ([
   { value: 'Working', label: 'Working' },
   { value: 'Break', label: 'Break' },
   { value: t("Day Off"), label: t("Day Off") },
   { value: 'Leave', label: 'Leave' },
-]
+]))
 
 function computeEmployeePremiumSelectPosition(anchorRect) {
   const viewportPadding = 16
@@ -8107,14 +8107,14 @@ function ScheduleView({
 }
 
 
-const HOST_LIST_SORTS = [
+const HOST_LIST_SORTS = liveLabels(() => ([
   { id: 'service', label: t("Service order") },
   { id: 'time', label: 'Time' },
   { id: 'table', label: 'Table' },
   { id: 'guest', label: t("Guest name") },
   { id: 'status', label: 'Status' },
   { id: 'party', label: t("Guest count") },
-]
+]))
 const RESERVATION_WORKSPACE_VIEWS = [
   { id: 'operations', label: 'Operations' },
   { id: 'timeline', label: 'Timeline' },
@@ -8608,7 +8608,7 @@ function ReservationsWorkspaceSegmentControl({ value, onChange }) {
   )
 }
 
-const COMMAND_PALETTE_ACTIONS = [
+const COMMAND_PALETTE_ACTIONS = liveLabels(() => ([
   { id: 'create-reservation', label: t("Create reservation"), subtitle: t("Open full reservation form"), icon: '＋', keywords: ['new reservation', 'add reservation', 'book'] },
   { id: 'create-walk-in', label: t("Create walk-in"), subtitle: t("Seat a walk-in party now"), icon: '🚶', keywords: ['walk in', 'walk-in', 'walkin'] },
   { id: 'seat-guest', label: t("Seat guest"), subtitle: t("Mark selected or matched guest as seated"), icon: '🪑', keywords: ['seat', 'seat guest', 'seat table'] },
@@ -8619,7 +8619,7 @@ const COMMAND_PALETTE_ACTIONS = [
   { id: 'merge-tables', label: t("Merge tables"), subtitle: t("Open floor plan · Shift + click two tables"), icon: '⊕', keywords: ['merge', 'merge tables', 'combine'] },
   { id: 'split-tables', label: t("Split tables"), subtitle: t("Open floor plan · Right-click merged table"), icon: '⊖', keywords: ['split', 'split tables', 'unmerge'] },
   { id: 'find-available-table', label: t("Find available table"), subtitle: t("Jump to the next open table"), icon: '◎', keywords: ['available', 'open table', 'find table'] },
-]
+]))
 
 function commandPaletteFuzzyScore(needle, haystack) {
   const query = `${needle ?? ''}`.trim().toLowerCase()
@@ -9181,7 +9181,7 @@ const FLOOR_PLAN_FUTURE_MODULES = {
   cleaningQueue: null,
 }
 
-const FLOOR_TABLE_STATUS_META = {
+const FLOOR_TABLE_STATUS_META = liveLabels(() => ({
   available: { label: 'Available', tone: 'available' },
   upcoming: { label: 'Upcoming', tone: 'confirmed' },
   booked: { label: 'Booked', tone: 'booked' },
@@ -9192,20 +9192,20 @@ const FLOOR_TABLE_STATUS_META = {
   'checked-in-partial': { label: t("Seated · partly"), tone: 'checked-in-partial' },
   dining: { label: 'Dining', tone: 'dining' },
   cleaning: { label: t("Needs Cleaning"), tone: 'cleaning' },
-}
+}))
 
 const FLOOR_PLAN_VIEW_MODES = [
   { id: 'normal', label: 'Normal' },
   { id: 'heatmap', label: 'Heatmap' },
 ]
 
-const FLOOR_HEATMAP_PERIODS = [
+const FLOOR_HEATMAP_PERIODS = liveLabels(() => ([
   { id: 'today', label: 'Today' },
   { id: 'yesterday', label: 'Yesterday' },
   { id: 'last-7-days', label: t("Last 7 Days") },
   { id: 'last-30-days', label: t("Last 30 Days") },
   { id: 'custom', label: 'Custom' },
-]
+]))
 
 const FLOOR_HEATMAP_TIERS = [
   { id: 'very-light', label: '0–20%', min: 0, max: 20 },
@@ -9655,11 +9655,11 @@ function buildFloorPlanSnapshot({
   }
 }
 
-const DESKTOP_FLOOR_PLAN_LEGEND_ITEMS = Object.entries(FLOOR_TABLE_STATUS_META).map(([id, entry]) => ({
+const DESKTOP_FLOOR_PLAN_LEGEND_ITEMS = liveLabels(() => (Object.entries(FLOOR_TABLE_STATUS_META).map(([id, entry]) => ({
   id,
   label: entry.label,
   tone: entry.tone,
-}))
+}))))
 
 function FloorHeatmapLegend() {
   return (

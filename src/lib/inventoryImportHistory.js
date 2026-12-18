@@ -1,13 +1,13 @@
-import { t } from '../i18n/i18n'
+import { t, liveLabels } from '../i18n/i18n'
 export const RECENT_INVENTORY_IMPORT_LIMIT = 5
 
-const STATUS_LABELS = {
+const STATUS_LABELS = liveLabels(() => ({
   completed: 'Completed',
   cancelled: 'Cancelled',
   failed: 'Failed',
   ready: t("Ready to apply"),
   applying: 'Applying',
-}
+}))
 
 function finiteCount(value, fallback = 0) {
   const number = Number(value)

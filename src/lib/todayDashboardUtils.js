@@ -2,7 +2,7 @@ import { formatTime24, formatTimeRange24, normalizeTimeValue } from './timeForma
 import { isTerminalReservationStatus } from './reservationHostStatus'
 import { parseTimeToMinutes } from './shiftHoursUtils'
 import { getWorkspaceNowMinutes } from './employeeTodayStatusUtils'
-import { t } from '../i18n/i18n'
+import { t, liveLabels } from '../i18n/i18n'
 
 export function getTimelineNowMinutes(now = new Date(), timeZone = '') {
   const resolved = getWorkspaceNowMinutes(now, timeZone)
@@ -365,12 +365,12 @@ export function hasUrgentAttentionItems(items = []) {
   return (items ?? []).some((item) => item.priority === 'urgent' || item.tone === 'critical')
 }
 
-export const TIMELINE_LEGEND_ITEMS = [
+export const TIMELINE_LEGEND_ITEMS = liveLabels(() => ([
   { key: 'live', label: 'Live', icon: '🟢', tone: 'live' },
   { key: 'upcoming', label: 'Upcoming', icon: '🟡', tone: 'upcoming' },
   { key: 'completed', label: 'Completed', icon: '⚫', tone: 'completed' },
   { key: 'attention', label: t("Needs attention"), icon: '🔴', tone: 'attention' },
-]
+]))
 
 export function filterTimelineEventsForDayFlow(events = []) {
   return (events ?? []).filter((event) => {

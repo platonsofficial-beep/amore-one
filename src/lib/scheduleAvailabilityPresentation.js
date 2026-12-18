@@ -1,7 +1,7 @@
 import { EMPLOYEE_AVAILABILITY_STATUS, summarizeAvailabilityWeek } from './employeeAvailabilityUtils'
-import { t } from '../i18n/i18n'
+import { t, liveLabels } from '../i18n/i18n'
 
-export const SCHEDULE_AVAILABILITY_INDICATORS = Object.freeze({
+export const SCHEDULE_AVAILABILITY_INDICATORS = liveLabels(() => (Object.freeze({
   available: Object.freeze({
     tone: 'available',
     label: 'Available',
@@ -26,7 +26,7 @@ export const SCHEDULE_AVAILABILITY_INDICATORS = Object.freeze({
     tone: 'loading',
     label: t("Loading availability"),
   }),
-})
+})))
 
 const DAY_OF_WEEK_BY_INDEX = Object.freeze([
   'sunday',

@@ -12,7 +12,7 @@ import {
 import { getDefaultTeamSection } from './appNavigation'
 import { LIMITED_SETTINGS_SUBTITLE } from './settingsSections'
 import { translateKnownLabel } from './areaLabels'
-import { t } from '../i18n/i18n'
+import { t, liveLabels } from '../i18n/i18n'
 
 export const MANAGER_PHONE_MAX_WIDTH = 760
 
@@ -228,7 +228,7 @@ export function buildManagerPortraitMoreItems(access, {
   return items
 }
 
-export const PORTRAIT_TABLE_STATUS_LABELS = {
+export const PORTRAIT_TABLE_STATUS_LABELS = liveLabels(() => ({
   available: 'Available',
   seated: 'Seated',
   arrived: 'Arrived',
@@ -237,7 +237,7 @@ export const PORTRAIT_TABLE_STATUS_LABELS = {
   cleaning: 'Cleaning',
   reserved: 'Reserved',
   stale: t("Still seated"),
-}
+}))
 
 const PORTRAIT_LEFTOVER_STATUSES = new Set([
   'Waiting',

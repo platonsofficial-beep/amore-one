@@ -14,19 +14,19 @@ import {
   presentInsightsAttentionItem,
 } from '../../lib/reportsUtils'
 import { LoadFailureBanner } from '../shell/LoadFailureBanner'
-import { t } from '../../i18n/i18n'
+import { t, liveLabels } from '../../i18n/i18n'
 
 const EXECUTIVE_OVERVIEW_CARD_COUNT = 6
 const MODULE_FOOTER = 'Powered by live ONE data'
 const MODULE_FOOTER_UNAVAILABLE = 'Numbers appear here after today’s modules load.'
 
-const EMPTY_STATE_GUIDANCE = {
+const EMPTY_STATE_GUIDANCE = liveLabels(() => ({
   reservations: t("Bookings will appear here as guests are scheduled."),
   tasks: t("Active checklists and tasks will surface here."),
   stock: t("Add inventory or stock items to track levels and orders."),
   schedule: t("Draft shifts for this period will show staffing totals here."),
   suppliers: t("Supplier records will appear once added in Stock."),
-}
+}))
 
 function ReportMetric({ label, value, emphasize = false }) {
   return (

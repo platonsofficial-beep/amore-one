@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { t } from '../../i18n/i18n'
+import { t, liveLabels } from '../../i18n/i18n'
 import { LanguagePicker } from '../../i18n/LanguagePicker'
 import { LIMITED_SETTINGS_SUBTITLE } from '../../lib/settingsSections'
 import { WorkspaceBusinessProfileSection } from './WorkspaceBusinessProfileSection'
@@ -11,7 +11,7 @@ import { WorkspaceSystemSection } from './WorkspaceSystemSection'
 import { PrivacySettingsSection } from '../privacy/PrivacySections'
 import { OnlineReservationsSection } from './OnlineReservationsSection'
 
-const WORKSPACE_SECTIONS = [
+const WORKSPACE_SECTIONS = liveLabels(() => ([
   { id: 'profile', label: t("Business Profile"), shortLabel: 'Profile', icon: '🏢' },
   { id: 'positions', label: 'Positions', shortLabel: 'Positions', icon: '👔' },
   { id: 'venue', label: t("Venue Setup"), shortLabel: 'Venue', icon: '📍' },
@@ -20,7 +20,7 @@ const WORKSPACE_SECTIONS = [
   { id: 'notifications', label: 'Notifications', shortLabel: 'Alerts', icon: '🔔' },
   { id: 'system', label: 'System', shortLabel: 'System', icon: '⚙️' },
   { id: 'privacy', label: 'Privacy', shortLabel: 'Privacy', icon: '🔒' },
-]
+]))
 
 function readChipRow() {
   if (typeof window.matchMedia !== 'function') return false

@@ -1,4 +1,4 @@
-import { t } from '../i18n/i18n'
+import { t, liveLabels } from '../i18n/i18n'
 /**
  * P8.29.15 — Operator-qualified location header parser.
  *
@@ -11,7 +11,7 @@ import { t } from '../i18n/i18n'
  * Canonical location prefixes (longest first for matching).
  * Display forms are the bindable location keys.
  */
-export const INVENTORY_LOCATION_HEADER_PREFIXES = Object.freeze([
+export const INVENTORY_LOCATION_HEADER_PREFIXES = liveLabels(() => (Object.freeze([
   Object.freeze({ normalized: 'coffee station', locationKey: t("Coffee Station"), sourceField: 'coffee_station' }),
   Object.freeze({ normalized: 'water storage', locationKey: t("Water Storage"), sourceField: 'water_storage' }),
   Object.freeze({ normalized: 'wine storage', locationKey: t("Wine Storage"), sourceField: 'wine_storage' }),
@@ -23,7 +23,7 @@ export const INVENTORY_LOCATION_HEADER_PREFIXES = Object.freeze([
   Object.freeze({ normalized: 'terrace', locationKey: 'Terrace', sourceField: 'terrace' }),
   Object.freeze({ normalized: 'bar', locationKey: 'Bar', sourceField: 'bar' }),
   Object.freeze({ normalized: 'other', locationKey: 'Other', sourceField: 'other' }),
-])
+])))
 
 /**
  * @param {unknown} value

@@ -8,7 +8,7 @@ import {
   reverseInventoryCountSession,
 } from '../../services/inventoryCountService'
 import { sumPriorCorrectionDeltasBySessionItemId } from './InventoryCountCorrectionReview'
-import { t } from '../../i18n/i18n'
+import { t, liveLabels } from '../../i18n/i18n'
 import { translateStockPlaceName } from '../../lib/stockLabels'
 import { formatInventoryUnitLabel } from '../../lib/inventoryUnitDisplay'
 
@@ -45,10 +45,10 @@ function deltaToneClass(value) {
   return numeric > 0 ? 'is-positive' : 'is-negative'
 }
 
-const VISIBILITY_LABELS = {
+const VISIBILITY_LABELS = liveLabels(() => ({
   blind: t("Blind count"),
   open: t("Open count"),
-}
+}))
 
 function formatSessionDate(value, timeZone = '') {
   return formatVenueDateTime(value, timeZone)

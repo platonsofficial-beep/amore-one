@@ -12,14 +12,14 @@ import { MobileManagerTasksView } from './MobileManagerTasksView'
 import { OperationsUnifiedScreen } from '../operations/OperationsUnifiedScreen'
 import { MobileMenuView } from './MobileMenuView'
 import { MobileProfileView } from './MobileProfileView'
-import { t } from '../../i18n/i18n'
+import { t, liveLabels } from '../../i18n/i18n'
 
-const PORTRAIT_MODULE_TITLES = {
+const PORTRAIT_MODULE_TITLES = liveLabels(() => ({
   team: 'Team',
   settings: 'Settings',
   'time-clock': t("Time clock"),
   insights: 'Insights',
-}
+}))
 
 export function MobileManagerApp({
   activeTab,

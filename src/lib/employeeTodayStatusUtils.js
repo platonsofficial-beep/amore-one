@@ -1,7 +1,7 @@
 import { parseTimeToMinutes } from './shiftHoursUtils'
-import { t } from '../i18n/i18n'
+import { t, liveLabels } from '../i18n/i18n'
 
-export const EMPLOYEE_TODAY_STATUS = Object.freeze({
+export const EMPLOYEE_TODAY_STATUS = liveLabels(() => (Object.freeze({
   on_leave: Object.freeze({
     key: 'on_leave',
     label: t("On leave today"),
@@ -37,7 +37,7 @@ export const EMPLOYEE_TODAY_STATUS = Object.freeze({
     label: t("Unavailable today"),
     priority: 7,
   }),
-})
+})))
 
 function normalizeDateKey(value) {
   const raw = `${value ?? ''}`.trim()

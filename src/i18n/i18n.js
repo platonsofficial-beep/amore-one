@@ -202,6 +202,55 @@ export function t(key, vars) {
   return translate(key, vars)
 }
 
+/**
+ * Label tables defined once at module level would freeze in whichever
+ * language was active when the file first loaded: `const OPTIONS = [{ label: t('All') }]`
+ * never re-runs when the language changes. Wrap the definition instead —
+ * `const OPTIONS = liveLabels(() => [{ label: t('All') }])` — and every read
+ * rebuilds it in the current language, so consumers keep using the plain
+ * array/object/Map they always used. The builder must be pure (no side
+ * effects): it runs once per language, on the first read after a switch.
+ */
+export function liveLabels(build) {
+  let cachedLocale = locale
+  let cached = build()
+  const current = () => {
+    if (cachedLocale !== locale) {
+      cachedLocale = locale
+      cached = build()
+    }
+    return cached
+  }
+  const target = Array.isArray(cached) ? [] : {}
+  return new Proxy(target, {
+    get(_target, prop) {
+      const fresh = current()
+      const value = Reflect.get(fresh, prop, fresh)
+      return typeof value === 'function' ? value.bind(fresh) : value
+    },
+    has(_target, prop) {
+      return prop in current()
+    },
+    ownKeys() {
+      return Reflect.ownKeys(current())
+    },
+    getOwnPropertyDescriptor(_target, prop) {
+      const fresh = current()
+      const descriptor = Reflect.getOwnPropertyDescriptor(fresh, prop)
+      if (!descriptor) return undefined
+      if (Array.isArray(fresh) && prop === 'length') {
+        return { value: fresh.length, writable: true, enumerable: false, configurable: false }
+      }
+      // The proxy target holds no properties of its own, so a reported
+      // descriptor must stay configurable even when the built value is frozen.
+      return { ...descriptor, configurable: true }
+    },
+    getPrototypeOf() {
+      return Object.getPrototypeOf(current())
+    },
+  })
+}
+
 export function useLocale() {
   return useSyncExternalStore(subscribeLocale, getLocale, () => 'en')
 }

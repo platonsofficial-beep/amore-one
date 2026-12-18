@@ -5,7 +5,7 @@
  */
 
 import { INVENTORY_OPERATIONAL_IMPORT_PREVIEW_ACTION } from './inventoryOperationalImportPreview'
-import { t } from '../i18n/i18n'
+import { t, liveLabels } from '../i18n/i18n'
 import { translateStockPlaceName } from './stockLabels'
 
 export const INVENTORY_IMPORT_MAP_PREVIEW_ROW_LIMIT = 5
@@ -24,7 +24,7 @@ const WEEKDAY_NAMES = Object.freeze([
  * ONE fields a manager can assign on Map Columns.
  * `unmapped` clears a column. `ignore` keeps the column out of the import.
  */
-const INVENTORY_IMPORT_COLUMN_FIELD_DEFS = Object.freeze([
+const INVENTORY_IMPORT_COLUMN_FIELD_DEFS = liveLabels(() => (Object.freeze([
   Object.freeze({ id: 'product_name', oneField: t("Product name"), required: true, optional: false, role: 'product_name' }),
   Object.freeze({ id: 'category', oneField: 'Category', required: false, optional: true, role: 'category' }),
   Object.freeze({ id: 'unit', oneField: 'Unit', required: true, optional: false, role: 'unit' }),
@@ -49,14 +49,14 @@ const INVENTORY_IMPORT_COLUMN_FIELD_DEFS = Object.freeze([
   })),
   Object.freeze({ id: 'ignore', oneField: 'Ignore', required: false, optional: false, role: 'ignore' }),
   Object.freeze({ id: 'unmapped', oneField: 'Unmapped', required: false, optional: false, role: 'unmapped' }),
-])
+])))
 
-const COLUMN_FIELD_BY_ID = new Map(
+const COLUMN_FIELD_BY_ID = liveLabels(() => (new Map(
   INVENTORY_IMPORT_COLUMN_FIELD_DEFS.map((field) => [field.id, field]),
-)
+)))
 
 /** Dropdown order: clear, ignore, then ONE fields. */
-export const INVENTORY_IMPORT_COLUMN_FIELD_OPTIONS = Object.freeze(
+export const INVENTORY_IMPORT_COLUMN_FIELD_OPTIONS = liveLabels(() => (Object.freeze(
   [
     COLUMN_FIELD_BY_ID.get('unmapped'),
     COLUMN_FIELD_BY_ID.get('ignore'),
@@ -64,13 +64,13 @@ export const INVENTORY_IMPORT_COLUMN_FIELD_OPTIONS = Object.freeze(
       field.id !== 'ignore' && field.id !== 'unmapped'
     )),
   ].map((field) => Object.freeze({ id: field.id, label: field.oneField })),
-)
+)))
 
-const STANDARD_REQUIRED_COLUMN_FIELDS = Object.freeze([
+const STANDARD_REQUIRED_COLUMN_FIELDS = liveLabels(() => (Object.freeze([
   Object.freeze({ role: 'product_name', label: t("Product name"), message: t("Map a Product name column") }),
   Object.freeze({ role: 'unit', label: 'Unit', message: t("Map a Unit column") }),
   Object.freeze({ role: 'quantity', label: 'Quantity', message: t("Map a Quantity column") }),
-])
+])))
 
 /** Operational sheets repeat these roles on purpose (several storages, one column per weekday). */
 const REPEATABLE_COLUMN_ROLES = new Set([
@@ -621,7 +621,7 @@ export function buildInventoryImportValidateGroups(preview) {
 
 /** @typedef {'blocked'|'decisions_required'|'warnings_only'|'ready'} InventoryImportValidateAssistantState */
 
-const VALIDATE_ASSISTANT_BLOCKER_DEFS = {
+const VALIDATE_ASSISTANT_BLOCKER_DEFS = liveLabels(() => ({
   missing_units: {
     title: t("Products need a unit"),
     explanation: t("Choose a unit for each new product before continuing."),
@@ -642,9 +642,9 @@ const VALIDATE_ASSISTANT_BLOCKER_DEFS = {
     explanation: t("These products cannot continue until their data is fixed or they are skipped."),
     actionHint: null,
   },
-}
+}))
 
-const VALIDATE_ASSISTANT_WARNING_DEFS = {
+const VALIDATE_ASSISTANT_WARNING_DEFS = liveLabels(() => ({
   missing_supplier: {
     title: t("Missing supplier"),
     explanation: t("Supplier is not set. You may continue and assign suppliers later."),
@@ -661,7 +661,7 @@ const VALIDATE_ASSISTANT_WARNING_DEFS = {
     title: t("Source quantity retained as evidence"),
     explanation: t("Spreadsheet quantities are kept as evidence only until you choose a stock policy."),
   },
-}
+}))
 
 /**
  * @param {Array<{ id?: string, title?: string, count?: number, items?: string[] }>|null|undefined} groups

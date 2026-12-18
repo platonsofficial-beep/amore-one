@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import './subscription.css'
 import { BILLING_INTERVALS, SUBSCRIPTION_PRICES, formatEuro, perMonthEquivalent } from '../../lib/subscriptionAccess'
-import { t } from '../../i18n/i18n'
+import { t, liveLabels } from '../../i18n/i18n'
 
-const PLANS = [
+const PLANS = liveLabels(() => ([
   {
     id: 'start',
     name: 'Start',
@@ -23,7 +23,7 @@ const PLANS = [
     detail: t("Up to 5 venues included, unlimited staff"),
     freeMonth: false,
   },
-]
+]))
 
 export function PlansBillingSection({
   venueName = '',

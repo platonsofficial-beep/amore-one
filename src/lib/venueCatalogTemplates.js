@@ -4,7 +4,7 @@ import {
   normalizeDepartmentKey,
   normalizePositionKey,
 } from './departmentCatalogUtils'
-import { t } from '../i18n/i18n'
+import { t, liveLabels } from '../i18n/i18n'
 
 const ALL_VENUE_TYPE_KEYS = Object.freeze([
   'restaurant',
@@ -84,7 +84,7 @@ function defineTemplate(entry) {
   })
 }
 
-export const VENUE_TYPES = deepFreeze([
+export const VENUE_TYPES = liveLabels(() => (deepFreeze([
   defineVenueType({
     key: 'restaurant',
     label: 'Restaurant',
@@ -164,9 +164,9 @@ export const VENUE_TYPES = deepFreeze([
     aliases: ['Quick Service', 'QSR', 'Fast Food'],
     departmentKeys: ['management', 'service_front_of_house', 'kitchen_back_of_house'],
   }),
-])
+])))
 
-export const DEPARTMENT_CATALOG = deepFreeze([
+export const DEPARTMENT_CATALOG = liveLabels(() => (deepFreeze([
   defineDepartment({ key: 'management', label: 'Management', sortOrder: 1, venueTypes: ALL_VENUE_TYPE_KEYS, description: t("Leadership and management.") }),
   defineDepartment({ key: 'service_front_of_house', label: t("Service / Front of House"), sortOrder: 2, venueTypes: FNB_VENUES, aliases: ['Service', 'Front of House', 'FOH', 'Restaurant Service'], description: t("Guest-facing service operations.") }),
   defineDepartment({ key: 'bar_beverage', label: t("Bar / Beverage"), sortOrder: 3, venueTypes: [...FNB_VENUES, 'bakery'], aliases: ['Bar', 'Beverage', 'Drinks', 'Beverage Department'], description: t("Bar and beverage service.") }),
@@ -185,13 +185,13 @@ export const DEPARTMENT_CATALOG = deepFreeze([
   defineDepartment({ key: 'delivery', label: 'Delivery', sortOrder: 16, venueTypes: ['restaurant', 'cafe', 'bistro', 'bakery', 'fast_casual'], description: t("Delivery operations.") }),
   defineDepartment({ key: 'guest_relations', label: t("Guest Relations"), sortOrder: 17, venueTypes: HOSPITALITY_VENUES, description: t("Guest relations and experience.") }),
   defineDepartment({ key: 'laundry', label: 'Laundry', sortOrder: 18, venueTypes: ['hotel', 'resort', 'event_venue', 'beach_club'], description: t("Laundry operations.") }),
-])
+])))
 
 function pos(entry) {
   return definePosition(entry)
 }
 
-export const POSITION_CATALOG = deepFreeze([
+export const POSITION_CATALOG = liveLabels(() => (deepFreeze([
   pos({ key: 'owner', label: 'Owner', departmentKey: 'management', seniority: 5, sortOrder: 1, venueTypes: ALL_VENUE_TYPE_KEYS, defaultForVenueTypes: [], optionalForVenueTypes: ALL_VENUE_TYPE_KEYS }),
   pos({ key: 'general_manager', label: t("General Manager"), departmentKey: 'management', seniority: 5, sortOrder: 2, aliases: ['GM'], venueTypes: ALL_VENUE_TYPE_KEYS, defaultForVenueTypes: ['restaurant', 'bar', 'hotel', 'resort'], optionalForVenueTypes: ALL_VENUE_TYPE_KEYS }),
   pos({ key: 'operations_manager', label: t("Operations Manager"), departmentKey: 'management', seniority: 5, sortOrder: 3, venueTypes: ALL_VENUE_TYPE_KEYS, defaultForVenueTypes: [], optionalForVenueTypes: ALL_VENUE_TYPE_KEYS }),
@@ -350,7 +350,7 @@ export const POSITION_CATALOG = deepFreeze([
   pos({ key: 'guest_experience_agent', label: t("Guest Experience Agent"), departmentKey: 'guest_relations', seniority: 2, sortOrder: 3, venueTypes: HOSPITALITY_VENUES, defaultForVenueTypes: [], optionalForVenueTypes: ['hotel', 'resort', 'beach_club'] }),
   pos({ key: 'guest_relations_supervisor', label: t("Guest Relations Supervisor"), departmentKey: 'guest_relations', seniority: 4, sortOrder: 4, venueTypes: HOSPITALITY_VENUES, defaultForVenueTypes: [], optionalForVenueTypes: ['hotel', 'resort'] }),
   pos({ key: 'guest_relations_manager', label: t("Guest Relations Manager"), departmentKey: 'guest_relations', seniority: 5, sortOrder: 5, venueTypes: HOSPITALITY_VENUES, defaultForVenueTypes: [], optionalForVenueTypes: ['hotel', 'resort'] }),
-])
+])))
 
 export const VENUE_CATALOG_TEMPLATES = deepFreeze({
   restaurant: defineTemplate({
@@ -439,9 +439,9 @@ export const VENUE_CATALOG_TEMPLATES = deepFreeze({
   }),
 })
 
-const venueTypeByKey = new Map(VENUE_TYPES.map((entry) => [entry.key, entry]))
-const departmentByKey = new Map(DEPARTMENT_CATALOG.map((entry) => [entry.key, entry]))
-const positionByKey = new Map(POSITION_CATALOG.map((entry) => [entry.key, entry]))
+const venueTypeByKey = liveLabels(() => (new Map(VENUE_TYPES.map((entry) => [entry.key, entry]))))
+const departmentByKey = liveLabels(() => (new Map(DEPARTMENT_CATALOG.map((entry) => [entry.key, entry]))))
+const positionByKey = liveLabels(() => (new Map(POSITION_CATALOG.map((entry) => [entry.key, entry]))))
 
 function normalizeVenueTypeKey(value) {
   const normalized = `${value ?? ''}`.trim().toLowerCase()

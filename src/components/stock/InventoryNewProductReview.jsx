@@ -24,7 +24,7 @@ import { getSuppliers } from '../../services/supplierService'
 import { InventoryImportLocationAllocationEditor } from './InventoryImportLocationAllocationEditor'
 import { formatOperationalImportPreviewValue } from './InventoryOperationalImportPreview'
 import { WorkspaceStorageSelector } from './WorkspaceStorageSelector'
-import { t } from '../../i18n/i18n'
+import { t, liveLabels } from '../../i18n/i18n'
 import { translateStockCatalogTerm } from '../../lib/stockLabels'
 import { formatInventoryUnitLabel } from '../../lib/inventoryUnitDisplay'
 
@@ -43,14 +43,14 @@ import { formatInventoryUnitLabel } from '../../lib/inventoryUnitDisplay'
 
 /** @typedef {'all'|'missing_units'|'missing_storage'|'missing_supplier'|'new_products'|'duplicate_products'} NewProductFilterId */
 
-export const INVENTORY_NEW_PRODUCT_FILTERS = Object.freeze([
+export const INVENTORY_NEW_PRODUCT_FILTERS = liveLabels(() => (Object.freeze([
   { id: 'all', label: 'All' },
   { id: 'missing_units', label: t("Missing Units") },
   { id: 'missing_storage', label: t("Missing Destination") },
   { id: 'missing_supplier', label: t("Missing Supplier") },
   { id: 'new_products', label: t("New Products") },
   { id: 'duplicate_products', label: 'Duplicates' },
-])
+])))
 
 /**
  * @param {NewProductDraftValue} merged

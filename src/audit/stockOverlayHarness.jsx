@@ -10,7 +10,7 @@ import { StockOrdersView } from '../components/stock/StockOrdersView'
 import { StockProductHistoryDrawer } from '../components/stock/StockProductHistoryDrawer'
 import { StaffShelfCountSheet } from '../components/stock/StaffShelfCountSheet'
 import { StockSuppliersView } from '../components/stock/StockSuppliersView'
-import { t } from '../i18n/i18n'
+import { t, liveLabels } from '../i18n/i18n'
 
 const SUPPLIERS = [
   ['sup-1', 'MEDITERRANEAN BEVERAGE PARTNERS', 'Elena Costa', 'orders@mbp.example', '+357 99 100001'],
@@ -90,7 +90,7 @@ const PRODUCTS = Array.from({ length: 182 }, (_, index) => {
   }
 })
 
-const ORDER = {
+const ORDER = liveLabels(() => ({
   id: 'order-7',
   orderNumber: 7,
   status: 'draft',
@@ -123,7 +123,7 @@ const ORDER = {
       totalPrice: 28,
     },
   ],
-}
+}))
 
 const ORDER_GROUPS = SUPPLIERS.map((supplier) => ({
   groupKey: supplier.id,

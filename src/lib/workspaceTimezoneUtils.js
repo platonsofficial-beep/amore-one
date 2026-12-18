@@ -1,10 +1,10 @@
 import { getDefaultWorkspaceTimezone } from './workspaceProfileOptions'
 import { normalizeLocationDisplayValue } from './workspaceProfileUtils'
-import { t } from '../i18n/i18n'
+import { t, liveLabels } from '../i18n/i18n'
 
 export const BROWSER_DEFAULT_TIMEZONE_VALUE = ''
 
-const CURATED_TIMEZONE_GROUPS = [
+const CURATED_TIMEZONE_GROUPS = liveLabels(() => ([
   {
     id: 'europe',
     label: 'Europe',
@@ -123,9 +123,9 @@ const CURATED_TIMEZONE_GROUPS = [
       },
     ],
   },
-]
+]))
 
-const EXTENDED_SEARCH_TIMEZONES = [
+const EXTENDED_SEARCH_TIMEZONES = liveLabels(() => ([
   { value: 'America/Phoenix', cityLabel: 'Phoenix', aliases: ['arizona', 'mst'] },
   { value: 'America/Anchorage', cityLabel: 'Anchorage', aliases: ['alaska', 'akst'] },
   { value: 'Pacific/Honolulu', cityLabel: 'Honolulu', aliases: ['hawaii', 'hst'] },
@@ -134,7 +134,7 @@ const EXTENDED_SEARCH_TIMEZONES = [
   { value: 'Asia/Hong_Kong', cityLabel: t("Hong Kong"), aliases: ['hong kong', 'hk'] },
   { value: 'Asia/Seoul', cityLabel: 'Seoul', aliases: ['korea', 'kr', 'kst'] },
   { value: 'Asia/Kolkata', cityLabel: 'Kolkata', aliases: ['india', 'in', 'ist'] },
-]
+]))
 
 const VENUE_TIMEZONE_RULES = [
   { timeZone: 'Europe/Nicosia', countries: ['cyprus', 'cy'], cities: ['nicosia'] },
