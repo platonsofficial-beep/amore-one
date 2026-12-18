@@ -71,10 +71,10 @@ export function failureMessage(result) {
   if (reason === 'outside') {
     const distance = Number(result?.distance_m)
     const shown = Number.isFinite(distance) ? distance : '—'
-    return `You're not at the venue (about ${shown} m away).`
+    return t("You're not at the venue (about {{distance}} m away).", { distance: shown })
   }
-  if (reason === 'poor_accuracy') return POOR_ACCURACY_MESSAGE
-  if (reason === 'no_location') return LOCATION_OFF_MESSAGE
+  if (reason === 'poor_accuracy') return t(POOR_ACCURACY_MESSAGE)
+  if (reason === 'no_location') return t(LOCATION_OFF_MESSAGE)
   if (reason === 'already_clocked_in') return t("You are already clocked in.")
   if (reason === 'not_clocked_in') return t("Clock in before you clock out.")
   if (reason === 'already_on_break') return t("You are already on a break.")
@@ -101,12 +101,12 @@ export function formatClockTime(date, timeZone = '') {
 export function clockInMessage(result, clockedAt = new Date(), timeZone = '') {
   if (!result?.ok) return failureMessage(result)
   const time = formatClockTime(result.clockedAt ?? clockedAt, timeZone)
-  const parts = [`You are clocked in at ${time}.`]
+  const parts = [t('You are clocked in at {{time}}.', { time })]
   if (result.is_late) {
     const late = Number(result.late_minutes) || 0
-    parts.push(`Late by ${late} min.`)
+    parts.push(t('Late by {{count}} min.', { count: late }))
   }
-  if (result.pending_approval) parts.push('Sent to your manager for approval.')
+  if (result.pending_approval) parts.push(t('Sent to your manager for approval.'))
   return parts.join(' ')
 }
 
@@ -120,7 +120,7 @@ export function attendanceErrorMessage(error) {
   const message = `${error?.message ?? ''}`.trim()
   const lowered = message.toLowerCase()
   if (!message || lowered.includes('failed to fetch') || lowered.includes('network')) {
-    return OFFLINE_MESSAGE
+    return t(OFFLINE_MESSAGE)
   }
   if (lowered.includes('owner_only')) return t("Only the owner can save the venue location.")
   if (lowered.includes('note_required') || lowered.includes('reason_required')) {
@@ -161,7 +161,7 @@ export function formatSignedHours(differenceMinutes) {
 }
 
 export function formatWorkingLabel(totalMinutes) {
-  return `Working ${formatHoursMinutes(totalMinutes)}`
+  return t('Working {{duration}}', { duration: formatHoursMinutes(totalMinutes) })
 }
 
 function timeToMinutes(value) {

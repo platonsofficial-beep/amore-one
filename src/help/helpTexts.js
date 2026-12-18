@@ -1,4 +1,4 @@
-import { t } from '../i18n/i18n'
+import { t, liveLabels } from '../i18n/i18n'
 /**
  * Help mode copy, keyed by the stable ids used in data-help.
  *
@@ -8,7 +8,7 @@ import { t } from '../i18n/i18n'
  */
 export const HELP_DEFAULT_LOCALE = 'en'
 
-export const HELP_CATALOG = {
+export const HELP_CATALOG = liveLabels(() => ({
   'nav.today': {
     title: { en: 'Today' },
     body: { en: t("Opens the home screen: who is working, what is booked, and what needs attention right now.") },
@@ -285,7 +285,7 @@ export const HELP_CATALOG = {
     title: { en: 'System' },
     body: { en: t("Shows workspace system details.") },
   },
-}
+}))
 
 export function getHelpCopy(id, locale = HELP_DEFAULT_LOCALE) {
   const entry = HELP_CATALOG[`${id ?? ''}`.trim()]

@@ -1,5 +1,5 @@
 import { isHostRole, normalizeWorkspaceRole } from './membershipRoles'
-import { t } from '../i18n/i18n'
+import { t, liveLabels } from '../i18n/i18n'
 
 export const STAFF_HOST_PERSONAL_VIEWS = ['my-week', 'account', 'clock', 'notifications']
 
@@ -23,7 +23,7 @@ export function canOpenStaffHostPersonalView(access, view) {
   return isStaffOrHostRole(access) && isStaffHostPersonalView(view)
 }
 
-export const MY_WEEK_NAV_ITEM = { id: 'my-week', label: t("My week"), icon: '◔' }
+export const MY_WEEK_NAV_ITEM = liveLabels(() => ({ id: 'my-week', label: t("My week"), icon: '◔' }))
 
 export function withStaffHostRailItems(items, access) {
   const source = Array.isArray(items) ? items : []

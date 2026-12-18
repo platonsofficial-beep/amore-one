@@ -1,4 +1,4 @@
-import { t } from '../i18n/i18n'
+import { t, liveLabels } from '../i18n/i18n'
 
 export const NAV_ITEMS = [
   { id: 'today', label: 'Today', icon: '◈' },
@@ -33,7 +33,7 @@ export const OPERATIONS_SECTIONS = [
   { id: 'checklists', label: 'Checklists' },
 ]
 
-export const MODULE_LABELS = {
+export const MODULE_LABELS = liveLabels(() => ({
   today: 'Today',
   reservations: 'Reservations',
   team: 'Team',
@@ -49,7 +49,7 @@ export const MODULE_LABELS = {
   clock: t("Clock in/out"),
   notifications: 'Notifications',
   chat: 'Chat',
-}
+}))
 
 const LEGACY_ACTIVE_VIEW_MAP = {
   dashboard: { activeView: 'today' },

@@ -258,7 +258,7 @@ export function AttendanceClockScreen({
       setRequest({
         action,
         coords: null,
-        message: error?.code === 'no_location' ? failureMessage({ ok: false, reason: 'no_location' }) : POOR_ACCURACY_MESSAGE,
+        message: error?.code === 'no_location' ? failureMessage({ ok: false, reason: 'no_location' }) : t(POOR_ACCURACY_MESSAGE),
       })
       setNote('')
       return null
@@ -341,7 +341,7 @@ export function AttendanceClockScreen({
   async function sendRequest() {
     const trimmed = note.trim()
     if (!trimmed) {
-      setMessage('Add a short note for your manager.')
+      setMessage(t('Add a short note for your manager.'))
       return
     }
     if (isOffline()) {
@@ -386,7 +386,7 @@ export function AttendanceClockScreen({
     const entry = snapshot.entries[0]
     const reason = editReason.trim()
     if (!reason) {
-      setMessage('Add a short note for your manager.')
+      setMessage(t('Add a short note for your manager.'))
       return
     }
     setBusy(true)
@@ -399,7 +399,7 @@ export function AttendanceClockScreen({
       })
       setShowEdit(false)
       setEditReason('')
-      setMessage('Sent to your manager for approval.')
+      setMessage(t('Sent to your manager for approval.'))
     } catch (error) {
       setMessage(attendanceErrorMessage(error))
     } finally {
@@ -543,7 +543,7 @@ export function AttendanceClockScreen({
               setShowEdit((open) => !open)
             }}
           >
-            ✎ Request a time change
+            {t('✎ Request a time change')}
           </button>
         ) : null}
         {showEdit && canRequestChange ? (

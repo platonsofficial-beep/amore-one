@@ -264,6 +264,18 @@
   margin: 0;
 }
 
+.subscription-plan-badges {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.subscription-plan-card.is-current {
+  border-color: var(--one-gold);
+}
+
 .subscription-plan-badge {
   flex: 0 0 auto;
   padding: 4px 8px;

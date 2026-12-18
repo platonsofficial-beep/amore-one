@@ -161,7 +161,7 @@ export function FloorTableScheduleCard({
             disabled={isSaving}
             onClick={() => onNewReservation?.()}
           >
-            + New reservation
+            {t('+ New reservation')}
           </button>
         </footer>
       </div>

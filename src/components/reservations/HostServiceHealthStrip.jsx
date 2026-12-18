@@ -86,7 +86,7 @@ export function HostServiceHealthStrip({
 
       {arrivalWave ? (
         <p className="host-service-health-wave" role="status">
-          Heavy wave {arrivalWave.windowLabel} · {arrivalWave.count} guests
+          {t('Heavy wave {{window}} · {{count}} guest', { window: arrivalWave.windowLabel, count: arrivalWave.count })}
         </p>
       ) : null}
 

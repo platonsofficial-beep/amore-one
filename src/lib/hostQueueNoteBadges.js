@@ -1,9 +1,9 @@
 import { stripCustomerTypeFromNotes } from './reservationCustomerType'
 import { stripPurposeFromNotes } from './reservationPurpose'
 import { stripSeatingAssignmentFromNotes } from './seatingAssignment'
-import { t } from '../i18n/i18n'
+import { t, liveLabels } from '../i18n/i18n'
 
-const NOTE_BADGE_RULES = [
+const NOTE_BADGE_RULES = liveLabels(() => ([
   { id: 'extra-chair-note', label: '🪑 Extra chair', patterns: [/extra\s+chair/i, /additional\s+chair/i] },
   { id: 'baby-chair', label: t("Baby chair"), patterns: [/high\s+chair/i, /baby\s+chair/i] },
   { id: 'allergy', label: '⚠ Allergy', patterns: [/allerg/i], sensitive: true, title: t("Sensitive health data") },
@@ -12,7 +12,7 @@ const NOTE_BADGE_RULES = [
   { id: 'accessibility', label: '♿ Accessibility', patterns: [/wheelchair/i, /accessibility/i, /accessible/i] },
   { id: 'window', label: 'Window', patterns: [/\bwindow\b/i] },
   { id: 'vip', label: 'VIP', patterns: [/\bvip\b/i, /\bv\.v\.i\.p\b/i] },
-]
+]))
 
 export const HOST_QUEUE_NOTE_BADGE_MAX_VISIBLE = 2
 

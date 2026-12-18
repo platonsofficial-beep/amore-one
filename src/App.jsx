@@ -1,6 +1,6 @@
 import { Fragment, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './lib/supabaseClient'
-import { getLocale, subscribeLocale, t, uiLocale, upper, useLocale } from './i18n/i18n'
+import { getLocale, subscribeLocale, t, uiLocale, upper, useLocale, liveLabels } from './i18n/i18n'
 import { resolveDemoDisplayName } from './lib/demoAttendance'
 import { applyDemoProfile } from './lib/demoMediaDataset'
 import { startVisibleInterval } from './lib/visibleInterval'
@@ -129,7 +129,7 @@ import { HostLoadNotice } from './components/reservations/HostLoadNotice'
 import { formatHostLoadError, isHostLoadFailureMessage } from './lib/hostLoadNotice'
 import { withTimeout } from './lib/withTimeout'
 import { loadTeamRoster } from './lib/teamRosterLoad'
-import { translateKnownLabel } from './lib/areaLabels'
+import { translateKnownLabel, translatePlaceLabel } from './lib/areaLabels'
 import { LocaleDateField } from './components/LocaleDateField'
 import { isLoadFailureMessage, logLoadFailure, presentLoadFailure } from './lib/userFacingLoadError'
 import { LoadFailureBanner } from './components/shell/LoadFailureBanner'
@@ -890,23 +890,23 @@ function formatScheduleCellCoverageDetail(cell) {
 function formatTemplateRequiredCount(minRequired, maxRequired) {
   if (minRequired === null) return null
   if (minRequired === maxRequired) {
-    return `${minRequired} Employee${minRequired === 1 ? '' : 's'}`
+    return t('{{count}} Employee', { count: minRequired })
   }
-  return `${minRequired}–${maxRequired} Employees`
+  return t('{{min}}–{{max}} Employees', { min: minRequired, max: maxRequired })
 }
 
 function getEmployeeWorkloadStatus(scheduledHours, weeklyTarget) {
   const tracker = getEmployeeHoursTrackerState(scheduledHours, weeklyTarget)
 
   if (tracker.status === 'over') {
-    return { label: 'Overtime', tone: 'overtime', icon: '🔴' }
+    return { label: t('Overtime'), tone: 'overtime', icon: '🔴' }
   }
 
   if (tracker.status === 'complete' || (tracker.hasTarget && tracker.barWidth >= 85)) {
     return { label: t("Near Limit"), tone: 'near-limit', icon: '🟡' }
   }
 
-  return { label: 'Available', tone: 'available', icon: '🟢' }
+  return { label: t('Available'), tone: 'available', icon: '🟢' }
 }
 
 function doesShiftMatchScheduleVisualFilter(shift, employeeName, { focusedEmployeeId, searchNeedle }) {
@@ -1580,19 +1580,19 @@ function employeePositionOptionValuesMatch(left, right) {
   return positionLabelsMatch(left, right)
 }
 
-const EMPLOYEE_SHIFT_OPTIONS = [
+const EMPLOYEE_SHIFT_OPTIONS = liveLabels(() => ([
   { value: t("Flexible / Rotating"), label: t("Flexible / Rotating") },
   { value: 'Morning', label: 'Morning' },
   { value: 'Evening', label: 'Evening' },
   { value: 'Night', label: 'Night' },
-]
+]))
 
-const EMPLOYEE_STATUS_OPTIONS = [
+const EMPLOYEE_STATUS_OPTIONS = liveLabels(() => ([
   { value: 'Working', label: 'Working' },
   { value: 'Break', label: 'Break' },
   { value: t("Day Off"), label: t("Day Off") },
   { value: 'Leave', label: 'Leave' },
-]
+]))
 
 function computeEmployeePremiumSelectPosition(anchorRect) {
   const viewportPadding = 16
@@ -2432,7 +2432,7 @@ function EmployeePremiumAdditionalPositionsField({
     setRemoveError('')
 
     if (employeePositionOptionValuesMatch(position.label, primaryPosition)) {
-      setRemoveBlockNotice('This position is currently the employee\'s Primary Position. Select a different Primary Position before removing it.')
+      setRemoveBlockNotice(t("This position is currently the employee's Primary Position. Select a different Primary Position before removing it."))
       return
     }
 
@@ -2557,7 +2557,7 @@ function EmployeePremiumAdditionalPositionsField({
           </h4>
           <div className="employee-premium-custom-position-remove-body">
             <p className="employee-premium-custom-position-remove-lead">
-              &ldquo;{removePending.label}&rdquo; will be removed from this employee.
+              {t('“{{name}}” will be removed from this employee.', { name: removePending.label })}
             </p>
             <p className="employee-premium-custom-position-remove-followup">
               {t("If no other employee uses this position, it will also be removed from the workspace catalog after you save this employee.")}
@@ -2817,7 +2817,7 @@ function EmployeePremiumIdentitySection({
                   </button>
                   {isOccupied ? (
                     <span className="employee-premium-identity-swatch-occupied-label">
-                      Used by {occupantLabel}
+                      {t('Used by {{name}}', { name: occupantLabel })}
                     </span>
                   ) : null}
                 </div>
@@ -4309,9 +4309,9 @@ function ScheduleView({
 
   const getShiftIndicator = (shift) => {
     const period = getShiftPeriod(shift)
-    if (period === 'Morning') return { label: 'Morning', className: 'shift-indicator morning' }
-    if (period === 'Evening') return { label: 'Evening', className: 'shift-indicator evening' }
-    return { label: 'Night', className: 'shift-indicator night' }
+    if (period === 'Morning') return { label: t('Morning'), className: 'shift-indicator morning' }
+    if (period === 'Evening') return { label: t('Evening'), className: 'shift-indicator evening' }
+    return { label: t('Night'), className: 'shift-indicator night' }
   }
 
   const getShiftStatusClass = (status) => {
@@ -5538,7 +5538,7 @@ function ScheduleView({
     const employeeId = `${employee?.id ?? ''}`.trim()
     if (!employeeId || !canEditSchedule) return
 
-    const employeeName = employee.full_name || employee.name || 'Staff'
+    const employeeName = employee.full_name || employee.name || t('Staff')
     setAvailabilityEditor({
       employeeId,
       employeeName,
@@ -6157,7 +6157,7 @@ function ScheduleView({
                       </p>
                     ) : (
                       visibleStaffMembers.map((employee) => {
-                        const employeeName = employee.full_name || employee.name || 'Staff'
+                        const employeeName = employee.full_name || employee.name || t('Staff')
                         const employeeKey = String(employee.id)
                         const displayNameLabel = staffAvailabilityDisplayLabels.get(employeeKey) || employeeName
                         const positionLabel = getEmployeePrimaryPosition(employee)
@@ -6175,7 +6175,7 @@ function ScheduleView({
                             loadFailed: scheduleAvailabilityOverlay.loadFailed,
                           },
                         )
-                        const chipStatusLabel = workloadStatus.label === 'Available'
+                        const chipStatusLabel = workloadStatus.tone === 'available'
                           ? availabilityLabel
                           : `${availabilityLabel} · ${workloadStatus.label}`
 
@@ -6194,7 +6194,7 @@ function ScheduleView({
                                 event.stopPropagation()
                                 handleEmployeeChipFocusToggle(employee.id)
                               }}
-                              aria-label={`${isEmployeeFocused ? t("Clear focus for") : 'Focus'} ${employeeName}, ${chipStatusLabel}, ${hoursTracker.primaryLabel}${hoursTracker.status === 'over' ? ', over weekly hours' : ''}, ${positionLabel}`}
+                              aria-label={`${isEmployeeFocused ? t("Clear focus for") : t('Focus')} ${employeeName}, ${chipStatusLabel}, ${hoursTracker.primaryLabel}${hoursTracker.status === 'over' ? t(', over weekly hours') : ''}, ${positionLabel}`}
                               aria-pressed={isEmployeeFocused}
                             >
                               <span className="schedule-staff-chip-identity">
@@ -6493,11 +6493,11 @@ function ScheduleView({
                       </header>
 
                       {isCustomRow ? (
-                        <p className="schedule-shift-staff-ratio" aria-label={`${cell.assignedCount} custom ${cell.assignedCount === 1 ? 'shift' : 'shifts'}`}>
-                          <span className="schedule-shift-staff-ratio-value">{cell.assignedCount} custom</span>
+                        <p className="schedule-shift-staff-ratio" aria-label={t('{{count}} custom shift', { count: cell.assignedCount })}>
+                          <span className="schedule-shift-staff-ratio-value">{t('{{count}} custom', { count: cell.assignedCount })}</span>
                         </p>
                       ) : (
-                      <p className="schedule-shift-staff-ratio" aria-label={`${cell.assignedCount} of ${cell.requiredCount} staff scheduled`}>
+                      <p className="schedule-shift-staff-ratio" aria-label={t('{{assigned}} of {{required}} staff scheduled', { assigned: cell.assignedCount, required: cell.requiredCount })}>
                         <span className="schedule-shift-staff-ratio-value schedule-shift-staff-ratio-full">
                           {t('{{assigned}} / {{required}} scheduled', {
                             assigned: cell.assignedCount,
@@ -6575,13 +6575,13 @@ function ScheduleView({
                                       employeeName,
                                       isOverWeeklyHours ? 'over weekly hours' : '',
                                       assignedDayMarker ? formatScheduleDayMarkerLabel(assignedDayMarker) : '',
-                                      customTimeLabel ? `custom time ${customTimeLabel}` : '',
+                                      customTimeLabel ? t('custom time {{time}}', { time: customTimeLabel }) : '',
                                     ].filter(Boolean).join(', ')}
                                   >
                                     <span className="schedule-assigned-pill-name">{displayNameLabel}</span>
                                     {isOverWeeklyHours ? <span className="schedule-assigned-pill-hours">{t("Over weekly hours")}</span> : null}
                                     <ScheduleDayMarker marker={assignedDayMarker} className="schedule-assigned-pill-availability" />
-                                    {customTimeLabel ? <span className="schedule-assigned-pill-custom">Custom {customTimeLabel}</span> : null}
+                                    {customTimeLabel ? <span className="schedule-assigned-pill-custom">{t('Custom {{time}}', { time: customTimeLabel })}</span> : null}
                                   </button>
                                 </li>
                               )
@@ -6986,8 +6986,8 @@ function ScheduleView({
           {departmentGroups.map((group) => (
             <section key={group.department} className="roster-department-card">
               <div className="roster-department-heading">
-                <h4>{group.department}</h4>
-                <span>{group.shifts.length} shift{group.shifts.length === 1 ? '' : 's'}</span>
+                <h4>{translatePlaceLabel(group.department)}</h4>
+                <span>{t('{{count}} shift', { count: group.shifts.length })}</span>
               </div>
 
               {group.shifts.length === 0 ? (
@@ -7015,10 +7015,10 @@ function ScheduleView({
                         </div>
                         <div className="roster-shift-meta">
                           <span>{formatTimeRange24(shift.startTime, shift.endTime, ' – ')}</span>
-                          <span>{shift.area || t("Guest floor")}</span>
+                          <span>{shift.area ? translateKnownLabel(shift.area) : t("Guest floor")}</span>
                         </div>
                         <div className="roster-shift-footer">
-                          <span className={`status-pill ${getShiftStatusClass(shift.status)}`}>{shift.status || 'Scheduled'}</span>
+                          <span className={`status-pill ${getShiftStatusClass(shift.status)}`}>{translateKnownLabel(shift.status || 'Scheduled')}</span>
                           <span className={indicator.className}>{indicator.label}</span>
                         </div>
                       </button>
@@ -7221,7 +7221,7 @@ function ScheduleView({
             </div>
 
             <p className="template-delete-copy">
-              Copy {weekRangeLabel(browseWeekDays)} into {weekRangeLabel(weekDays)}? Existing shifts in the current week will be replaced only after confirmation.
+              {t('Copy {{from}} into {{to}}? Existing shifts in the current week will be replaced only after confirmation.', { from: weekRangeLabel(browseWeekDays), to: weekRangeLabel(weekDays) })}
             </p>
 
             {assignmentError ? <div className="staff-status-banner">{assignmentError}</div> : null}
@@ -7240,7 +7240,7 @@ function ScheduleView({
             <div className="drawer-header">
               <div>
                 <p className="eyebrow">{t("Copy day")}</p>
-                <h3>Copy {copyDaySourceDay.label} assignments</h3>
+                <h3>{t('Copy {{day}} assignments', { day: copyDaySourceDay.label })}</h3>
               </div>
               <button type="button" className="icon-btn" onClick={() => setIsCopyDayModalOpen(false)}>✕</button>
             </div>
@@ -7266,7 +7266,7 @@ function ScheduleView({
 
             {copyDayTargetShiftCount > 0 ? (
               <p className="template-delete-copy">
-                {copyDayTargetShiftCount} assignment{copyDayTargetShiftCount === 1 ? '' : 's'} already exist on the target day. Copying will replace them.
+                {t('{{count}} assignment already exists on the target day. Copying will replace them.', { count: copyDayTargetShiftCount })}
               </p>
             ) : copyDayWillReplaceTarget ? (
               <p className="template-delete-copy">
@@ -7274,7 +7274,7 @@ function ScheduleView({
               </p>
             ) : (
               <p className="template-delete-copy">
-                All assignments from {copyDaySourceDay.label} will be copied to the selected day.
+                {t('All assignments from {{day}} will be copied to the selected day.', { day: copyDaySourceDay.label })}
               </p>
             )}
 
@@ -7296,7 +7296,7 @@ function ScheduleView({
             <div className="drawer-header">
               <div>
                 <p className="eyebrow">{t("Clear day")}</p>
-                <h3>Remove all {clearDayTarget.label} assignments?</h3>
+                <h3>{t('Remove all {{day}} assignments?', { day: clearDayTarget.label })}</h3>
               </div>
               <button type="button" className="icon-btn" onClick={() => setIsClearDayModalOpen(false)}>✕</button>
             </div>
@@ -7324,7 +7324,7 @@ function ScheduleView({
             <div className="drawer-header">
               <div>
                 <p className="eyebrow">{t("Copy week")}</p>
-                <h3>Copy {weekRangeLabel(weekDays)} to another week</h3>
+                <h3>{t('Copy {{range}} to another week', { range: weekRangeLabel(weekDays) })}</h3>
               </div>
               <button type="button" className="icon-btn" onClick={() => setIsCopyWeekModalOpen(false)}>✕</button>
             </div>
@@ -7451,7 +7451,7 @@ function ScheduleView({
             <p className="schedule-capacity-edit-date">
               {capacityEditPending.day?.label}
               {' · '}
-              Template default: {getTemplateDefaultRequiredCount(capacityEditPending.template)}
+              {t('Template default: {{count}}', { count: getTemplateDefaultRequiredCount(capacityEditPending.template) })}
             </p>
 
             <div className="schedule-capacity-edit-stepper">
@@ -7503,7 +7503,7 @@ function ScheduleView({
           <div className="employee-modal blend-compact-modal" onClick={(event) => event.stopPropagation()}>
             <div className="drawer-header">
               <div>
-                <h3>Copy shift to {cellCopyPending.mode === 'next-day' ? 'next day' : 'rest of week'}?</h3>
+                <h3>{cellCopyPending.mode === 'next-day' ? t('Copy shift to next day?') : t('Copy shift to rest of week?')}</h3>
               </div>
               <button type="button" className="icon-btn" onClick={() => setCellCopyPending(null)}>✕</button>
             </div>
@@ -7872,9 +7872,9 @@ function ScheduleView({
 
             <form className="employee-form" onSubmit={handleSaveAssignmentTimeEdit}>
               <div className="assignment-context-card">
-                <h4>{assignmentTimeEdit.shift.employees?.full_name || assignmentTimeEdit.shift.employeeName || 'Employee'}</h4>
+                <h4>{assignmentTimeEdit.shift.employees?.full_name || assignmentTimeEdit.shift.employeeName || t('Employee')}</h4>
                 <p>{formatScheduleShiftDisplayName(assignmentTimeEdit.template.name)}</p>
-                <p>Template: {formatTimeRange24(assignmentTimeEdit.template.startTime, assignmentTimeEdit.template.endTime)}</p>
+                <p>{t('Template: {{range}}', { range: formatTimeRange24(assignmentTimeEdit.template.startTime, assignmentTimeEdit.template.endTime) })}</p>
               </div>
 
               <div className="assignment-time-mode">
@@ -7958,7 +7958,7 @@ function ScheduleView({
                 </p>
               ) : (
                 <p className="template-delete-copy">
-                  Reset to template time ({formatTimeRange24(assignmentTimeEdit.template.startTime, assignmentTimeEdit.template.endTime)}).
+                  {t('Reset to template time ({{range}}).', { range: formatTimeRange24(assignmentTimeEdit.template.startTime, assignmentTimeEdit.template.endTime) })}
                 </p>
               )}
 
@@ -8107,14 +8107,14 @@ function ScheduleView({
 }
 
 
-const HOST_LIST_SORTS = [
+const HOST_LIST_SORTS = liveLabels(() => ([
   { id: 'service', label: t("Service order") },
   { id: 'time', label: 'Time' },
   { id: 'table', label: 'Table' },
   { id: 'guest', label: t("Guest name") },
   { id: 'status', label: 'Status' },
   { id: 'party', label: t("Guest count") },
-]
+]))
 const RESERVATION_WORKSPACE_VIEWS = [
   { id: 'operations', label: 'Operations' },
   { id: 'timeline', label: 'Timeline' },
@@ -8608,7 +8608,7 @@ function ReservationsWorkspaceSegmentControl({ value, onChange }) {
   )
 }
 
-const COMMAND_PALETTE_ACTIONS = [
+const COMMAND_PALETTE_ACTIONS = liveLabels(() => ([
   { id: 'create-reservation', label: t("Create reservation"), subtitle: t("Open full reservation form"), icon: '＋', keywords: ['new reservation', 'add reservation', 'book'] },
   { id: 'create-walk-in', label: t("Create walk-in"), subtitle: t("Seat a walk-in party now"), icon: '🚶', keywords: ['walk in', 'walk-in', 'walkin'] },
   { id: 'seat-guest', label: t("Seat guest"), subtitle: t("Mark selected or matched guest as seated"), icon: '🪑', keywords: ['seat', 'seat guest', 'seat table'] },
@@ -8619,7 +8619,7 @@ const COMMAND_PALETTE_ACTIONS = [
   { id: 'merge-tables', label: t("Merge tables"), subtitle: t("Open floor plan · Shift + click two tables"), icon: '⊕', keywords: ['merge', 'merge tables', 'combine'] },
   { id: 'split-tables', label: t("Split tables"), subtitle: t("Open floor plan · Right-click merged table"), icon: '⊖', keywords: ['split', 'split tables', 'unmerge'] },
   { id: 'find-available-table', label: t("Find available table"), subtitle: t("Jump to the next open table"), icon: '◎', keywords: ['available', 'open table', 'find table'] },
-]
+]))
 
 function commandPaletteFuzzyScore(needle, haystack) {
   const query = `${needle ?? ''}`.trim().toLowerCase()
@@ -9181,7 +9181,7 @@ const FLOOR_PLAN_FUTURE_MODULES = {
   cleaningQueue: null,
 }
 
-const FLOOR_TABLE_STATUS_META = {
+const FLOOR_TABLE_STATUS_META = liveLabels(() => ({
   available: { label: 'Available', tone: 'available' },
   upcoming: { label: 'Upcoming', tone: 'confirmed' },
   booked: { label: 'Booked', tone: 'booked' },
@@ -9192,20 +9192,20 @@ const FLOOR_TABLE_STATUS_META = {
   'checked-in-partial': { label: t("Seated · partly"), tone: 'checked-in-partial' },
   dining: { label: 'Dining', tone: 'dining' },
   cleaning: { label: t("Needs Cleaning"), tone: 'cleaning' },
-}
+}))
 
 const FLOOR_PLAN_VIEW_MODES = [
   { id: 'normal', label: 'Normal' },
   { id: 'heatmap', label: 'Heatmap' },
 ]
 
-const FLOOR_HEATMAP_PERIODS = [
+const FLOOR_HEATMAP_PERIODS = liveLabels(() => ([
   { id: 'today', label: 'Today' },
   { id: 'yesterday', label: 'Yesterday' },
   { id: 'last-7-days', label: t("Last 7 Days") },
   { id: 'last-30-days', label: t("Last 30 Days") },
   { id: 'custom', label: 'Custom' },
-]
+]))
 
 const FLOOR_HEATMAP_TIERS = [
   { id: 'very-light', label: '0–20%', min: 0, max: 20 },
@@ -9655,11 +9655,11 @@ function buildFloorPlanSnapshot({
   }
 }
 
-const DESKTOP_FLOOR_PLAN_LEGEND_ITEMS = Object.entries(FLOOR_TABLE_STATUS_META).map(([id, entry]) => ({
+const DESKTOP_FLOOR_PLAN_LEGEND_ITEMS = liveLabels(() => (Object.entries(FLOOR_TABLE_STATUS_META).map(([id, entry]) => ({
   id,
   label: entry.label,
   tone: entry.tone,
-}))
+}))))
 
 function FloorHeatmapLegend() {
   return (
@@ -10175,7 +10175,7 @@ function FloorTableNode({
               <span className="floor-table-heatmap-value">{heatmapMetrics?.utilizationPercent ?? 0}%</span>
             ) : hasMultipleTableBookings ? (
               <div className="floor-table-multi-bookings">
-                <span className="floor-table-booking-count">{tableSchedule.length} BOOKINGS</span>
+                <span className="floor-table-booking-count">{t('{{count}} BOOKINGS', { count: tableSchedule.length })}</span>
                 <span className="floor-table-booking-entries">
                   {tableBookingEntries.map((entry) => (
                     <span key={entry.id} className="floor-table-booking-entry">
@@ -10185,7 +10185,7 @@ function FloorTableNode({
                   ))}
                   {tableSchedule.length > 3 ? (
                     <span className="floor-table-booking-entry is-more">
-                      +{tableSchedule.length - 3} more
+                      {t('+{{count}} more', { count: tableSchedule.length - 3 })}
                     </span>
                   ) : null}
                 </span>
@@ -10237,7 +10237,7 @@ function FloorTableNode({
           role="tooltip"
           onClick={(event) => event.stopPropagation()}
         >
-          <strong>Table {table.label}</strong>
+          <strong>{t('Table {{table}}', { table: table.label })}</strong>
           <div className="floor-table-analytics-row">
             <span>{t("Occupancy")}</span>
             <strong>{heatmapMetrics?.utilizationPercent ?? 0}%</strong>
@@ -10276,7 +10276,7 @@ function FloorTableNode({
           role="tooltip"
         >
           <strong>{unitLabel}</strong>
-          <span>Available · {capacityLabel}</span>
+          <span>{t('Available · {{capacity}}', { capacity: capacityLabel })}</span>
         </div>
       ) : null}
     </div>
@@ -12160,7 +12160,7 @@ function FloorPlanView({
 
       {mergeSelection.length > 0 && !isHeatmap ? (
         <p className="floor-plan-merge-hint">
-          Shift + click another table to merge · {mergeSelection.length}/2 selected
+          {t('Shift + click another table to merge · {{count}}/2 selected', { count: mergeSelection.length })}
         </p>
       ) : null}
 
@@ -13838,7 +13838,7 @@ function ArrivalWavePanel({ waves }) {
             <div className="arrival-wave-copy">
               <p className="arrival-wave-label">{wave.label}</p>
               <strong className="arrival-wave-window">{wave.windowLabel}</strong>
-              <p className="arrival-wave-meta">{wave.count} reservations</p>
+              <p className="arrival-wave-meta">{t('{{count}} reservation', { count: wave.count })}</p>
             </div>
             <p className="arrival-wave-message">{wave.message}</p>
           </button>
@@ -13885,12 +13885,12 @@ function SmartGuestFormPanel({ guestReservation, allReservations, onApplyGuest }
         <div><span>{t("Visits")}</span><strong>{profile.lifetimeVisits}</strong></div>
         <div><span>{t("Last visit")}</span><strong>{profile.lastVisit}</strong></div>
         <div><span>{t("Favorite table")}</span><strong>{profile.favoriteTable}</strong></div>
-        <div><span>{t("Favorite area")}</span><strong>{profile.favoriteArea}</strong></div>
+        <div><span>{t("Favorite area")}</span><strong>{translateKnownLabel(profile.favoriteArea)}</strong></div>
       </div>
       {profile.history.length > 0 ? (
         <ul className="smart-guest-form-history">
           {profile.history.slice(0, 3).map((entry) => (
-            <li key={entry.id}>{entry.date || '—'} · {formatTime24(entry.time) || '—'} · {entry.guests || 0} guests</li>
+            <li key={entry.id}>{entry.date || '—'} · {formatTime24(entry.time) || '—'} · {t('{{count}} guest', { count: entry.guests || 0 })}</li>
           ))}
         </ul>
       ) : null}
@@ -13964,7 +13964,7 @@ function GuestProfileDrawer({
             <div className="drawer-row"><span>{t("Last visit")}</span><strong>{profile.lastVisit}</strong></div>
             <div className="drawer-row"><span>{t("Average spend")}</span><strong>{profile.averageSpend}</strong></div>
             <div className="drawer-row"><span>{t("Favorite table")}</span><strong>{profile.favoriteTable}</strong></div>
-            <div className="drawer-row"><span>{t("Favorite area")}</span><strong>{profile.favoriteArea}</strong></div>
+            <div className="drawer-row"><span>{t("Favorite area")}</span><strong>{translateKnownLabel(profile.favoriteArea)}</strong></div>
             <div className="drawer-row"><span>{t("Favorite server")}</span><strong>{profile.favoriteServer}</strong></div>
             <div className="drawer-row"><span>{t("Favorite drinks")}</span><strong>{profile.favoriteDrinks}</strong></div>
             <div className="drawer-row"><span>{t("Birthday")}</span><strong>{profile.birthday}</strong></div>
@@ -13974,7 +13974,7 @@ function GuestProfileDrawer({
         </section>
 
         <div className="drawer-grid guest-profile-grid">
-          <div className="drawer-row"><span>{t("Current status")}</span><strong>{getReservationDisplayStatus(reservation, nowMinutes, todayKey)}</strong></div>
+          <div className="drawer-row"><span>{t("Current status")}</span><strong>{getHostListStatusLabel(getReservationDisplayStatus(reservation, nowMinutes, todayKey))}</strong></div>
           <div className="drawer-row"><span>{t("Arrival")}</span><strong>{formatTime24(reservation.time) || '—'} · {formatEuropeanDayMonth(reservation.date) || '—'}</strong></div>
           <div className="drawer-row"><span>{t("Party size")}</span><strong>{reservation.guests || 0}</strong></div>
           <div className="drawer-row"><span>{t("Table")}</span><strong>{reservation.tableNumber || '—'}</strong></div>
@@ -13988,17 +13988,17 @@ function GuestProfileDrawer({
         <section className="guest-profile-section">
           <div className="guest-profile-section-heading">
             <p className="eyebrow">{t("Reservation history")}</p>
-            <h4>{profile.visitCount} visit{profile.visitCount === 1 ? '' : 's'}</h4>
+            <h4>{t('{{count}} visit', { count: profile.visitCount })}</h4>
           </div>
           <div className="guest-history-list">
             {profile.history.slice(0, 10).map((entry) => (
               <article key={entry.id} className={`guest-history-item${String(entry.id) === String(reservation.id) ? ' is-current' : ''}`}>
                 <div>
                   <strong>{formatEuropeanDayMonth(entry.date) || '—'} · {formatTime24(entry.time) || '—'}</strong>
-                  <p>{entry.guests || 0} guests · Table {entry.tableNumber || '—'} · {entry.area || '—'}</p>
+                  <p>{t('{{count}} guest', { count: entry.guests || 0 })} · {t('Table {{table}}', { table: entry.tableNumber || '—' })} · {translateKnownLabel(entry.area) || '—'}</p>
                 </div>
                 <span className={`reservation-status-badge tone-${getReservationDisplayStatusTone(getReservationDisplayStatus(entry, nowMinutes, todayKey))}`}>
-                  {getReservationDisplayStatus(entry, nowMinutes, todayKey)}
+                  {getHostListStatusLabel(getReservationDisplayStatus(entry, nowMinutes, todayKey))}
                 </span>
               </article>
             ))}
@@ -14285,7 +14285,7 @@ function ReservationArrivalCard({
   const priority = getReservationPriority(reservation, allReservations)
   const notesPreview = getReservationNotesPreview(reservation)
   const tableLabel = `${reservation.tableNumber ?? ''}`.trim() || '—'
-  const areaLabel = `${reservation.area ?? ''}`.trim() || '—'
+  const areaLabel = translateKnownLabel(reservation.area) || '—'
   const guestCount = Number(reservation.guests) || 0
   const statusAccent = getReservationDisplayStatusTone(displayStatus)
   const arrivalClock = formatTime24(reservation.time) || '—'
@@ -18317,7 +18317,7 @@ function App() {
         setWorkspaceProfile(EMPTY_WORKSPACE_PROFILE)
         setWorkspaceProfileDraft(EMPTY_WORKSPACE_PROFILE)
         logLoadFailure('the business profile', error)
-        setWorkspaceProfileNotice("Couldn't load the business profile. Check your connection and try again.")
+        setWorkspaceProfileNotice(t("Couldn't load the business profile. Check your connection and try again."))
       } finally {
         if (isMounted) {
           setIsWorkspaceProfileLoading(false)
@@ -18472,7 +18472,7 @@ function App() {
         }
         setPositions([])
         logLoadFailure('positions', error)
-        setPositionsNotice("Couldn't load positions. Check your connection and try again.")
+        setPositionsNotice(t("Couldn't load positions. Check your connection and try again."))
       } finally {
         if (isMounted) {
           setIsPositionsLoading(false)
@@ -18512,7 +18512,7 @@ function App() {
           setEmployees([])
           setScheduleEmployees([])
           logLoadFailure('the team', error)
-          setStaffNotice("Couldn't load")
+          setStaffNotice(t("Couldn't load"))
           setIsLoadingStaff(false)
         },
       })
@@ -18525,7 +18525,7 @@ function App() {
       if (resolveWorkspaceLoadGate({ hasWorkspace: Boolean(activeWorkspaceId) }) === 'error') {
         setIsReservationSeatingsLoading(false)
         if (!reservationSeatingsRef.current.length) {
-          setReservationSeatingsNotice("Couldn't load")
+          setReservationSeatingsNotice(t("Couldn't load"))
         }
         return
       }
@@ -18546,7 +18546,7 @@ function App() {
       } catch (error) {
         if (!isMounted || requestId !== seatingLoadSeqRef.current) return
         logLoadFailure('seating hours', error)
-        setReservationSeatingsNotice("Couldn't load seating hours. Check your connection and try again.")
+        setReservationSeatingsNotice(t("Couldn't load seating hours. Check your connection and try again."))
       } finally {
         if (isMounted && requestId === seatingLoadSeqRef.current) {
           setIsReservationSeatingsLoading(false)
@@ -18820,7 +18820,7 @@ function App() {
         ])
       } catch (error) {
         if (!isMounted) return
-        setOperationsNotice("Couldn't load operations. Check your connection and try again.")
+        setOperationsNotice(t("Couldn't load operations. Check your connection and try again."))
       } finally {
         if (isMounted) {
           setIsOperationsLoading(false)
@@ -19170,12 +19170,12 @@ function App() {
     event.preventDefault()
 
     if (!activeWorkspaceId) {
-      setReservationSeatingsNotice('Workspace is not ready yet.')
+      setReservationSeatingsNotice(t("Workspace is not ready yet."))
       return
     }
 
     if (!canConfigureReservationSeatingsRole) {
-      setReservationSeatingsNotice('You do not have permission to configure seatings.')
+      setReservationSeatingsNotice(t("You do not have permission to configure seatings."))
       return
     }
 
@@ -19197,7 +19197,7 @@ function App() {
         })
         setReservationSeatings((current) => current
           .map((seating) => (seating.id === updatedSeating.id ? updatedSeating : seating)))
-        setReservationSeatingsNotice('Seating updated.')
+        setReservationSeatingsNotice(t("Seating updated."))
       } else {
         const createdSeating = await createReservationSeating({
           workspaceId: activeWorkspaceId,
@@ -19207,7 +19207,7 @@ function App() {
           },
         })
         setReservationSeatings((current) => [...current, createdSeating])
-        setReservationSeatingsNotice('Seating added.')
+        setReservationSeatingsNotice(t("Seating added."))
       }
 
       await refreshReservationSeatings()
@@ -19267,7 +19267,7 @@ function App() {
         workspaceId: activeWorkspaceId,
         orderedIds: reordered.map((entry) => entry.id),
       })
-      setReservationSeatingsNotice('Seating order updated.')
+      setReservationSeatingsNotice(t("Seating order updated."))
       await refreshReservationSeatings()
     } catch (error) {
       setReservationSeatingsNotice(error.message || t("Unable to reorder seatings right now."))
@@ -19322,7 +19322,7 @@ function App() {
       setReservationSeatings((current) => current.filter((seating) => (
         seating.id !== reservationSeatingPendingDelete.id
       )))
-      setReservationSeatingsNotice('Seating deleted.')
+      setReservationSeatingsNotice(t("Seating deleted."))
       setReservationSeatingPendingDelete(null)
       if (editingReservationSeatingId === reservationSeatingPendingDelete.id) {
         handleCancelEditReservationSeating()
@@ -19349,12 +19349,12 @@ function App() {
     event.preventDefault()
 
     if (!activeWorkspaceId) {
-      setPositionsNotice('Workspace is not ready yet.')
+      setPositionsNotice(t("Workspace is not ready yet."))
       return
     }
 
     if (!positionForm.name.trim()) {
-      setPositionsNotice('Position name is required.')
+      setPositionsNotice(t("Position name is required."))
       return
     }
 
@@ -19370,7 +19370,7 @@ function App() {
         setPositions((current) => current
           .map((position) => (position.id === updatedPosition.id ? updatedPosition : position))
           .sort((left, right) => (left.sortOrder - right.sortOrder) || left.name.localeCompare(right.name)))
-        setPositionsNotice('Position updated.')
+        setPositionsNotice(t("Position updated."))
       } else {
         const createdPosition = await createPosition(activeWorkspaceId, {
           name: positionForm.name.trim(),
@@ -19379,7 +19379,7 @@ function App() {
         })
         setPositions((current) => [...current, createdPosition]
           .sort((left, right) => (left.sortOrder - right.sortOrder) || left.name.localeCompare(right.name)))
-        setPositionsNotice('Position added.')
+        setPositionsNotice(t("Position added."))
       }
 
       await refreshPositions()
@@ -19421,7 +19421,7 @@ function App() {
 
     try {
       await reorderPositions(activeWorkspaceId, reordered)
-      setPositionsNotice('Position order updated.')
+      setPositionsNotice(t("Position order updated."))
       await refreshPositions()
     } catch (error) {
       setPositionsNotice(error.message || t("Unable to reorder positions right now."))
@@ -19473,7 +19473,7 @@ function App() {
 
   const refreshSchedulePublication = async (weekStartDate = scheduleWeekStart) => {
     if (!activeWorkspaceId) {
-      setScheduleNotice('Workspace is required.')
+      setScheduleNotice(t("Workspace is required."))
       return null
     }
 
@@ -19581,7 +19581,7 @@ function App() {
       ])
     }
 
-    setScheduleNotice('Schedule returned to draft. Employees can no longer see it.')
+    setScheduleNotice(t("Schedule returned to draft. Employees can no longer see it."))
     return result
   }
 
@@ -19596,7 +19596,7 @@ function App() {
 
     await refreshScheduleViewData()
 
-    setScheduleNotice('Required staffing updated.')
+    setScheduleNotice(t("Required staffing updated."))
     return saved
   }
 
@@ -19622,7 +19622,7 @@ function App() {
     })
 
     await refreshShiftTemplates()
-    setScheduleNotice('Template default required staff updated.')
+    setScheduleNotice(t("Template default required staff updated."))
   }
 
   const handleRenameShiftTemplate = async (template, nextName) => {
@@ -19646,7 +19646,7 @@ function App() {
 
     await updateShiftTemplate(template.templateId, payload)
     await refreshShiftTemplates()
-    setScheduleNotice('Shift template renamed.')
+    setScheduleNotice(t("Shift template renamed."))
   }
 
   const handleEditShiftTemplate = (template) => {
@@ -19673,7 +19673,7 @@ function App() {
 
     await createShiftTemplate({ ...payload, workspaceId: activeWorkspaceId })
     await refreshShiftTemplates()
-    setScheduleNotice('Shift template duplicated.')
+    setScheduleNotice(t("Shift template duplicated."))
   }
 
   const handleDeleteShiftTemplate = async (template) => {
@@ -19687,7 +19687,7 @@ function App() {
       try {
         await archiveShiftTemplate(template.templateId)
         await refreshShiftTemplates()
-        setScheduleNotice('Template archived. Existing scheduled shifts were kept.')
+        setScheduleNotice(t("Template archived. Existing scheduled shifts were kept."))
         return
       } catch (error) {
         throw new Error(error?.message || t("This template is used by existing shifts. Remove those shifts first or archive the template."))
@@ -19711,7 +19711,7 @@ function App() {
       setTemplateForm(buildTemplateForm(null, shiftTemplates))
     }
 
-    setScheduleNotice('Shift template deleted.')
+    setScheduleNotice(t("Shift template deleted."))
   }
 
   const handleApplyAreaToTemplate = async (template, area) => {
@@ -19735,7 +19735,7 @@ function App() {
     })
 
     await refreshShiftTemplates()
-    setScheduleNotice('Template area saved.')
+    setScheduleNotice(t("Template area saved."))
   }
 
   const refreshWeeklyTemplates = async () => {
@@ -19795,7 +19795,7 @@ function App() {
     }
 
     await refreshWeeklyTemplates()
-    setScheduleNotice('Weekly template saved.')
+    setScheduleNotice(t("Weekly template saved."))
   }
 
   // Bulk schedule operations (load template, copy week, auto-fill, copy
@@ -19921,7 +19921,7 @@ function App() {
       }
 
       await refreshScheduleViewData()
-      setScheduleNotice(`Weekly template loaded (${created.length} shift${created.length === 1 ? '' : 's'} created).`)
+      setScheduleNotice(t('Weekly template loaded ({{count}} shift created).', { count: created.length }))
     } catch (error) {
       await refreshScheduleViewData().catch(() => {})
       const message = error?.message || t("Unable to load weekly template right now.")
@@ -19939,7 +19939,7 @@ function App() {
 
     await renameWeeklyScheduleTemplate(templateId, name)
     await refreshWeeklyTemplates()
-    setScheduleNotice('Weekly template renamed.')
+    setScheduleNotice(t("Weekly template renamed."))
   }
 
   const handleDeleteWeeklyTemplate = async (templateId) => {
@@ -19950,7 +19950,7 @@ function App() {
     await deleteWeeklyScheduleTemplate(templateId)
     deleteWeeklyTemplateCapacitySnapshot(templateId)
     await refreshWeeklyTemplates()
-    setScheduleNotice('Weekly template deleted.')
+    setScheduleNotice(t("Weekly template deleted."))
   }
 
   const handleCopyHistoricalWeek = async ({ sourceWeekDays, targetWeekDays }) => {
@@ -20032,7 +20032,7 @@ function App() {
       })
 
       await refreshScheduleViewData()
-      setScheduleNotice(`Copied ${created.length} shift${created.length === 1 ? '' : 's'} into the current week.`)
+      setScheduleNotice(t('Copied {{count}} shift into the current week.', { count: created.length }))
     } catch (error) {
       await refreshScheduleViewData().catch(() => {})
       const message = getSupabaseErrorMessage(error)
@@ -20145,7 +20145,7 @@ function App() {
       } else if (removedIds.size > 0) {
         setShifts((current) => current.filter((shift) => !removedIds.has(String(shift.id))))
       }
-      setScheduleNotice(`Copied ${created.length} assignment${created.length === 1 ? '' : 's'} to the target day.`)
+      setScheduleNotice(t('Copied {{count}} assignment to the target day.', { count: created.length }))
       return created
     } catch (error) {
       if (!copiesCommitted && created.length > 0) {
@@ -20233,7 +20233,7 @@ function App() {
       })
 
       await refreshScheduleViewData()
-      setScheduleNotice(`Copied ${created.length} assignment${created.length === 1 ? '' : 's'} to ${formatWeekRange(targetWeekDays)} (draft only).`)
+      setScheduleNotice(t('Copied {{count}} assignment to {{range}} (draft only).', { count: created.length, range: formatWeekRange(targetWeekDays) }))
       return created
     } catch (error) {
       await refreshScheduleViewData().catch(() => {})
@@ -20262,7 +20262,7 @@ function App() {
 
     try {
       await Promise.all(dayShifts.map((shift) => deleteShift(activeWorkspaceId, shift.id)))
-      setScheduleNotice(`Cleared ${dayShifts.length} assignment${dayShifts.length === 1 ? '' : 's'} from the day.`)
+      setScheduleNotice(t('Cleared {{count}} assignment from the day.', { count: dayShifts.length }))
     } catch (error) {
       await refreshScheduleViewData()
       const message = getSupabaseErrorMessage(error)
@@ -20294,7 +20294,7 @@ function App() {
       }
 
       await refreshScheduleViewData()
-      setScheduleNotice(`Cleared ${weekShifts.length} draft assignment${weekShifts.length === 1 ? '' : 's'} from the week.`)
+      setScheduleNotice(t('Cleared {{count}} draft assignment from the week.', { count: weekShifts.length }))
     } catch (error) {
       const message = getSupabaseErrorMessage(error)
       setScheduleNotice(message)
@@ -20332,7 +20332,7 @@ function App() {
       }
 
       await refreshScheduleViewData()
-      setScheduleNotice(`Cleared ${cellShifts.length} assignment${cellShifts.length === 1 ? '' : 's'} from this shift.`)
+      setScheduleNotice(t('Cleared {{count}} assignment from this shift.', { count: cellShifts.length }))
     } catch (error) {
       const message = getSupabaseErrorMessage(error)
       setScheduleNotice(message)
@@ -20660,7 +20660,7 @@ function App() {
         }
       })
 
-      setStaffNotice('Custom position added.')
+      setStaffNotice(t("Custom position added."))
     } catch (error) {
       const message = error?.message || t("Unable to add custom position right now.")
       setSaveError(message)
@@ -20971,7 +20971,7 @@ function App() {
         setStaffNotice(
           cleanupFailureCount === 1
             ? t("Employee saved, but one custom position could not be removed from the workspace catalog.")
-            : `Employee saved, but ${cleanupFailureCount} custom positions could not be removed from the workspace catalog.`,
+            : t('Employee saved, but {{count}} custom positions could not be removed from the workspace catalog.', { count: cleanupFailureCount }),
         )
       } else if (!(wasCreating && canManageEmployeeInvitesRole)) {
         setStaffNotice(editingEmployee ? t("Employee updated successfully.") : t("Employee added successfully."))
@@ -21009,7 +21009,7 @@ function App() {
       const refreshedEmployees = await refreshStaffEmployees()
       const nextSelected = refreshedEmployees.find((item) => item.id === employee.id) ?? null
       if (selectedEmployee?.id === employee.id) setSelectedEmployee(nextSelected)
-      setStaffNotice(enable ? `${employee.name} is enabled again.` : `${employee.name} is disabled. History is kept; you can enable them any time.`)
+      setStaffNotice(enable ? t('{{name}} is enabled again.', { name: employee.name }) : t('{{name}} is disabled. History is kept; you can enable them any time.', { name: employee.name }))
     } catch (error) {
       setStaffNotice(error.message || t("Unable to change access right now."))
     } finally {
@@ -21039,7 +21039,7 @@ function App() {
         setSelectedEmployee(nextSelected)
       }
 
-      setStaffNotice('Employee removed successfully.')
+      setStaffNotice(t("Employee removed successfully."))
       handleCloseDeleteEmployeeModal()
     } catch (error) {
       const message = error.message || t("Unable to delete employee right now. Please try again.")
@@ -21414,7 +21414,7 @@ function App() {
     try {
       await deleteShift(activeWorkspaceId, id)
       await refreshScheduleViewData()
-      setScheduleNotice('Shift removed.')
+      setScheduleNotice(t("Shift removed."))
     } catch (error) {
       setScheduleNotice(getSupabaseErrorMessage(error))
     }
@@ -21584,7 +21584,7 @@ function App() {
     try {
       const savedShift = await updateShift(activeWorkspaceId, shiftId, payload, gridShiftOptions)
       await refreshScheduleViewData()
-      setScheduleNotice('Shift assignment updated.')
+      setScheduleNotice(t("Shift assignment updated."))
       return savedShift
     } catch (error) {
       const message = getSupabaseErrorMessage(error)
@@ -21665,7 +21665,7 @@ function App() {
       setShifts((current) => current.map((shift) => (
         String(shift.id) === String(savedShift.id) ? savedShift : shift
       )))
-      setScheduleNotice('Shift updated.')
+      setScheduleNotice(t("Shift updated."))
       return savedShift
     } catch (error) {
       const message = getSupabaseErrorMessage(error)
@@ -21697,7 +21697,7 @@ function App() {
         area: `${template?.defaultArea ?? ''}`.trim() || `${targetShift.area ?? ''}`.trim(),
       }
       setShifts((current) => current.map((shift) => (shift.id === shiftId ? moved : shift)))
-      setScheduleNotice('Shift updated.')
+      setScheduleNotice(t("Shift updated."))
       return moved
     }
 
@@ -21910,7 +21910,7 @@ function App() {
     try {
       await deleteShift(activeWorkspaceId, shiftId)
       await refreshScheduleViewData()
-      setScheduleNotice('Shift assignment removed.')
+      setScheduleNotice(t("Shift assignment removed."))
     } catch (error) {
       const message = getSupabaseErrorMessage(error)
       setScheduleNotice(message)
@@ -21945,7 +21945,7 @@ function App() {
       role,
       area,
     })) {
-      setScheduleNotice('Please complete all required fields before saving.')
+      setScheduleNotice(t("Please complete all required fields before saving."))
       return
     }
 
@@ -21958,7 +21958,7 @@ function App() {
     })
 
     if (conflict.type === 'duplicate') {
-      setScheduleNotice('This employee is already assigned on the next day.')
+      setScheduleNotice(t("This employee is already assigned on the next day."))
       return
     }
 
@@ -22007,7 +22007,7 @@ function App() {
       await createShift(activeWorkspaceId, prepared, gridShiftOptions)
 
       await refreshScheduleViewData()
-      setScheduleNotice('Shift copied to next day.')
+      setScheduleNotice(t("Shift copied to next day."))
     } catch (error) {
       const message = getSupabaseErrorMessage(error)
       setScheduleNotice(message)
@@ -22141,9 +22141,9 @@ function App() {
       await refreshScheduleViewData()
 
       const parts = []
-      if (result.copied > 0) parts.push(`${result.copied} assignment${result.copied === 1 ? '' : 's'} copied`)
-      if (result.skipped > 0) parts.push(`${result.skipped} skipped`)
-      setScheduleNotice(parts.length > 0 ? `${parts.join(', ')} to next day.` : t("Shift copied to next day."))
+      if (result.copied > 0) parts.push(t('{{count}} assignment copied', { count: result.copied }))
+      if (result.skipped > 0) parts.push(t('{{count}} skipped', { count: result.skipped }))
+      setScheduleNotice(parts.length > 0 ? t('{{summary}} to next day.', { summary: parts.join(', ') }) : t("Shift copied to next day."))
     } catch (error) {
       const message = getSupabaseErrorMessage(error)
       setScheduleNotice(message)
@@ -22169,7 +22169,7 @@ function App() {
       : getRestOfWeekDateKeys(shiftDateKey, weekKeys)
 
     if (dates.length === 0) {
-      setScheduleNotice('No remaining days in this week to copy.')
+      setScheduleNotice(t("No remaining days in this week to copy."))
       return
     }
 
@@ -22194,8 +22194,8 @@ function App() {
 
       await refreshScheduleViewData()
 
-      const parts = [`Copied to ${dates.length} day${dates.length === 1 ? '' : 's'}`]
-      if (skipped > 0) parts.push(`${skipped} assignment${skipped === 1 ? '' : 's'} skipped`)
+      const parts = [t('Copied to {{count}} day', { count: dates.length })]
+      if (skipped > 0) parts.push(t('{{count}} assignment skipped', { count: skipped }))
       setScheduleNotice(`${parts.join('. ')}.`)
     } catch (error) {
       const message = getSupabaseErrorMessage(error)
@@ -22221,7 +22221,7 @@ function App() {
     const targetDates = getRestOfWeekDateKeys(shiftDateKey, weekKeys)
 
     if (targetDates.length === 0) {
-      setScheduleNotice('No remaining days in this week to copy.')
+      setScheduleNotice(t("No remaining days in this week to copy."))
       return
     }
 
@@ -22238,7 +22238,7 @@ function App() {
       role,
       area,
     })) {
-      setScheduleNotice('Please complete all required fields before saving.')
+      setScheduleNotice(t("Please complete all required fields before saving."))
       return
     }
 
@@ -22262,7 +22262,7 @@ function App() {
     })
 
     if (candidateDates.length === 0) {
-      setScheduleNotice('No new shifts were created because this employee is already assigned on each remaining day.')
+      setScheduleNotice(t("No new shifts were created because this employee is already assigned on each remaining day."))
       return
     }
 
@@ -22320,8 +22320,8 @@ function App() {
       }
 
       await refreshScheduleViewData()
-      const parts = [`Copied shift to ${created.length} day${created.length === 1 ? '' : 's'}`]
-      if (skipped > 0) parts.push(`${skipped} day${skipped === 1 ? '' : 's'} skipped`)
+      const parts = [t('Copied shift to {{count}} day', { count: created.length })]
+      if (skipped > 0) parts.push(t('{{count}} day skipped', { count: skipped }))
       setScheduleNotice(`${parts.join('. ')}.`)
     } catch (error) {
       const message = getSupabaseErrorMessage(error)
@@ -22347,7 +22347,7 @@ function App() {
       role: formData.role,
       area: resolvedArea,
     })) {
-      setScheduleNotice('Please complete all required fields before saving.')
+      setScheduleNotice(t("Please complete all required fields before saving."))
       return
     }
 
@@ -22355,12 +22355,12 @@ function App() {
     const selectedEmployee = scheduleEmployees.find((employee) => String(employee.id) === employeeId)
 
     if (!selectedEmployee) {
-      setScheduleNotice('That employee could not be found in the roster.')
+      setScheduleNotice(t("That employee could not be found in the roster."))
       return
     }
 
     if (isEmployeeUnavailable(selectedEmployee)) {
-      setScheduleNotice('That employee is currently unavailable and cannot be assigned to a shift.')
+      setScheduleNotice(t("That employee is currently unavailable and cannot be assigned to a shift."))
       return
     }
 
@@ -22368,12 +22368,12 @@ function App() {
     const endMinutes = parseShiftTimeToMinutes(normalizedEndTime)
 
     if (startMinutes === null || endMinutes === null) {
-      setScheduleNotice('Please add a valid start and end time.')
+      setScheduleNotice(t("Please add a valid start and end time."))
       return
     }
 
     if (startMinutes === endMinutes) {
-      setScheduleNotice('Please add a valid start and end time.')
+      setScheduleNotice(t("Please add a valid start and end time."))
       return
     }
 
@@ -22395,7 +22395,7 @@ function App() {
     })
 
     if (conflict.type === 'duplicate') {
-      setScheduleNotice('This employee is already assigned here.')
+      setScheduleNotice(t("This employee is already assigned here."))
       return
     }
 
@@ -22537,7 +22537,7 @@ function App() {
     try {
       await reorderShiftTemplates(reordered)
       await refreshShiftTemplates()
-      setTemplateNotice('Template order updated.')
+      setTemplateNotice(t("Template order updated."))
     } catch (error) {
       setTemplateNotice(error.message || t("Unable to reorder templates right now."))
     } finally {
@@ -22667,10 +22667,10 @@ function App() {
 
       if (usageCount > 0) {
         await archiveShiftTemplate(template.templateId)
-        setTemplateNotice('Template archived. Existing scheduled shifts were kept.')
+        setTemplateNotice(t("Template archived. Existing scheduled shifts were kept."))
       } else {
         await deleteShiftTemplate(template.templateId)
-        setTemplateNotice('Template removed.')
+        setTemplateNotice(t("Template removed."))
       }
 
       await refreshShiftTemplates()
@@ -22695,12 +22695,12 @@ function App() {
     event.preventDefault()
 
     if (!templateForm.name.trim()) {
-      setTemplateNotice('Template Name is required.')
+      setTemplateNotice(t("Template Name is required."))
       return
     }
 
     if (!templateForm.startTime || !templateForm.endTime) {
-      setTemplateNotice('Start Time and End Time are required.')
+      setTemplateNotice(t("Start Time and End Time are required."))
       return
     }
 
@@ -22708,7 +22708,7 @@ function App() {
 
     const resolvedDefaultArea = resolveTemplateDefaultArea(templateForm, shiftTemplates)
     if (!resolvedDefaultArea) {
-      setTemplateNotice('Default Area is required.')
+      setTemplateNotice(t("Default Area is required."))
       return
     }
 
@@ -23210,7 +23210,7 @@ function App() {
       )
       upsertReservationInState(updated)
       await reloadTodayReservations()
-      setReservationNotice('Reservation updated.')
+      setReservationNotice(t("Reservation updated."))
       return {
         saved: true,
         movedOffSelectedDate: selectedDateKey
@@ -23239,7 +23239,7 @@ function App() {
       await deleteReservation(activeWorkspaceId, id)
       removeReservationFromState(id)
       await reloadTodayReservations()
-      setReservationNotice('Reservation removed.')
+      setReservationNotice(t("Reservation removed."))
       return true
     } catch (error) {
       setReservationNotice(error.message || t("Unable to delete reservation right now."))
@@ -23255,7 +23255,7 @@ function App() {
       await deleteReservation(activeWorkspaceId, id)
       removeReservationFromState(id)
       await reloadTodayReservations()
-      setReservationNotice('Reservation removed.')
+      setReservationNotice(t("Reservation removed."))
     } catch (error) {
       setReservationNotice(error.message || t("Unable to delete reservation right now."))
     }
@@ -23277,7 +23277,7 @@ function App() {
       const updated = await undoAutoClosedReservation(activeWorkspaceId, reservation)
       upsertReservationInState(updated)
       await reloadTodayReservations()
-      setReservationNotice('Auto-close undone. Reservation is seated again.')
+      setReservationNotice(t("Auto-close undone. Reservation is seated again."))
     } catch (error) {
       upsertReservationInState(reservation)
       setReservationNotice(error.message || t("Unable to undo the auto-close right now."))
@@ -23310,7 +23310,7 @@ function App() {
       )
       upsertReservationInState(updated)
       await reloadTodayReservations()
-      setReservationNotice(`Reservation marked ${getHostListStatusLabel(status)}.`)
+      setReservationNotice(t('Reservation marked {{status}}.', { status: getHostListStatusLabel(status) }))
     } catch (error) {
       upsertReservationInState(reservation)
       setReservationNotice(error.message || t("Unable to update reservation right now."))
@@ -23336,7 +23336,7 @@ function App() {
       )
       upsertReservationInState(updated)
       await reloadTodayReservations()
-      setReservationNotice('Guest note saved.')
+      setReservationNotice(t("Guest note saved."))
     } catch (error) {
       setReservationNotice(error.message || t("Unable to save guest note right now."))
     } finally {
@@ -23367,7 +23367,7 @@ function App() {
       })
       upsertReservationInState(updated)
       await reloadTodayReservations()
-      setReservationNotice(`Moved to table ${tableNumber}.`)
+      setReservationNotice(t('Moved to table {{table}}.', { table: tableNumber }))
     } catch (error) {
       setReservationNotice(error.message || t("Unable to reassign table right now."))
     } finally {
@@ -23390,7 +23390,7 @@ function App() {
       upsertReservationInState(updated)
       await reloadTodayReservations()
       setReservationNotice(
-        `Assigned ${formatReservationGuestName(reservation.guestName)} to ${formatSeatingAssignmentSummary(payload.seatingAssignment, reservation.guests)}.`,
+        t('Assigned {{name}} to {{summary}}.', { name: formatReservationGuestName(reservation.guestName), summary: formatSeatingAssignmentSummary(payload.seatingAssignment, reservation.guests) }),
       )
     } catch (error) {
       setReservationNotice(error.message || t("Unable to assign tables right now."))
@@ -23497,7 +23497,7 @@ function App() {
 
       upsertReservationInState(created)
       await reloadTodayReservations()
-      setReservationNotice('Quick reservation created.')
+      setReservationNotice(t("Quick reservation created."))
       handleCloseQuickReservation()
     } catch (error) {
       setReservationNotice(error.message || t("Unable to create quick reservation right now."))
@@ -23981,11 +23981,11 @@ function App() {
       }
       await refreshOperationsTasks()
       if (!stepsSaved && hadSteps) {
-        setOperationsNotice('Task updated. Checklist steps could not be saved yet, so the previous steps are unchanged.')
+        setOperationsNotice(t("Task updated. Checklist steps could not be saved yet, so the previous steps are unchanged."))
       } else if (!stepsSaved) {
-        setOperationsNotice('Task updated. Checklist steps could not be changed yet.')
+        setOperationsNotice(t("Task updated. Checklist steps could not be changed yet."))
       } else {
-        setOperationsNotice('Task updated.')
+        setOperationsNotice(t("Task updated."))
       }
     } catch (error) {
       setOperationsNotice(error.message || t("Unable to update task right now."))
@@ -24045,7 +24045,7 @@ function App() {
         refreshOperationsTasks(),
         isMobileViewport ? refreshMobileOperationsTasks() : Promise.resolve(),
       ])
-      if (!silent) setOperationsNotice('Task reopened.')
+      if (!silent) setOperationsNotice(t("Task reopened."))
     } catch (error) {
       setOperationsNotice(error.message || t("Unable to reopen task right now."))
       throw error
@@ -24065,7 +24065,7 @@ function App() {
     try {
       await deleteOperationsTask(activeWorkspaceId, task.id)
       await refreshOperationsTasks()
-      setOperationsNotice('Task deleted.')
+      setOperationsNotice(t("Task deleted."))
     } catch (error) {
       setOperationsNotice(error.message || t("Unable to delete task right now."))
       throw error
@@ -24085,7 +24085,7 @@ function App() {
     try {
       await createOperationsLog(activeWorkspaceId, payload, user?.id ?? null)
       await refreshOperationsLogs()
-      setOperationsNotice('Note added.')
+      setOperationsNotice(t("Note added."))
     } catch (error) {
       setOperationsNotice(error.message || t("Unable to add note right now."))
       throw error
@@ -24105,7 +24105,7 @@ function App() {
     try {
       await updateOperationsLog(activeWorkspaceId, logId, payload)
       await refreshOperationsLogs()
-      setOperationsNotice('Note updated.')
+      setOperationsNotice(t("Note updated."))
     } catch (error) {
       setOperationsNotice(error.message || t("Unable to update note right now."))
       throw error
@@ -24125,7 +24125,7 @@ function App() {
     try {
       await deleteOperationsLog(activeWorkspaceId, log.id)
       await refreshOperationsLogs()
-      setOperationsNotice('Note deleted.')
+      setOperationsNotice(t("Note deleted."))
     } catch (error) {
       setOperationsNotice(error.message || t("Unable to delete note right now."))
       throw error
@@ -24148,7 +24148,7 @@ function App() {
     try {
       await createOperationsAnnouncement(activeWorkspaceId, payload, user?.id ?? null)
       await refreshOperationsAnnouncements()
-      setOperationsNotice('Announcement published.')
+      setOperationsNotice(t("Announcement published."))
     } catch (error) {
       setOperationsNotice(error.message || t("Unable to publish right now."))
       throw error
@@ -24171,7 +24171,7 @@ function App() {
     try {
       await updateOperationsAnnouncement(activeWorkspaceId, announcementId, payload)
       await refreshOperationsAnnouncements()
-      setOperationsNotice('Announcement updated.')
+      setOperationsNotice(t("Announcement updated."))
     } catch (error) {
       setOperationsNotice(error.message || t("Unable to update announcement right now."))
       throw error
@@ -24194,7 +24194,7 @@ function App() {
     try {
       await deactivateOperationsAnnouncement(activeWorkspaceId, announcement.id)
       await refreshOperationsAnnouncements()
-      setOperationsNotice('Announcement hidden.')
+      setOperationsNotice(t("Announcement hidden."))
     } catch (error) {
       setOperationsNotice(error.message || t("Unable to hide announcement right now."))
       throw error
@@ -24225,7 +24225,7 @@ function App() {
         endsAt: announcement.endsAt,
       })
       await refreshOperationsAnnouncements()
-      setOperationsNotice('Announcement published.')
+      setOperationsNotice(t("Announcement published."))
     } catch (error) {
       setOperationsNotice(error.message || t("Unable to publish announcement right now."))
       throw error
@@ -24265,7 +24265,7 @@ function App() {
     try {
       const created = await createOperationsChecklistTemplate(activeWorkspaceId, payload, user?.id ?? null)
       await refreshOperationsChecklistTemplates()
-      setOperationsNotice('Checklist template created.')
+      setOperationsNotice(t("Checklist template created."))
       return created
     } catch (error) {
       setOperationsNotice(error.message || t("Unable to create checklist template right now."))
@@ -24286,7 +24286,7 @@ function App() {
     try {
       const updated = await updateOperationsChecklistTemplate(activeWorkspaceId, templateId, payload)
       await refreshOperationsChecklistTemplates()
-      setOperationsNotice('Checklist template updated.')
+      setOperationsNotice(t("Checklist template updated."))
       return updated
     } catch (error) {
       setOperationsNotice(error.message || t("Unable to update checklist template right now."))
@@ -24307,7 +24307,7 @@ function App() {
     try {
       await deleteOperationsChecklistTemplate(activeWorkspaceId, template.id)
       await refreshOperationsChecklistTemplates()
-      setOperationsNotice('Checklist template deleted.')
+      setOperationsNotice(t("Checklist template deleted."))
     } catch (error) {
       setOperationsNotice(error.message || t("Unable to delete checklist template right now."))
       throw error
@@ -24397,8 +24397,8 @@ function App() {
       openChecklistTemplate(template.id)
       setOperationsNotice(
         result.alreadyExists
-          ? `${template.name} is already running for today.`
-          : `${template.name} started for today.`,
+          ? t('{{name}} is already running for today.', { name: template.name })
+          : t('{{name}} started for today.', { name: template.name }),
       )
     } catch (error) {
       setOperationsNotice(error.message || t("Unable to start checklist right now."))
@@ -24730,7 +24730,7 @@ function App() {
         user?.id ?? null,
       )
       await refreshOperationsTaskSurfaces()
-      setTasksNotice('Task created successfully.')
+      setTasksNotice(t("Task created successfully."))
     } catch (error) {
       setTasksNotice(error?.message || t("Unable to create task right now."))
       throw error
@@ -24759,7 +24759,7 @@ function App() {
         await updateTask(taskId, payload)
         await refreshTasks()
       }
-      setTasksNotice('Task updated successfully.')
+      setTasksNotice(t("Task updated successfully."))
     } catch (error) {
       setTasksNotice(error?.message || t("Unable to update task right now."))
       throw error
@@ -24802,7 +24802,7 @@ function App() {
         }
         await refreshTasks()
       }
-      setTasksNotice('Task deleted.')
+      setTasksNotice(t("Task deleted."))
     } catch (error) {
       setTasksNotice(error?.message || t("Unable to delete task right now."))
     } finally {
@@ -24828,7 +24828,7 @@ function App() {
         await completeTask(taskId)
         await refreshTasks()
       }
-      setTasksNotice('Task marked complete.')
+      setTasksNotice(t("Task marked complete."))
     } catch (error) {
       setTasksNotice(error?.message || t("Unable to complete this task right now."))
     } finally {
@@ -24852,7 +24852,7 @@ function App() {
         await reopenTask(taskId)
         await refreshTasks()
       }
-      setTasksNotice('Task reopened.')
+      setTasksNotice(t("Task reopened."))
     } catch (error) {
       setTasksNotice(error?.message || t("Unable to reopen this task right now."))
     } finally {
@@ -24887,8 +24887,8 @@ function App() {
       const movedCount = matchingTasks.length + matchingTemplates.length
       setTasksNotice(
         movedCount > 0
-          ? `Department "${trimmed}" deleted. ${movedCount} item${movedCount === 1 ? '' : 's'} moved to Unassigned Department.`
-          : `Department "${trimmed}" deleted.`,
+          ? t('Department "{{name}}" deleted. {{count}} item moved to Unassigned Department.', { name: trimmed, count: movedCount })
+          : t('Department "{{name}}" deleted.', { name: trimmed }),
       )
     } catch (error) {
       setTasksNotice(error?.message || t("Unable to delete department right now."))
@@ -24910,7 +24910,7 @@ function App() {
       })
       await replaceTemplateChecklist(createdTemplate.id, checklistItems)
       await refreshTaskTemplates()
-      setTaskTemplatesNotice('Template created successfully.')
+      setTaskTemplatesNotice(t("Template created successfully."))
     } catch (error) {
       setTaskTemplatesNotice(error?.message || t("Unable to create template right now."))
       throw error
@@ -24928,7 +24928,7 @@ function App() {
       await updateTaskTemplate(templateId, templatePayload)
       await replaceTemplateChecklist(templateId, checklistItems)
       await refreshTaskTemplates()
-      setTaskTemplatesNotice('Template updated successfully.')
+      setTaskTemplatesNotice(t("Template updated successfully."))
     } catch (error) {
       setTaskTemplatesNotice(error?.message || t("Unable to update template right now."))
       throw error
@@ -24944,7 +24944,7 @@ function App() {
     try {
       await deleteTaskTemplate(templateId)
       await refreshTaskTemplates()
-      setTaskTemplatesNotice('Template deleted.')
+      setTaskTemplatesNotice(t("Template deleted."))
     } catch (error) {
       setTaskTemplatesNotice(error?.message || t("Unable to delete template right now."))
     } finally {
@@ -24965,11 +24965,11 @@ function App() {
 
       await refreshTasks()
 
-      const createdLabel = createdCount === 1 ? '1 task generated' : `${createdCount} tasks generated`
-      const skippedLabel = skippedCount === 1 ? '1 already existed' : `${skippedCount} already existed`
+      const createdLabel = t('{{count}} task generated', { count: createdCount })
+      const skippedLabel = t('{{count}} already existed', { count: skippedCount })
 
       if (createdCount === 0 && skippedCount === 0) {
-        setTaskTemplatesNotice('No active templates to generate.')
+        setTaskTemplatesNotice(t("No active templates to generate."))
       } else if (skippedCount === 0) {
         setTaskTemplatesNotice(`${createdLabel}.`)
       } else {
@@ -25728,7 +25728,7 @@ function App() {
         setMobileProfilePhone(`${updatedEmployee?.phone ?? phone ?? ''}`.trim())
       }
 
-      setMobileNotice('Profile updated.')
+      setMobileNotice(t("Profile updated."))
     } catch (error) {
       const errorMessage = formatProfileSaveError(error)
       setMobileProfileError(errorMessage)
@@ -25987,7 +25987,7 @@ function App() {
   }, [teamSection, stockSection, operationsSection])
   const handleSubscriptionCheckout = useCallback(async (plan, interval) => {
     if (isAuthDisabled) {
-      setSubscriptionNotice('Checkout opens when Stripe is connected.')
+      setSubscriptionNotice(t("Checkout opens when Stripe is connected."))
       return
     }
     try {
@@ -25998,19 +25998,19 @@ function App() {
       })
       window.location.assign(url)
     } catch (error) {
-      setSubscriptionNotice(error?.message || "Billing isn't connected yet.")
+      setSubscriptionNotice(error?.message || t("Billing isn't connected yet."))
     }
   }, [isAuthDisabled, workspace?.id])
   const handleSubscriptionPortal = useCallback(async () => {
     if (isAuthDisabled) {
-      setSubscriptionNotice('Billing opens when Stripe is connected.')
+      setSubscriptionNotice(t("Billing opens when Stripe is connected."))
       return
     }
     try {
       const url = await startSubscriptionPortal({ workspaceId: workspace?.id ?? '' })
       window.location.assign(url)
     } catch (error) {
-      setSubscriptionNotice(error?.message || "Billing isn't connected yet.")
+      setSubscriptionNotice(error?.message || t("Billing isn't connected yet."))
     }
   }, [isAuthDisabled, workspace?.id])
 
@@ -27173,6 +27173,7 @@ function App() {
                 freeMonthEligible={subscriptionUi.freeMonthEligible}
                 statusMessage={subscriptionUi.statusMessage}
                 statusAction={subscriptionUi.statusAction}
+                currentPlanId={subscriptionUi.currentPlanId}
                 onCheckout={handleSubscriptionCheckout}
                 onPortal={handleSubscriptionPortal}
                 onClose={closeSubscriptionBilling}
@@ -28311,19 +28312,19 @@ function App() {
                         onPointerMove={handleShiftTemplateReorderPointerMove}
                         onPointerUp={handleShiftTemplateReorderPointerUp}
                         onPointerCancel={handleShiftTemplateReorderPointerUp}
-                        aria-label={`Reorder ${template.name}`}
+                        aria-label={t('Reorder {{name}}', { name: template.name })}
                         disabled={isTemplateReorderDisabled}
                       >
                         ☰
                       </button>
                       <div className="schedule-template-list-main">
                         <strong>{formatScheduleShiftDisplayName(template.name)}</strong>
-                        <p>{formatTimeRange24(template.startTime, template.endTime, ' - ')} · {template.defaultArea || t("No area")} · Staff {getTemplateDefaultRequiredCount(template)}</p>
+                        <p>{formatTimeRange24(template.startTime, template.endTime, ' - ')} · {template.defaultArea ? translateKnownLabel(template.defaultArea) : t("No area")} · {t('Staff {{count}}', { count: getTemplateDefaultRequiredCount(template) })}</p>
                       </div>
                       <div className="action-group schedule-template-list-actions">
                         <button type="button" className="ghost-btn small" onClick={() => handleEditTemplate(template)} disabled={isReorderingTemplates}>{t("Edit")}</button>
                         <button type="button" className="ghost-btn small" onClick={() => handleDeleteTemplate(template)} disabled={isDeletingTemplate || isReorderingTemplates}>
-                          {isDeletingTemplate ? 'Deleting…' : 'Delete'}
+                          {isDeletingTemplate ? t('Deleting…') : t('Delete')}
                         </button>
                       </div>
                     </article>
@@ -28406,7 +28407,7 @@ function App() {
 
                 <div className="modal-actions schedule-compact-modal-actions">
                   <button type="button" className="ghost-btn" onClick={() => { setEditingTemplate(null); setTemplateForm(buildTemplateForm(null, shiftTemplates)) }}>
-                    + New template
+                    {t('+ New template')}
                   </button>
                   <button type="submit" className="primary-btn" disabled={isSavingTemplate}>
                     {isSavingTemplate ? t("Saving…") : editingTemplate ? t("Update") : t("Save")}
@@ -28664,11 +28665,11 @@ function App() {
                     />
                   </label>
                 </div>
-                <p className="quick-reservation-hint">Tap Create to save · Pending status</p>
+                <p className="quick-reservation-hint">{t('Tap Create to save · Pending status')}</p>
                 <div className="modal-actions">
                   <button type="button" className="ghost-btn" onClick={handleCloseQuickReservation}>{t("Cancel")}</button>
                   <button type="button" className="primary-btn" disabled={isSavingReservation} onClick={handleQuickReservationSubmit}>
-                    {isSavingReservation ? 'Creating…' : 'Create'}
+                    {isSavingReservation ? t('Creating…') : t('Create')}
                   </button>
                 </div>
               </form>
@@ -28806,17 +28807,17 @@ function App() {
                 <button type="button" className="icon-btn" onClick={() => setPositionPendingDelete(null)}>✕</button>
               </div>
 
-              <p className="staff-subtitle">Delete {positionPendingDelete.name}? This action cannot be undone.</p>
+              <p className="staff-subtitle">{t('Delete {{name}}? This action cannot be undone.', { name: positionPendingDelete.name })}</p>
               {getPositionUsageCount(positionPendingDelete) > 0 ? (
                 <div className="staff-status-banner">
-                  Warning: {getPositionUsageCount(positionPendingDelete)} employee{getPositionUsageCount(positionPendingDelete) === 1 ? '' : 's'} currently use this position.
+                  {t('Warning: {{count}} employee currently uses this position.', { count: getPositionUsageCount(positionPendingDelete) })}
                 </div>
               ) : null}
 
               <div className="modal-actions">
                 <button type="button" className="ghost-btn" onClick={() => setPositionPendingDelete(null)}>{t("Cancel")}</button>
                 <button type="button" className="primary-btn" onClick={handleConfirmDeletePosition} disabled={isSavingPosition}>
-                  {isSavingPosition ? 'Deleting…' : t("Delete Position")}
+                  {isSavingPosition ? t('Deleting…') : t("Delete Position")}
                 </button>
               </div>
             </div>

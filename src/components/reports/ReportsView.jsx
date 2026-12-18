@@ -14,19 +14,19 @@ import {
   presentInsightsAttentionItem,
 } from '../../lib/reportsUtils'
 import { LoadFailureBanner } from '../shell/LoadFailureBanner'
-import { t } from '../../i18n/i18n'
+import { t, liveLabels } from '../../i18n/i18n'
 
 const EXECUTIVE_OVERVIEW_CARD_COUNT = 6
 const MODULE_FOOTER = 'Powered by live ONE data'
 const MODULE_FOOTER_UNAVAILABLE = 'Numbers appear here after today’s modules load.'
 
-const EMPTY_STATE_GUIDANCE = {
+const EMPTY_STATE_GUIDANCE = liveLabels(() => ({
   reservations: t("Bookings will appear here as guests are scheduled."),
   tasks: t("Active checklists and tasks will surface here."),
   stock: t("Add inventory or stock items to track levels and orders."),
   schedule: t("Draft shifts for this period will show staffing totals here."),
   suppliers: t("Supplier records will appear once added in Stock."),
-}
+}))
 
 function ReportMetric({ label, value, emphasize = false }) {
   return (
@@ -479,7 +479,7 @@ export default function ReportsView({
     },
     {
       key: 'completed',
-      label: period === REPORT_PERIOD_TODAY ? t("Completed today") : 'Completed',
+      label: period === REPORT_PERIOD_TODAY ? t("Completed today") : t('Completed'),
       value: formatSectionMetric(reports.tasksReport.metrics.completed, {
         connected: reports.tasksReport.connected,
       }),
@@ -583,7 +583,7 @@ export default function ReportsView({
       icon: '📅',
       metrics: reservationMetrics,
       emptyMessage: reports.reservationsReport.loadFailed
-        ? "Couldn't load reservations. Check your connection and try again."
+        ? t("Couldn't load reservations. Check your connection and try again.")
         : !reports.reservationsReport.connected
         ? t("Reservations module is not connected.")
         : reservationsEmpty,
@@ -597,7 +597,7 @@ export default function ReportsView({
       icon: '✓',
       metrics: taskMetrics,
       emptyMessage: reports.tasksReport.loadFailed
-        ? "Couldn't load tasks. Check your connection and try again."
+        ? t("Couldn't load tasks. Check your connection and try again.")
         : !reports.tasksReport.connected
         ? t("Tasks module is not connected.")
         : tasksEmpty,
@@ -612,7 +612,7 @@ export default function ReportsView({
       note: stockOrderNote,
       metrics: stockMetrics,
       emptyMessage: reports.stockReport.loadFailed
-        ? "Couldn't load stock. Check your connection and try again."
+        ? t("Couldn't load stock. Check your connection and try again.")
         : !stockConnected
         ? t("Stock module is not connected.")
         : stockEmpty,
@@ -627,7 +627,7 @@ export default function ReportsView({
       note: scheduleNote,
       metrics: scheduleMetrics,
       emptyMessage: reports.scheduleReport.loadFailed
-        ? "Couldn't load the schedule. Check your connection and try again."
+        ? t("Couldn't load the schedule. Check your connection and try again.")
         : !reports.scheduleReport.connected
         ? t("Schedule module is not connected.")
         : scheduleEmpty,
@@ -768,7 +768,7 @@ export default function ReportsView({
         </div>
       ) : null}
 
-      <p className="reports-page-footer">{reports.sourcesFailed ? MODULE_FOOTER_UNAVAILABLE : MODULE_FOOTER}</p>
+      <p className="reports-page-footer">{t(reports.sourcesFailed ? MODULE_FOOTER_UNAVAILABLE : MODULE_FOOTER)}</p>
     </section>
   )
 }

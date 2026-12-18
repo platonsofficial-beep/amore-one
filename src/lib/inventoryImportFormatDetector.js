@@ -1,4 +1,4 @@
-import { t } from '../i18n/i18n'
+import { t, liveLabels } from '../i18n/i18n'
 /**
  * P8.16.4 — Inventory Import workbook format detection foundation.
  *
@@ -15,11 +15,11 @@ export const INVENTORY_IMPORT_FORMAT = Object.freeze({
   UNKNOWN: 'unknown_layout',
 })
 
-export const INVENTORY_IMPORT_FORMAT_LABEL = Object.freeze({
+export const INVENTORY_IMPORT_FORMAT_LABEL = liveLabels(() => (Object.freeze({
   [INVENTORY_IMPORT_FORMAT.STANDARD]: t("Standard Inventory Table"),
   [INVENTORY_IMPORT_FORMAT.OPERATIONAL]: t("Operational Weekly Stock Sheet"),
   [INVENTORY_IMPORT_FORMAT.UNKNOWN]: t("Unknown Worksheet Layout"),
-})
+})))
 
 /** Bounded row sample for category-separator scanning. */
 export const INVENTORY_IMPORT_FORMAT_MAX_ROW_SAMPLE = 80

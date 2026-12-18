@@ -16,7 +16,7 @@ export function AccessRestrictedView({
       <div className="access-restricted-icon" aria-hidden="true">🔒</div>
       <h3>{t("Access restricted")}</h3>
       <p>
-        {moduleLabel} is not available for your role
+        {t('{{module}} is not available for your role', { module: moduleLabel })}
         {resolvedRoleLabel ? ` (${resolvedRoleLabel})` : ''}.
       </p>
       <button type="button" className="primary-btn" onClick={onGoDashboard}>

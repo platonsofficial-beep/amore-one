@@ -1,12 +1,12 @@
 import { createDefaultWorkspace } from './floorWorkspace'
-import { t } from '../../i18n/i18n'
+import { t, liveLabels } from '../../i18n/i18n'
 
-export const DEFAULT_RESTAURANT_AREAS = [
+export const DEFAULT_RESTAURANT_AREAS = liveLabels(() => ([
   { id: 'main-dining', label: t("Main Dining") },
-  { id: 'terrace', label: 'Terrace' },
-  { id: 'bar', label: 'Bar' },
-  { id: 'private', label: 'Private' },
-]
+  { id: 'terrace', label: t('Terrace') },
+  { id: 'bar', label: t('Bar') },
+  { id: 'private', label: t('Private') },
+]))
 
 /** @deprecated Use DEFAULT_RESTAURANT_AREAS */
 export const RESTAURANT_AREAS = DEFAULT_RESTAURANT_AREAS

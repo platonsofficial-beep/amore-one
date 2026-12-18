@@ -391,7 +391,7 @@ export function BuilderInspector({
             ))}
 
             <p className="fpb-inspector-sections-summary">
-              {sectionTotals.stools} stools · max {sectionTotals.maxGuests} guests
+              {t('{{stools}} stools · max {{guests}} guests', { stools: sectionTotals.stools, guests: sectionTotals.maxGuests })}
             </p>
           </div>
         ) : null}
@@ -528,7 +528,7 @@ export function BuilderInspector({
               disabled={isReadOnly}
               aria-label={t("Rotate left 45 degrees")}
             >
-              ↺ Left
+              {t('↺ Left')}
             </button>
             <input
               type="number"
@@ -547,7 +547,7 @@ export function BuilderInspector({
               disabled={isReadOnly}
               aria-label={t("Rotate right 45 degrees")}
             >
-              Right ↻
+              {t('Right ↻')}
             </button>
           </div>
         </div>

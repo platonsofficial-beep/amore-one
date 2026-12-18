@@ -26,7 +26,7 @@ import {
   reservationBlocksTableAvailability,
   resolveSeatingFloorStatus,
 } from './tableAvailability'
-import { t } from '../i18n/i18n'
+import { t, liveLabels } from '../i18n/i18n'
 
 function formatMinutesAsClock(totalMinutes) {
   const normalized = ((totalMinutes % 1440) + 1440) % 1440
@@ -323,13 +323,13 @@ export function getFloorTableSeatingDialogMountGuard({
   return 'pass'
 }
 
-const TABLE_DAY_VIEW_STATUS_LABELS = {
+const TABLE_DAY_VIEW_STATUS_LABELS = liveLabels(() => ({
   'Checked In (Partial)': t("Checked In"),
   'Walk In': t("Checked In"),
   'Not Shown': t("No Show"),
   'Checked Out': 'Completed',
   'Late Booking': 'Late',
-}
+}))
 
 const TABLE_DAY_VIEW_STATE_DOTS = {
   available: '🟢',

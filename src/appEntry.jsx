@@ -19,6 +19,7 @@ import './activeCountPhonePortrait.css'
 import { ColdStartSplash } from './components/shell/ColdStartSplash.jsx'
 import { useEffect } from 'react'
 import { applyGreekUppercase, subscribeLocale, useLocale } from './i18n/i18n'
+import { startUiLocaleSync } from './services/uiLocaleService'
 
 function LocaleRoot() {
   // Own this tree. Passing the app in as an unchanged child element lets React
@@ -55,6 +56,7 @@ function LocaleRoot() {
   )
 }
 
+startUiLocaleSync()
 bindPhoneLandscapeClass()
 bindOrientationSettle()
 registerPwaServiceWorker()

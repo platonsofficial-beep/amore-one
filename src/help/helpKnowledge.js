@@ -1,10 +1,10 @@
-import { t } from '../i18n/i18n'
+import { t, liveLabels } from '../i18n/i18n'
 /**
  * How-to articles for the in-app assistant. Steps describe what ONE actually
  * does. Owner-only billing stays on audience "managers".
  */
 
-export const HELP_ARTICLES = [
+export const HELP_ARTICLES = liveLabels(() => ([
   {
     id: 'today',
     audience: 'everyone',
@@ -600,7 +600,7 @@ export const HELP_ARTICLES = [
       ],
     },
   },
-]
+]))
 
 export function helpText(field, locale) {
   if (!field) return ''

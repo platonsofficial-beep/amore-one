@@ -145,10 +145,10 @@ function resolveShiftMember(shift, employeesById) {
   return {
     shiftId: String(shift.id),
     employeeId: String(shift.employeeId),
-    name: name || 'Unassigned',
+    name: name || t('Unassigned'),
     department,
     roleLabel,
-    shiftLabel: startTimeLabel && endTimeLabel ? `${startTimeLabel} - ${endTimeLabel}` : startTimeLabel || 'Scheduled',
+    shiftLabel: startTimeLabel && endTimeLabel ? `${startTimeLabel} - ${endTimeLabel}` : startTimeLabel || t('Scheduled'),
     startMinutes: parseTimeToMinutes(shift.startTime),
     endMinutes: parseTimeToMinutes(shift.endTime),
   }
@@ -406,7 +406,7 @@ export function buildAnnouncementAttentionItems({
         category: 'announcement',
         tone: priority === 'urgent' ? 'warning' : 'info',
         priority: priority === 'urgent' ? 'urgent' : 'reminder',
-        label: `${announcement.title ?? 'Announcement'}`.trim() || 'Announcement',
+        label: `${announcement.title ?? t('Announcement')}`.trim() || t('Announcement'),
         detail: priority === 'urgent' ? t("Urgent announcement") : t("Unread announcement"),
       }
     })
@@ -443,7 +443,7 @@ export function buildTodayAttentionItems({
     if (normalizeTaskStatus(task?.status) !== 'active') return
 
     const dueDate = normalizeTaskDateKey(task?.dueDate ?? task?.due_date)
-    const title = `${task?.title ?? task?.name ?? 'Task'}`.trim() || 'Task'
+    const title = `${task?.title ?? task?.name ?? t('Task')}`.trim() || t('Task')
 
     if (isTaskOverdue(task, todayKey)) {
       items.push({
@@ -485,14 +485,14 @@ export function buildTodayAttentionItems({
   if (issueCount > 0) {
     const scheduleDetail = buildScheduleAttentionDetail(snapshot, coverageBreakdown)
       || issuesSummary.message
-      || 'Review today\'s schedule'
+      || t("Review today's schedule")
 
     items.push({
       key: 'schedule-issues',
       category: 'schedule',
       tone: issueCount >= 3 ? 'critical' : 'warning',
       priority: issueCount >= 3 ? 'urgent' : 'reminder',
-      label: issueCount === 1 ? t("Schedule issue") : `${issueCount} schedule issues`,
+      label: issueCount === 1 ? t("Schedule issue") : t('{{count}} schedule issues', { count: issueCount }),
       detail: scheduleDetail,
     })
   }
@@ -517,14 +517,14 @@ export function buildTodayServiceTimeline({
       if (!dueDate || dueDate > todayKey) return
 
       const dueTime = normalizeTimeValue(task?.dueTime ?? task?.due_time)
-      const title = `${task?.title ?? task?.name ?? 'Task'}`.trim() || 'Task'
+      const title = `${task?.title ?? task?.name ?? t('Task')}`.trim() || t('Task')
       const isOverdue = isTaskOverdue(task, todayKey)
       const department = `${task?.department ?? 'Task'}`.trim() || 'Task'
 
       events.push({
         key: `task:${task.id}`,
         time: dueTime || '23:59',
-        timeLabel: dueTime ? formatTime24(dueTime) : 'Today',
+        timeLabel: dueTime ? formatTime24(dueTime) : t('Today'),
         title,
         note: isOverdue ? t("Overdue task") : department,
         isOverdue,

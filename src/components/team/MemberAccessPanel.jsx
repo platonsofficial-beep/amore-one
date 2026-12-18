@@ -169,13 +169,13 @@ export function MemberAccessPanel({
 
   const handleSave = () => {
     if (!draft || status === 'saving') return
-    persistLevels(draft, 'Access saved')
+    persistLevels(draft, t('Access saved'))
   }
 
   const handleReset = () => {
     if (!linkedMembership || status === 'saving') return
     const preset = presetLevelsForRole(linkedMembership.role)
-    persistLevels(preset, 'Access reset to the role default.')
+    persistLevels(preset, t('Access reset to the role default.'))
   }
 
   return (

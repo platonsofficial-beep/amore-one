@@ -30,7 +30,7 @@ function formatDurationLabel(startDate, endDate) {
   if (!validation.ok) return '—'
 
   const days = validation.durationDays
-  return `${days} day${days === 1 ? '' : 's'}`
+  return t('{{count}} day', { count: days })
 }
 
 function resolveEmployeeName(employeeId, employees = []) {
@@ -53,7 +53,7 @@ function buildInboxRows(pendingLeave = [], employees = []) {
     endDate: entry.endDate,
     durationLabel: formatDurationLabel(entry.startDate, entry.endDate),
     submittedDate: formatSubmittedDate(entry.createdAt),
-    statusLabel: 'Pending',
+    statusLabel: t('Pending'),
     note: `${entry.note ?? ''}`.trim(),
   }))
 }

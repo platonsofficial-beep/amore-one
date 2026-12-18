@@ -117,7 +117,7 @@ export function buildLiveFloorState({
       eyebrow: t("Live floor"),
       heading: t("Staff on shift"),
       title: t("No published schedule"),
-      message: "Publish today's schedule to monitor live operations.",
+      message: t("Publish today's schedule to monitor live operations."),
       onShift: [],
       onShiftCount: 0,
       nextShiftStartLabel: null,
@@ -185,7 +185,7 @@ export function buildLiveFloorState({
       eyebrow: t("Live floor"),
       heading: t("Staff on shift"),
       title: t("No published schedule"),
-      message: "Publish today's schedule to monitor live operations.",
+      message: t("Publish today's schedule to monitor live operations."),
       onShift: [],
       onShiftCount: 0,
       nextShiftStartLabel: null,
@@ -220,7 +220,7 @@ export function buildLiveFloorState({
     heading: t("Staff on shift"),
     title: t("No active shift"),
     message: nextShiftStartLabel
-      ? `Next shift starts at ${nextShiftStartLabel}`
+      ? t('Next shift starts at {{time}}', { time: nextShiftStartLabel })
       : t("No more shifts scheduled today."),
     onShift: [],
     onShiftCount: 0,
@@ -252,7 +252,7 @@ export function buildTodayTimeline({
     const area = `${shift.area ?? member.department ?? ''}`.trim()
     const timeRange = formatTimeRange24(startTime, endTime, '-')
 
-    let title = 'Shift'
+    let title = t('Shift')
     let note = ''
 
     if (employeeName) {
@@ -301,11 +301,11 @@ export function buildTodayCommandTimeline({
       const time = normalizeTimeValue(reservation.time)
       if (!time) return
 
-      const guestName = `${reservation.guestName ?? 'Guest'}`.trim() || 'Guest'
+      const guestName = `${reservation.guestName ?? t('Guest')}`.trim() || t('Guest')
       const guests = Number(reservation.guests)
-      const guestNote = Number.isFinite(guests) && guests > 0 ? `${guests} guests` : ''
+      const guestNote = Number.isFinite(guests) && guests > 0 ? t('{{count}} guest', { count: guests }) : ''
       const tableNumber = `${reservation.tableNumber ?? ''}`.trim()
-      const tableNote = tableNumber ? `Table ${tableNumber}` : ''
+      const tableNote = tableNumber ? t('Table {{table}}', { table: tableNumber }) : ''
 
       events.push({
         key: `reservation:${reservation.id ?? `${guestName}-${time}`}`,
@@ -395,7 +395,7 @@ export function getLowStockAlertItems(inventoryItems = [], limit = 5) {
     .slice(0, limit)
     .map((item) => ({
       id: String(item.id),
-      name: `${item.itemName ?? item.name ?? item.item_name ?? ''}`.trim() || 'Item',
+      name: `${item.itemName ?? item.name ?? item.item_name ?? ''}`.trim() || t('Item'),
       status: item.status,
       severity: item.status === 'Out of Stock' ? 'critical' : 'low',
       quantity: item.quantity,
@@ -482,7 +482,7 @@ export function buildExecutiveLabourSummary({
     hoursLabel,
     costConnected: true,
     costDisplay: formatEuroAmount(totalCost),
-    costHint: "Today's Labour Cost",
+    costHint: t("Today's Labour Cost"),
   }
 }
 
@@ -537,7 +537,7 @@ export function buildBusinessHealthSummary({
   if (hasScheduleCritical || criticalStockCount > 0) {
     return {
       tone: 'critical',
-      label: 'Critical',
+      label: t('Critical'),
       icon: '✕',
       message: t("Immediate attention required."),
     }
@@ -546,7 +546,7 @@ export function buildBusinessHealthSummary({
   if (hasScheduleWarning || hasStockAttention) {
     return {
       tone: 'attention',
-      label: 'Attention',
+      label: t('Attention'),
       icon: '⚠',
       message: t("Minor issues detected."),
     }
@@ -554,7 +554,7 @@ export function buildBusinessHealthSummary({
 
   return {
     tone: 'healthy',
-    label: 'Excellent',
+    label: t('Excellent'),
     icon: '✓',
     message: t("All systems operating normally."),
   }
@@ -586,13 +586,13 @@ export function buildDashboardContextMessage({
   }
 
   if (issueCount > 1) {
-    return `${issueCount} issues need your attention.`
+    return t('{{count}} issue needs your attention.', { count: issueCount })
   }
 
   if (liveFloor.state === 'live' && liveFloor.onShiftCount > 0) {
     return liveFloor.onShiftCount === 1
       ? t("One team member is on the floor now.")
-      : `${liveFloor.onShiftCount} team members are on the floor now.`
+      : t('{{count}} team member is on the floor now.', { count: liveFloor.onShiftCount })
   }
 
   if (liveFloor.nextShiftStartLabel) {
@@ -602,22 +602,22 @@ export function buildDashboardContextMessage({
 
     if (minutesUntil !== null) {
       if (minutesUntil < 60) {
-        return `Next shift starts in ${minutesUntil} minute${minutesUntil === 1 ? '' : 's'}.`
+        return t('Next shift starts in {{count}} minute.', { count: minutesUntil })
       }
 
       const hoursUntil = Math.round(minutesUntil / 60)
       if (hoursUntil <= 6) {
         return eveningShift
-          ? `Tonight's shift starts in ${hoursUntil} hour${hoursUntil === 1 ? '' : 's'}.`
-          : `Next shift starts in ${hoursUntil} hour${hoursUntil === 1 ? '' : 's'}.`
+          ? t("Tonight's shift starts in {{count}} hour.", { count: hoursUntil })
+          : t('Next shift starts in {{count}} hour.', { count: hoursUntil })
       }
     }
 
-    return `Next shift starts at ${liveFloor.nextShiftStartLabel}.`
+    return t('Next shift starts at {{time}}.', { time: liveFloor.nextShiftStartLabel })
   }
 
   if (liveFloor.state === 'unpublished') {
-    return "Publish today's schedule to monitor live operations."
+    return t("Publish today's schedule to monitor live operations.")
   }
 
   return t("Everything is running smoothly today.")
@@ -706,7 +706,7 @@ export function buildDashboardOperationalSummary({
 } = {}) {
   const hour = now.getHours()
   const isEvening = hour >= 17
-  const dayPart = isEvening ? 'Tonight' : 'Today'
+  const dayPart = isEvening ? t('Tonight') : t('Today')
   const scheduledStaff = Number(snapshot.scheduledStaff) || 0
   const bookings = reservationsConnected ? Number(reservationsSummary.bookings) || 0 : null
   const issueCount = Number(issuesSummary.count) || 0
@@ -715,37 +715,37 @@ export function buildDashboardOperationalSummary({
   if (stockCount > 0) {
     return stockCount === 1
       ? t("One stock item requires attention before service.")
-      : `${stockCount} stock items require attention before service.`
+      : t('{{count}} stock item requires attention before service.', { count: stockCount })
   }
 
   if (issueCount > 0) {
     return issueCount === 1
       ? t("One issue needs attention before service.")
-      : `${issueCount} issues need attention before service.`
+      : t('{{count}} issue needs attention before service.', { count: issueCount })
   }
 
   if (bookings !== null && scheduledStaff > 0) {
-    const reservationLabel = bookings === 1 ? '1 reservation' : `${bookings} reservations`
-    const staffLabel = scheduledStaff === 1 ? '1 employee scheduled' : `${scheduledStaff} employees scheduled`
-    return `${dayPart} has ${reservationLabel} and ${staffLabel}.`
+    const reservationLabel = t('{{count}} reservation', { count: bookings })
+    const staffLabel = t('{{count}} employee scheduled', { count: scheduledStaff })
+    return t('{{dayPart}} has {{reservations}} and {{staff}}.', { dayPart, reservations: reservationLabel, staff: staffLabel })
   }
 
   if (bookings !== null && bookings > 0) {
-    const reservationLabel = bookings === 1 ? '1 reservation' : `${bookings} reservations`
-    return `${dayPart} has ${reservationLabel}.`
+    const reservationLabel = t('{{count}} reservation', { count: bookings })
+    return t('{{dayPart}} has {{reservations}}.', { dayPart, reservations: reservationLabel })
   }
 
   if (scheduledStaff > 0) {
-    const staffLabel = scheduledStaff === 1 ? '1 employee scheduled' : `${scheduledStaff} employees scheduled`
-    return `${dayPart} has ${staffLabel}.`
+    const staffLabel = t('{{count}} employee scheduled', { count: scheduledStaff })
+    return t('{{dayPart}} has {{staff}}.', { dayPart, staff: staffLabel })
   }
 
   if (liveFloor.state === 'unpublished') {
-    return "Publish today's schedule to prepare for service."
+    return t("Publish today's schedule to prepare for service.")
   }
 
   if (isEvening) {
-    return "Everything is ready for today's evening shift."
+    return t("Everything is ready for today's evening shift.")
   }
 
   return t("Everything is running smoothly today.")

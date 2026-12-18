@@ -202,6 +202,80 @@ export function t(key, vars) {
   return translate(key, vars)
 }
 
+/**
+ * Label tables defined once at module level would freeze in whichever
+ * language was active when the file first loaded: `const OPTIONS = [{ label: t('All') }]`
+ * never re-runs when the language changes. Wrap the definition instead —
+ * `const OPTIONS = liveLabels(() => [{ label: t('All') }])` — and every read
+ * rebuilds it in the current language, so consumers keep using the plain
+ * array/object/Map they always used. The builder must be pure (no side
+ * effects): it runs once per language, on the first read after a switch.
+ */
+export function liveLabels(build) {
+  let cachedLocale = locale
+  let cached = build()
+  const current = () => {
+    if (cachedLocale !== locale) {
+      cachedLocale = locale
+      cached = build()
+    }
+    return cached
+  }
+  const target = Array.isArray(cached) ? [] : {}
+  // A frozen table must still report Object.isFrozen(...) === true. Mirror
+  // its keys on the proxy target as non-configurable accessors delegating to
+  // the current build, then seal the target: reads stay live across language
+  // switches, while frozen checks and write attempts behave as before.
+  const frozenShell = Object.isFrozen(cached) && !(cached instanceof Map)
+  if (frozenShell) {
+    for (const key of Reflect.ownKeys(cached)) {
+      if (Array.isArray(cached) && key === 'length') continue
+      const descriptor = Reflect.getOwnPropertyDescriptor(cached, key)
+      Object.defineProperty(target, key, {
+        enumerable: descriptor?.enumerable ?? true,
+        configurable: false,
+        get: () => current()[key],
+      })
+    }
+    if (Array.isArray(cached)) {
+      target.length = cached.length
+      Object.defineProperty(target, 'length', { writable: false })
+    }
+    Object.preventExtensions(target)
+  }
+  return new Proxy(target, {
+    get(_target, prop) {
+      const fresh = current()
+      const value = Reflect.get(fresh, prop, fresh)
+      return typeof value === 'function' ? value.bind(fresh) : value
+    },
+    has(_target, prop) {
+      return prop in current()
+    },
+    ownKeys() {
+      return Reflect.ownKeys(current())
+    },
+    getOwnPropertyDescriptor(_target, prop) {
+      if (frozenShell) {
+        // Report the sealed target's own descriptor so frozen checks pass.
+        return Reflect.getOwnPropertyDescriptor(target, prop)
+      }
+      const fresh = current()
+      const descriptor = Reflect.getOwnPropertyDescriptor(fresh, prop)
+      if (!descriptor) return undefined
+      if (Array.isArray(fresh) && prop === 'length') {
+        return { value: fresh.length, writable: true, enumerable: false, configurable: false }
+      }
+      // The proxy target holds no properties of its own, so a reported
+      // descriptor must stay configurable even when the built value is frozen.
+      return { ...descriptor, configurable: true }
+    },
+    getPrototypeOf() {
+      return Object.getPrototypeOf(current())
+    },
+  })
+}
+
 export function useLocale() {
   return useSyncExternalStore(subscribeLocale, getLocale, () => 'en')
 }

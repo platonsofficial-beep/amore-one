@@ -590,11 +590,11 @@ function TableDayViewRow({
                     onOpenReservation?.(conflictReservation)
                   }}
                 >
-                  {conflictReservation.guestName || 'Guest'}
+                  {conflictReservation.guestName || t('Guest')}
                   {' · '}
                   {formatTime24(conflictReservation.time)}
                   {' · '}
-                  {Math.max(0, Number(conflictReservation.guests) || 0)} guests
+                  {t('{{count}} guest', { count: Math.max(0, Number(conflictReservation.guests) || 0) })}
                 </button>
               </li>
             ))}

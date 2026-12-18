@@ -9,7 +9,7 @@ import {
   filterMobileMenuNavItems,
 } from '../../lib/permissions'
 import { LIMITED_SETTINGS_SUBTITLE } from '../../lib/settingsSections'
-import { t } from '../../i18n/i18n'
+import { t, liveLabels } from '../../i18n/i18n'
 
 const MANAGER_WORKSPACE_ORDER = [
   'reservations',
@@ -19,13 +19,13 @@ const MANAGER_WORKSPACE_ORDER = [
   'settings',
 ]
 
-const MANAGER_WORKSPACE_SUBTITLES = {
+const MANAGER_WORKSPACE_SUBTITLES = liveLabels(() => ({
   reservations: t("Bookings and guest management"),
   team: t("Staff, shifts and roles"),
   operations: t("Tasks, checklists and handovers"),
   insights: t("Reports and performance"),
   settings: t("Venue preferences"),
-}
+}))
 
 function ManagerNavCard({
   icon,
@@ -283,7 +283,7 @@ export function MobileMenuView({
             ) : null}
             {onOpenAttendance ? (
               <button type="button" className="mobile-menu-btn" onClick={onOpenAttendance}>
-                ⏱ Time clock
+                {t('⏱ Time clock')}
               </button>
             ) : null}
           </div>

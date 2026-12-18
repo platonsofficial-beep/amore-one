@@ -52,6 +52,7 @@ export function useSubscriptionUi({
         manager: false,
         hasStripeCustomer: false,
         freeMonthEligible: false,
+        currentPlanId: '',
       }
     }
     const access = preview
@@ -73,6 +74,10 @@ export function useSubscriptionUi({
       locked: access.phase === 'locked',
       manager,
       hasStripeCustomer: remote?.hasStripeCustomer === true,
+      currentPlanId: ['start', 'pro', 'group'].includes(remote?.plan)
+        && ['active', 'trialing', 'past_due'].includes(remote?.status)
+        ? remote.plan
+        : '',
       freeMonthEligible: venueOffersFreeMonth(preview ? null : remote, access),
     }
   }, [enabled, preview, remote, role])

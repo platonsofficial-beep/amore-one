@@ -22,6 +22,7 @@ import { sumVenueCovers } from '../../lib/onlineBooking'
 import { useSettingsEditorScroll } from '../../lib/settingsEditorScroll'
 import { usePublishedFloorPlan } from '../../lib/PublishedFloorPlanContext'
 import { t } from '../../i18n/i18n'
+import { translateKnownLabel } from '../../lib/areaLabels'
 
 function HostDiningTimerSettings() {
   const [policy, setPolicy] = useState(() => readHostDiningTimerDurationPolicy())
@@ -215,14 +216,14 @@ function OnlineCapacityFields({ form, onFormChange }) {
         <div className="online-booking-grid">
           {areas.map((area) => (
             <label key={area.id} className="form-field">
-              <span>{t("Area cap")}: {area.label}</span>
+              <span>{t("Area cap")}: {translateKnownLabel(area.label)}</span>
               <input
                 type="number"
                 min="1"
                 inputMode="numeric"
                 value={caps[area.id] ?? ''}
                 placeholder={t("No cap")}
-                aria-label={t("Area cap for {{name}}", { name: area.label })}
+                aria-label={t("Area cap for {{name}}", { name: translateKnownLabel(area.label) })}
                 onChange={(event) => onFormChange({
                   ...form,
                   onlineAreaCaps: {

@@ -27,7 +27,7 @@ export function ReservationAutoClosedBadge({
           {t("Undo")}
         </button>
       ) : null}
-      <span className="sr-only">Auto-closed reservation for {guestName}</span>
+      <span className="sr-only">{t('Auto-closed reservation for {{name}}', { name: guestName })}</span>
     </span>
   )
 }

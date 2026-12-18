@@ -3,7 +3,7 @@ import { t } from '../../i18n/i18n'
 
 export function getEmployeeDeleteConfirmName(employee) {
   const name = `${employee?.name ?? ''}`.trim()
-  return name || 'this employee'
+  return name || t('this employee')
 }
 
 export function EmployeeDeleteConfirmModal({
@@ -33,15 +33,12 @@ export function EmployeeDeleteConfirmModal({
         </div>
 
         <p className="welcome-subtitle" style={{ marginTop: 0 }}>
-          Are you sure you want to permanently delete
+          {t('Are you sure you want to permanently delete')}
           {' '}
           <strong>{employeeName}</strong>
-          ?
+          {t('? This removes them from the team and closes their access to this venue. Past hours and messages are kept with their name. This action cannot be undone.')}
           {' '}
-          This removes them from the team and closes their access to this venue.
-          Past hours and messages are kept with their name. This action cannot be undone.
-          {' '}
-          To pause someone who may come back, use Disable instead.
+          {t('To pause someone who may come back, use Disable instead.')}
         </p>
 
         {errorMessage ? (
@@ -53,7 +50,7 @@ export function EmployeeDeleteConfirmModal({
             {t("Cancel")}
           </button>
           <button type="button" className="primary-btn" onClick={onConfirm} disabled={isDeleting}>
-            {isDeleting ? 'Deleting…' : t("Delete Employee")}
+            {isDeleting ? t('Deleting…') : t("Delete Employee")}
           </button>
         </div>
       </div>

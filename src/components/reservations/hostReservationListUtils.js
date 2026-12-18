@@ -398,7 +398,7 @@ export function getHostListCustomerTypeMeta(reservation, getGuestCustomerType) {
   const customerType = getGuestCustomerType(reservation)
 
   if (notes.includes('walk-in') || notes.includes('walk in') || notes.includes('walkin')) {
-    return { label: 'WALK-IN', className: 'type-walkin' }
+    return { label: t('WALK-IN'), className: 'type-walkin' }
   }
 
   if (customerType === 'VVIP') {
@@ -413,5 +413,5 @@ export function getHostListCustomerTypeMeta(reservation, getGuestCustomerType) {
     return { label: t("HOUSE GUEST"), className: 'type-house-guest' }
   }
 
-  return { label: 'REG', className: 'type-regular' }
+  return { label: t('REG'), className: 'type-regular' }
 }

@@ -22,7 +22,8 @@ import { getReservationPurpose } from './reservationPurpose'
 import { isReservationInHouseStatus } from './reservationHostStatus'
 import { isAutoClosedReservation } from './reservationAutoClose'
 import { reservationDateKey } from './reservationServiceIntelligence'
-import { t } from '../i18n/i18n'
+import { t, liveLabels } from '../i18n/i18n'
+import { translateKnownLabel } from './areaLabels'
 
 export const HOST_QUEUE_ALL_AREAS = '__all__'
 export const HOST_QUEUE_UNASSIGNED_AREA = '__unassigned__'
@@ -39,16 +40,16 @@ function formatHostQueueTableAriaLabel(tableSegment) {
 
 export const HOST_QUEUE_DEFAULT_SORT = 'time-asc'
 
-export const HOST_QUEUE_SORT_OPTIONS = [
+export const HOST_QUEUE_SORT_OPTIONS = liveLabels(() => ([
   { id: 'time-asc', label: t("Time — earliest first") },
   { id: 'time-desc', label: t("Time — latest first") },
   { id: 'table', label: 'Table' },
   { id: 'name-asc', label: t("Guest name — A–Z") },
   { id: 'party-desc', label: t("Party size — largest first") },
   { id: 'party-asc', label: t("Party size — smallest first") },
-]
+]))
 
-export const HOST_QUEUE_FILTER_OPTIONS = [
+export const HOST_QUEUE_FILTER_OPTIONS = liveLabels(() => ([
   { id: 'all', label: t("All reservations") },
   { id: 'unassigned-table', label: t("Unassigned table") },
   { id: 'multi-table', label: 'Multi-table' },
@@ -58,7 +59,7 @@ export const HOST_QUEUE_FILTER_OPTIONS = [
   { id: 'large-party', label: t("Large party (4+)") },
   { id: 'problems', label: 'Problems' },
   { id: 'special-requirements', label: t("Special requirements") },
-]
+]))
 
 export const HOST_QUEUE_PURPOSE_FILTER_OPTIONS = [
   { id: 'purpose-dinner', label: '🍽️ Dinner' },
@@ -69,7 +70,7 @@ export const HOST_QUEUE_PURPOSE_FILTER_IDS = HOST_QUEUE_PURPOSE_FILTER_OPTIONS.m
   (entry) => entry.id,
 )
 
-export const HOST_QUEUE_FILTER_MENU_SECTIONS = [
+export const HOST_QUEUE_FILTER_MENU_SECTIONS = liveLabels(() => ([
   {
     options: HOST_QUEUE_FILTER_OPTIONS.filter((entry) => entry.id !== 'all'),
   },
@@ -77,7 +78,7 @@ export const HOST_QUEUE_FILTER_MENU_SECTIONS = [
     label: t("Reservation Type"),
     options: HOST_QUEUE_PURPOSE_FILTER_OPTIONS,
   },
-]
+]))
 
 function getReservationSortMinutes(reservation) {
   const normalized = normalizeReservationTimeValue(
@@ -173,10 +174,10 @@ export function getReservationExplicitAreaLabel(reservation, layout = null) {
     const zone = layout.zones.find((entry) => (
       `${entry.label ?? ''}`.trim().toLowerCase() === areaLabel.toLowerCase()
     ))
-    if (zone?.label) return zone.label
+    if (zone?.label) return translateKnownLabel(zone.label)
   }
 
-  return areaLabel
+  return translateKnownLabel(areaLabel)
 }
 
 export function reservationMatchesHostQueueArea(

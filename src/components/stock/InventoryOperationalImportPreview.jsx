@@ -9,7 +9,7 @@ import {
   INVENTORY_OPERATIONAL_IMPORT_PREVIEW_ACTION,
   INVENTORY_OPERATIONAL_IMPORT_PREVIEW_PROPOSAL_STATUS,
 } from '../../lib/inventoryOperationalImportPreview'
-import { t } from '../../i18n/i18n'
+import { t, liveLabels } from '../../i18n/i18n'
 
 export const INVENTORY_OPERATIONAL_IMPORT_PREVIEW_UI_LIMIT = 50
 
@@ -23,7 +23,7 @@ const WEEKDAY_ORDER = Object.freeze([
   ['sunday', 'Sun'],
 ])
 
-const WARNING_LABELS = Object.freeze({
+const WARNING_LABELS = liveLabels(() => (Object.freeze({
   matched_item_inactive: t("Existing ONE product is inactive"),
   category_defaulted_to_other: t("Category will default to Other"),
   source_quantity_requires_policy: t("Source quantities need an import policy"),
@@ -31,16 +31,16 @@ const WARNING_LABELS = Object.freeze({
   source_order_unmapped: t("Order value is not mapped"),
   source_stock_control_unmapped: t("Stock Control value is not mapped"),
   source_weekdays_unmapped: t("Weekday values are not mapped"),
-})
+})))
 
-const BLOCKER_LABELS = Object.freeze({
+const BLOCKER_LABELS = liveLabels(() => (Object.freeze({
   possible_match_unresolved: t("Match must be resolved"),
   unit_missing: t("Unit is missing"),
   invalid_source_name: t("Product name is invalid"),
   quantity_policy_unset: t("Quantity policy is not set"),
   location_policy_unset: t("Location policy is not set"),
   selected_match_candidate_invalid: t("Selected ONE product is not a valid candidate"),
-})
+})))
 
 /**
  * @param {unknown} value

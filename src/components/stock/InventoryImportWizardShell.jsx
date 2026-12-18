@@ -66,7 +66,7 @@ import {
   subscribeWorkspaceStorageListChanged,
   WorkspaceStorageSelector,
 } from './WorkspaceStorageSelector'
-import { t } from '../../i18n/i18n'
+import { t, liveLabels } from '../../i18n/i18n'
 import { translateStockCatalogTerm, translateStockPlaceName } from '../../lib/stockLabels'
 import { formatInventoryUnitLabel } from '../../lib/inventoryUnitDisplay'
 
@@ -86,7 +86,7 @@ const DEFAULT_IMPORT_SESSION_POLICY = Object.freeze({
   newProductLocationFallback: null,
 })
 
-const IMPORT_ELIGIBILITY_BLOCKER_LABELS = Object.freeze({
+const IMPORT_ELIGIBILITY_BLOCKER_LABELS = liveLabels(() => (Object.freeze({
   [INVENTORY_IMPORT_ELIGIBILITY_BLOCKER.QUANTITY_POLICY_UNSET]:
     t("Choose a stock quantity policy"),
   [INVENTORY_IMPORT_ELIGIBILITY_BLOCKER.UNRESOLVED_MATCHES]:
@@ -121,9 +121,9 @@ const IMPORT_ELIGIBILITY_BLOCKER_LABELS = Object.freeze({
     t("Resolve ambiguous storage bindings for quantity columns"),
   [INVENTORY_IMPORT_ELIGIBILITY_BLOCKER.DUPLICATE_LOCATION_DESTINATION]:
     t("Two quantity columns cannot target the same storage"),
-})
+})))
 
-const IMPORT_ELIGIBILITY_WARNING_LABELS = Object.freeze({
+const IMPORT_ELIGIBILITY_WARNING_LABELS = liveLabels(() => (Object.freeze({
   [INVENTORY_IMPORT_ELIGIBILITY_WARNING.CATEGORY_DEFAULTED_TO_OTHER]:
     t("Some new products use category Other"),
   [INVENTORY_IMPORT_ELIGIBILITY_WARNING.EXISTING_LOCATION_CONFLICT]:
@@ -134,7 +134,7 @@ const IMPORT_ELIGIBILITY_WARNING_LABELS = Object.freeze({
     t("Spreadsheet quantities are kept as evidence only"),
   [INVENTORY_IMPORT_ELIGIBILITY_WARNING.SOURCE_LOCATION_EVIDENCE_ONLY]:
     t("Some source locations still need a fallback"),
-})
+})))
 
 /**
  * @param {string|undefined} code
@@ -187,13 +187,13 @@ export function listInventoryImportPreviewContinueMessages({
   return messages
 }
 
-export const INVENTORY_IMPORT_WIZARD_STEPS = Object.freeze([
+export const INVENTORY_IMPORT_WIZARD_STEPS = liveLabels(() => (Object.freeze([
   { id: 'upload', label: t("Upload File"), number: 1 },
   { id: 'columns', label: t("Map Columns"), number: 2 },
   { id: 'data', label: t("Validate Import"), number: 3 },
   { id: 'preview', label: t("Import Preview"), number: 4 },
   { id: 'ready', label: t("Ready to Import"), number: 5 },
-])
+])))
 
 export const INVENTORY_IMPORT_ACCEPTED_EXTENSIONS = Object.freeze([
   'csv',

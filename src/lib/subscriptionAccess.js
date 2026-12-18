@@ -1,4 +1,4 @@
-import { t } from '../i18n/i18n'
+import { liveLabels, t } from '../i18n/i18n'
 /** Single grace length for a lapsed trial or a failed payment. Default 7 days. */
 export const SUBSCRIPTION_GRACE_DAYS = 7
 
@@ -14,12 +14,12 @@ export const SUBSCRIPTION_PRICES = {
   },
 }
 
-export const BILLING_INTERVALS = [
-  { id: 'month', label: 'Monthly', shortLabel: 'Monthly', suffix: '/ month', months: 1, saving: '' },
-  { id: 'month3', label: '3 months', shortLabel: '3 mo', suffix: '/ 3 months', months: 3, saving: '−10%' },
-  { id: 'month6', label: '6 months', shortLabel: '6 mo', suffix: '/ 6 months', months: 6, saving: '−20%' },
-  { id: 'year', label: 'Yearly', shortLabel: 'Yearly', suffix: '/ year', months: 12, saving: '−25%' },
-]
+export const BILLING_INTERVALS = liveLabels(() => ([
+  { id: 'month', label: t('Monthly'), shortLabel: t('Monthly'), suffix: t('/ month'), months: 1, saving: '' },
+  { id: 'month3', label: t('3 months'), shortLabel: t('3 mo'), suffix: t('/ 3 months'), months: 3, saving: '−10%' },
+  { id: 'month6', label: t('6 months'), shortLabel: t('6 mo'), suffix: t('/ 6 months'), months: 6, saving: '−20%' },
+  { id: 'year', label: t('Yearly'), shortLabel: t('Yearly'), suffix: t('/ year'), months: 12, saving: '−25%' },
+]))
 
 const FREE_MONTH_CLOSED_PHASES = new Set(['trial', 'grace', 'locked', 'active'])
 const FREE_MONTH_CLOSED_STATUSES = new Set(['trialing', 'past_due', 'locked', 'canceled', 'active'])

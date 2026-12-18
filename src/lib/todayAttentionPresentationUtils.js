@@ -1,4 +1,4 @@
-import { t } from '../i18n/i18n'
+import { t, liveLabels } from '../i18n/i18n'
 export const TODAY_ATTENTION_GROUP_ORDER = [
   'needs-action',
   'reservation-service',
@@ -6,7 +6,7 @@ export const TODAY_ATTENTION_GROUP_ORDER = [
   'operations',
 ]
 
-export const TODAY_ATTENTION_GROUP_META = {
+export const TODAY_ATTENTION_GROUP_META = liveLabels(() => ({
   'needs-action': {
     id: 'needs-action',
     icon: '🔴',
@@ -31,7 +31,7 @@ export const TODAY_ATTENTION_GROUP_META = {
     title: 'Operations',
     accent: 'info',
   },
-}
+}))
 
 export function resolveTodayAttentionGroupId(item) {
   const category = `${item?.category ?? ''}`.trim().toLowerCase()

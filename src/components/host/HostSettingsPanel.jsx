@@ -40,7 +40,7 @@ export function HostSettingsPanel({
           <p><strong>{profile.name || t("Host user")}</strong></p>
           {profile.email ? <p>{profile.email}</p> : null}
           {profile.phone ? <p>{profile.phone}</p> : null}
-          {membership?.employeeName ? <p>Linked employee: {membership.employeeName}</p> : null}
+          {membership?.employeeName ? <p>{t('Linked employee: {{name}}', { name: membership.employeeName })}</p> : null}
         </section>
 
         <section className="host-settings-section">
@@ -51,8 +51,8 @@ export function HostSettingsPanel({
               {[workspaceProfile.city, workspaceProfile.countryName].filter(Boolean).join(', ')}
             </p>
           ) : null}
-          {workspaceProfile.timezone ? <p>Timezone: {workspaceProfile.timezone}</p> : null}
-          {phoneDefault ? <p>Default phone: {phoneDefault}</p> : null}
+          {workspaceProfile.timezone ? <p>{t('Timezone: {{timezone}}', { timezone: workspaceProfile.timezone })}</p> : null}
+          {phoneDefault ? <p>{t('Default phone: {{phone}}', { phone: phoneDefault })}</p> : null}
         </section>
 
         <section className="host-settings-section" data-testid="host-dining-timer-settings">

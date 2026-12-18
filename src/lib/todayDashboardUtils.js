@@ -2,7 +2,7 @@ import { formatTime24, formatTimeRange24, normalizeTimeValue } from './timeForma
 import { isTerminalReservationStatus } from './reservationHostStatus'
 import { parseTimeToMinutes } from './shiftHoursUtils'
 import { getWorkspaceNowMinutes } from './employeeTodayStatusUtils'
-import { t } from '../i18n/i18n'
+import { t, liveLabels } from '../i18n/i18n'
 
 export function getTimelineNowMinutes(now = new Date(), timeZone = '') {
   const resolved = getWorkspaceNowMinutes(now, timeZone)
@@ -24,11 +24,6 @@ const TIMELINE_GROUP_ORDER = [
   { type: 'reservation', label: 'Reservations' },
   { type: 'task', label: 'Tasks' },
 ]
-
-function formatPluralCount(count, singular, plural = `${singular}s`) {
-  if (!count) return ''
-  return `${count} ${count === 1 ? singular : plural}`
-}
 
 function formatTeamTodayCoverageCopy(label = '') {
   const text = `${label ?? ''}`.trim()
@@ -169,7 +164,7 @@ export function formatTimelineEventRow(event, nowMinutes = null) {
         type: event.type,
         timeLabel: '',
         title: event.title,
-        meta: rangeLabel ? `Completed shift · ${rangeLabel}` : t("Completed shift"),
+        meta: rangeLabel ? t('Completed shift · {{range}}', { range: rangeLabel }) : t("Completed shift"),
         status,
         isFinishedShift: true,
         isCompletedItem: true,
@@ -198,7 +193,7 @@ export function formatTimelineEventRow(event, nowMinutes = null) {
       timeLabel: event.timeLabel,
       title: event.title,
       detail,
-      meta: endLabel ? `until ${endLabel}` : '',
+      meta: endLabel ? t('until {{time}}', { time: endLabel }) : '',
       status,
       isFinishedShift: false,
       isCompletedItem: false,
@@ -207,11 +202,11 @@ export function formatTimelineEventRow(event, nowMinutes = null) {
   }
 
   if (event?.type === 'reservation') {
-    const guestName = `${event.guestName ?? event.title ?? 'Guest'}`.replace(/ reservation$/i, '').trim() || 'Guest'
+    const guestName = `${event.guestName ?? event.title ?? t('Guest')}`.replace(/ reservation$/i, '').trim() || t('Guest')
     const guests = Number(event.guests)
-    const guestsLabel = Number.isFinite(guests) && guests > 0 ? `${guests} guests` : ''
+    const guestsLabel = Number.isFinite(guests) && guests > 0 ? t('{{count}} guest', { count: guests }) : ''
     const tableNumber = `${event.tableNumber ?? ''}`.trim()
-    const tableLabel = tableNumber ? `Table ${tableNumber}` : ''
+    const tableLabel = tableNumber ? t('Table {{table}}', { table: tableNumber }) : ''
     const subtitle = [guestsLabel, tableLabel].filter(Boolean).join(' · ') || event.note || ''
     const isCompletedItem = status.state === 'completed'
 
@@ -231,10 +226,10 @@ export function formatTimelineEventRow(event, nowMinutes = null) {
   if (event?.type === 'task') {
     const isCompletedItem = status.state === 'completed'
     const subtitle = isCompletedItem
-      ? 'Completed'
+      ? t('Completed')
       : event.isOverdue || event.taskStatus === 'overdue'
-        ? 'Overdue'
-        : `${event.note ?? 'Pending'}`.trim() || 'Pending'
+        ? t('Overdue')
+        : `${event.note ?? t('Pending')}`.trim() || t('Pending')
 
     return {
       key: event.key,
@@ -262,6 +257,7 @@ export function formatTimelineEventRow(event, nowMinutes = null) {
 export function groupTimelineEvents(events = []) {
   const groups = TIMELINE_GROUP_ORDER.map((group) => ({
     ...group,
+    label: t(group.label),
     events: [],
   }))
 
@@ -278,7 +274,7 @@ export function groupTimelineEvents(events = []) {
 }
 
 export function formatTodayTimelineCollapsedSummary(events = [], { isLoading = false, now = new Date(), timeZone = '' } = {}) {
-  if (isLoading) return 'Loading…'
+  if (isLoading) return t('Loading…')
   if (!events.length) return t("No events today")
 
   const nowMinutes = getTimelineNowMinutes(now, timeZone)
@@ -288,8 +284,8 @@ export function formatTodayTimelineCollapsedSummary(events = [], { isLoading = f
 
   const workingCount = shiftEvents.filter((event) => isShiftActiveNow(event, nowMinutes)).length
   const staffLabel = workingCount > 0
-    ? formatPluralCount(workingCount, 'staff member working', 'staff working')
-    : formatPluralCount(shiftEvents.length, 'shift scheduled', 'shifts scheduled')
+    ? t('{{count}} staff member working', { count: workingCount })
+    : t('{{count}} shift scheduled', { count: shiftEvents.length })
 
   let reservationLabel = ''
   const upcomingReservation = reservationEvents.find((event) => {
@@ -298,12 +294,12 @@ export function formatTodayTimelineCollapsedSummary(events = [], { isLoading = f
   }) ?? reservationEvents[0]
 
   if (upcomingReservation?.timeLabel) {
-    reservationLabel = `Next reservation ${upcomingReservation.timeLabel}`
+    reservationLabel = t('Next reservation {{time}}', { time: upcomingReservation.timeLabel })
   }
 
   const pendingTasks = taskEvents.filter((event) => !event.isCompleted && event.taskStatus !== 'completed').length
   const taskLabel = pendingTasks > 0
-    ? formatPluralCount(pendingTasks, 'task', 'tasks')
+    ? t('{{count}} task', { count: pendingTasks })
     : ''
 
   return [staffLabel, reservationLabel, taskLabel].filter(Boolean).join(' · ')
@@ -314,7 +310,7 @@ export function formatTeamTodayCollapsedSummary({
   teamStatus = {},
   isLoading = false,
 } = {}) {
-  if (isLoading) return 'Loading…'
+  if (isLoading) return t('Loading…')
 
   const memberCount = groups.reduce((sum, group) => sum + group.members.length, 0)
   if (memberCount === 0) return t("No shifts scheduled today")
@@ -322,7 +318,7 @@ export function formatTeamTodayCollapsedSummary({
   const workingMatch = `${teamStatus.scheduleValue ?? ''}`.match(/(\d+)/)
   const workingCount = workingMatch ? Number(workingMatch[1]) : 0
   const workingLabel = workingCount > 0
-    ? formatPluralCount(workingCount, 'working now', 'working now')
+    ? t('{{count}} working now (summary)', { count: workingCount })
     : t("No one on shift yet")
 
   const coverageLabel = teamStatus.coverageTone === 'ok'
@@ -340,10 +336,10 @@ export function formatAttentionCollapsedSummary(items = []) {
 
   const parts = []
   if (urgentCount > 0) {
-    parts.push(formatPluralCount(urgentCount, 'Needs attention', 'Needs attention'))
+    parts.push(t('{{count}} needs attention', { count: urgentCount }))
   }
   if (reminderCount > 0) {
-    parts.push(formatPluralCount(reminderCount, 'reminder', 'reminders'))
+    parts.push(t('{{count}} reminder', { count: reminderCount }))
   }
 
   return parts.join(' · ') || t("All clear for now")
@@ -365,17 +361,18 @@ export function hasUrgentAttentionItems(items = []) {
   return (items ?? []).some((item) => item.priority === 'urgent' || item.tone === 'critical')
 }
 
-export const TIMELINE_LEGEND_ITEMS = [
+export const TIMELINE_LEGEND_ITEMS = liveLabels(() => ([
   { key: 'live', label: 'Live', icon: '🟢', tone: 'live' },
   { key: 'upcoming', label: 'Upcoming', icon: '🟡', tone: 'upcoming' },
   { key: 'completed', label: 'Completed', icon: '⚫', tone: 'completed' },
   { key: 'attention', label: t("Needs attention"), icon: '🔴', tone: 'attention' },
-]
+]))
 
 export function filterTimelineEventsForDayFlow(events = []) {
   return (events ?? []).filter((event) => {
     if (event?.type !== 'task') return true
-    return `${event?.timeLabel ?? ''}`.trim().toLowerCase() !== 'today'
+    const label = `${event?.timeLabel ?? ''}`.trim().toLowerCase()
+    return label !== 'today' && label !== t('Today').toLowerCase()
   })
 }
 

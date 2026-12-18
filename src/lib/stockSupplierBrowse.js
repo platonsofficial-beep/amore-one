@@ -3,7 +3,7 @@ import {
   buildSupplierSearchHaystack,
   isSupplierActive,
 } from './stockSupplierUtils'
-import { t } from '../i18n/i18n'
+import { t, liveLabels } from '../i18n/i18n'
 
 export const STOCK_SUPPLIER_FILTERS = [
   { id: 'all', label: 'All' },
@@ -108,9 +108,9 @@ export function getStockSuppliersEmptyState(statusFilter = 'all', hasAnySupplier
   }
 }
 
-export const STOCK_SUPPLIER_SORT_OPTIONS = [
+export const STOCK_SUPPLIER_SORT_OPTIONS = liveLabels(() => ([
   { id: 'name-az', label: t("Name A–Z") },
   { id: 'spend-desc', label: t("Highest spend") },
   { id: 'orders-desc', label: t("Most open orders") },
   { id: 'recent-order', label: t("Recent order") },
-]
+]))

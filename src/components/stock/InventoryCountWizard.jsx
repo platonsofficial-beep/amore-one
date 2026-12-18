@@ -4,10 +4,10 @@ import {
   createInventoryCountSessionWithSnapshot,
   listInventoryCountStorageLocations,
 } from '../../services/inventoryCountService'
-import { t } from '../../i18n/i18n'
+import { t, liveLabels } from '../../i18n/i18n'
 import { translateStockPlaceName } from '../../lib/stockLabels'
 
-const COUNT_TYPES = [
+const COUNT_TYPES = liveLabels(() => ([
   {
     id: 'new',
     title: t("New count"),
@@ -38,11 +38,11 @@ const COUNT_TYPES = [
     description: t("Immediate stock verification."),
     icon: '◉',
   },
-]
+]))
 
 const LOCATION_CARD_ICON = '▦'
 
-const COUNT_VISIBILITY_OPTIONS = [
+const COUNT_VISIBILITY_OPTIONS = liveLabels(() => ([
   {
     id: 'blind',
     title: t("Blind count"),
@@ -59,11 +59,11 @@ const COUNT_VISIBILITY_OPTIONS = [
     icon: '◎',
     recommended: false,
   },
-]
+]))
 
 const SESSION_NOTE_MAX_LENGTH = 250
 
-const STEP_COPY = {
+const STEP_COPY = liveLabels(() => ({
   1: {
     label: t("Step 1 of 4"),
     name: t("Count type"),
@@ -84,7 +84,7 @@ const STEP_COPY = {
     name: t("Review & start"),
     subtitle: t("Review the session details before starting."),
   },
-}
+}))
 
 function createInitialWizardState() {
   return {

@@ -1,19 +1,19 @@
 import { getHostListGroupId } from './reservationHostStatus'
 import { normalizeReservationTimeValue } from './timeFormatUtils'
 import { readLiveViewportBox } from './viewportUtils'
-import { t } from '../i18n/i18n'
+import { t, liveLabels } from '../i18n/i18n'
 
 function readHostViewportWidth() {
   if (typeof window === 'undefined') return 0
   return readLiveViewportBox().width || Number(window.innerWidth) || 0
 }
 
-export const MOBILE_HOST_TABS = [
+export const MOBILE_HOST_TABS = liveLabels(() => ([
   { id: 'upcoming', label: 'Upcoming' },
   { id: 'in-house', label: t("Arrived/In house") },
   { id: 'completed', label: 'Completed' },
   { id: 'problems', label: 'Problems' },
-]
+]))
 
 function getReservationSearchHaystack(reservation) {
   return [

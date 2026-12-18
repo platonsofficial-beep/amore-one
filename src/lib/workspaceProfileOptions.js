@@ -1,5 +1,5 @@
-import { t } from '../i18n/i18n'
-export const WORKSPACE_PROFILE_TIMEZONES = [
+import { t, liveLabels } from '../i18n/i18n'
+export const WORKSPACE_PROFILE_TIMEZONES = liveLabels(() => ([
   { value: 'Europe/Nicosia', label: 'Nicosia' },
   { value: 'America/New_York', label: t("Eastern Time (US & Canada)") },
   { value: 'America/Chicago', label: t("Central Time (US & Canada)") },
@@ -17,9 +17,9 @@ export const WORKSPACE_PROFILE_TIMEZONES = [
   { value: 'Asia/Singapore', label: 'Singapore' },
   { value: 'Asia/Tokyo', label: 'Tokyo' },
   { value: 'Australia/Sydney', label: 'Sydney' },
-]
+]))
 
-export const WORKSPACE_PROFILE_CURRENCIES = [
+export const WORKSPACE_PROFILE_CURRENCIES = liveLabels(() => ([
   { value: 'USD', label: t("USD — US Dollar") },
   { value: 'EUR', label: t("EUR — Euro") },
   { value: 'GBP', label: t("GBP — British Pound") },
@@ -29,7 +29,7 @@ export const WORKSPACE_PROFILE_CURRENCIES = [
   { value: 'AED', label: t("AED — UAE Dirham") },
   { value: 'SGD', label: t("SGD — Singapore Dollar") },
   { value: 'JPY', label: t("JPY — Japanese Yen") },
-]
+]))
 
 export const MAX_WORKSPACE_LOGO_BYTES = 256 * 1024
 

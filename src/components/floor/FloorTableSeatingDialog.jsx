@@ -3,6 +3,7 @@ import { useMediaQuery } from '../../lib/useMediaQuery'
 import { formatHostListUnitLabel } from '../../lib/seatingAssignment'
 import { HostTableInspectorContent } from './HostTableInspectorContent'
 import { t } from '../../i18n/i18n'
+import { translateKnownLabel } from '../../lib/areaLabels'
 
 export { formatTableDayViewCapacity } from './HostTableInspectorContent'
 
@@ -91,5 +92,5 @@ export function getFloorTableDialogLabel(table) {
 
 export function formatFloorTableAreaLabel(layout, table) {
   if (!table?.zoneId || !layout?.zones?.length) return ''
-  return layout.zones.find((zone) => zone.id === table.zoneId)?.label ?? ''
+  return translateKnownLabel(layout.zones.find((zone) => zone.id === table.zoneId)?.label ?? '')
 }

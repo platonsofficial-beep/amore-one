@@ -31,7 +31,7 @@ export function SubscriptionLockScreen({
       <div className="subscription-lock-card">
         <header className="subscription-lock-hero">
           <img className="subscription-lock-mark" src="/brand/one-mark.svg" alt="" />
-          <h1 id="subscription-lock-title">{venue} is paused</h1>
+          <h1 id="subscription-lock-title">{t('{{venue}} is paused', { venue })}</h1>
           <p>{t("Your data is safe. Choose a plan to continue.")}</p>
         </header>
         <PlansBillingSection

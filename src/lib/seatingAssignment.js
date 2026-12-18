@@ -174,11 +174,11 @@ export function formatSeatingAssignmentSummary(assignment, partySize = 0) {
   const parts = [labels]
 
   if (totals.extraChairs > 0) {
-    parts.push(`${totals.extraChairs} extra chair${totals.extraChairs === 1 ? '' : 's'}`)
+    parts.push(t('{{count}} extra chair', { count: totals.extraChairs }))
   }
 
   if (totals.standingGuests > 0) {
-    parts.push(`${totals.standingGuests} standing`)
+    parts.push(t('{{count}} standing', { count: totals.standingGuests }))
   }
 
   return parts.filter(Boolean).join(' · ')

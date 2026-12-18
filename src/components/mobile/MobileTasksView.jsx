@@ -112,7 +112,7 @@ function MobileTaskCard({
             <>
               <span>{formatCompletedCardMeta(task)}</span>
               {task.completionNote ? (
-                <span className="mobile-task-completion-preview">Note: {task.completionNote}</span>
+                <span className="mobile-task-completion-preview">{t('Note: {{note}}', { note: task.completionNote })}</span>
               ) : null}
             </>
           ) : (
@@ -278,7 +278,7 @@ export function MobileTasksView({
 
       {activeTab === 'pending' && pendingGroups.overdue.length > 0 ? (
         <p className="mobile-task-workflow-note" role="status">
-          {pendingGroups.overdue.length} overdue {pendingGroups.overdue.length === 1 ? 'task needs' : 'tasks need'} attention
+          {t('{{count}} overdue task needs attention', { count: pendingGroups.overdue.length })}
         </p>
       ) : null}
 
