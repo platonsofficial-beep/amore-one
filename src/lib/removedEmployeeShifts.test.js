@@ -5,9 +5,11 @@ const today = '2026-11-03'
 const opts = { todayKey: today, disabledIds: ['e-off'] }
 
 describe('removed employee shifts', () => {
-  it('hides upcoming shifts of deleted people (no employee)', () => {
-    expect(isRemovedEmployeeShift({ id: 1, date: '2026-11-03', employeeId: null }, opts)).toBe(true)
-    expect(isRemovedEmployeeShift({ id: 2, shift_date: '2026-11-10', employee_id: '' }, opts)).toBe(true)
+  it('keeps upcoming unassigned shifts visible (deleted employee / template load)', () => {
+    // Hiding these made the week unpublishable with no visible remedy:
+    // the server rejects any week containing an employee-less shift.
+    expect(isRemovedEmployeeShift({ id: 1, date: '2026-11-03', employeeId: null }, opts)).toBe(false)
+    expect(isRemovedEmployeeShift({ id: 2, shift_date: '2026-11-10', employee_id: '' }, opts)).toBe(false)
   })
   it('hides upcoming shifts of disabled people (list or joined row)', () => {
     expect(isRemovedEmployeeShift({ date: '2026-11-04', employeeId: 'e-off' }, opts)).toBe(true)
@@ -23,7 +25,7 @@ describe('removed employee shifts', () => {
       { id: 'c', date: '2026-11-05', employeeId: null },
       { id: 'd', date: '2026-11-01', employeeId: null, employeeName: 'Maria' },
     ]
-    expect(filterRemovedEmployeeShifts(list, opts).map((s) => s.id)).toEqual(['a', 'd'])
+    expect(filterRemovedEmployeeShifts(list, opts).map((s) => s.id)).toEqual(['a', 'c', 'd'])
   })
   it('re-enabling restores (registry is replaced, not merged)', () => {
     setDisabledEmployeeIds(['e-off'])

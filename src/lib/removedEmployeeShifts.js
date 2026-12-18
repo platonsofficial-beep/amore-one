@@ -1,9 +1,15 @@
 /*
-  Shifts of removed people (Platon, 3 Nov 2026): when an employee is deleted
-  or disabled, their shifts from today on drop out of the schedule; everyone
-  else's shifts stay exactly as they are. Past shifts are kept and keep the
-  person's name (employee_name snapshot when the employee row is gone).
+  Shifts of removed people (Platon, 3 Nov 2026): when an employee is disabled,
+  their shifts from today on drop out of the schedule; everyone else's shifts
+  stay exactly as they are. Past shifts are kept and keep the person's name
+  (employee_name snapshot when the employee row is gone).
   Disabled is reversible: re-enabling brings the shifts back.
+
+  A shift with NO employee (deleted employee -> employee_id set null, or a
+  template load / auto-fill without employees) is NOT hidden: it stays
+  visible as "Unassigned" so a manager can assign or delete it. Hiding it
+  made the whole week unpublishable with no visible remedy, because the
+  server rejects any week containing an employee-less shift.
 */
 
 let disabledEmployeeIds = new Set()
@@ -31,7 +37,8 @@ export function isRemovedEmployeeShift(shift, options = {}) {
   if (!dateKey || dateKey < todayKey) return false
 
   const employeeId = `${shift.employeeId ?? shift.employee_id ?? ''}`.trim()
-  if (!employeeId) return true
+  // No employee = unassigned, not removed: keep it visible (see header).
+  if (!employeeId) return false
 
   const joined = Array.isArray(shift.employees) ? shift.employees[0] : shift.employees
   if (joined && (joined.active === false || `${joined.status ?? ''}`.trim().toLowerCase() === 'disabled')) return true

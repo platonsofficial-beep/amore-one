@@ -10,36 +10,63 @@ function normalizeShiftDate(value) {
   return raw.slice(0, 10)
 }
 
-function getShiftSegments(startMinutes, endMinutes) {
-  if (startMinutes === null || endMinutes === null) return []
-  if (startMinutes === endMinutes) return []
+const MINUTES_PER_DAY = 1440
 
-  if (endMinutes > startMinutes) {
-    return [[startMinutes, endMinutes]]
-  }
-
-  return [
-    [startMinutes, 1440],
-    [0, endMinutes],
-  ]
+function dateKeyToDayNumber(dateKey) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(normalizeShiftDate(dateKey))
+  if (!match) return null
+  const [, year, month, day] = match.map(Number)
+  return Math.floor(Date.UTC(year, month - 1, day) / 86400000)
 }
 
-function shiftsOverlap(startA, endA, startB, endB) {
-  const segmentsA = getShiftSegments(startA, endA)
-  const segmentsB = getShiftSegments(startB, endB)
+/**
+ * Absolute interval for a shift, in minutes since the epoch day.
+ * An end at or before the start means the shift runs past midnight into
+ * the next calendar day (18:00-02:00 ends the following morning), so
+ * overnight shifts compare correctly against next-day early shifts and
+ * never against same-day early-morning ones. Equal start/end is invalid
+ * and returns null, matching the rest of the schedule code.
+ */
+export function shiftAbsoluteInterval({ date, startTime, endTime } = {}) {
+  const dayNumber = dateKeyToDayNumber(date)
+  const startMinutes = parseTimeToMinutes(normalizeTimeValue(startTime))
+  const endMinutes = parseTimeToMinutes(normalizeTimeValue(endTime))
+  if (dayNumber === null || startMinutes === null || endMinutes === null) return null
+  if (startMinutes === endMinutes) return null
 
-  if (segmentsA.length === 0 || segmentsB.length === 0) {
-    return false
-  }
+  const start = dayNumber * MINUTES_PER_DAY + startMinutes
+  const end = dayNumber * MINUTES_PER_DAY + endMinutes
+    + (endMinutes < startMinutes ? MINUTES_PER_DAY : 0)
+  return { start, end }
+}
 
-  return segmentsA.some(([segmentStartA, segmentEndA]) => (
-    segmentsB.some(([segmentStartB, segmentEndB]) => segmentStartA < segmentEndB && segmentEndA > segmentStartB)
-  ))
+export function shiftIntervalsOverlap(intervalA, intervalB) {
+  if (!intervalA || !intervalB) return false
+  return intervalA.start < intervalB.end && intervalA.end > intervalB.start
+}
+
+/** True when two dated shifts overlap in absolute time (overnight aware). */
+export function shiftsOverlapAbsolute(shiftA, shiftB) {
+  return shiftIntervalsOverlap(
+    shiftAbsoluteInterval({
+      date: shiftA?.date ?? shiftA?.shift_date,
+      startTime: shiftA?.startTime ?? shiftA?.start_time,
+      endTime: shiftA?.endTime ?? shiftA?.end_time,
+    }),
+    shiftAbsoluteInterval({
+      date: shiftB?.date ?? shiftB?.shift_date,
+      startTime: shiftB?.startTime ?? shiftB?.start_time,
+      endTime: shiftB?.endTime ?? shiftB?.end_time,
+    }),
+  )
 }
 
 /**
  * Returns a scheduling conflict type for display logic.
  * Capacity issues (overstaffed cells) are intentionally excluded.
+ * `dayShifts` may hold more than one day (the loaded week): overlap is
+ * checked in absolute time, so an overnight shift conflicts with an
+ * early shift on the following day when both are in the list.
  */
 export function getShiftSchedulingConflictType(shift, {
   employees = [],
@@ -63,27 +90,21 @@ export function getShiftSchedulingConflictType(shift, {
     return 'invalid'
   }
 
-  const startMinutes = parseTimeToMinutes(startTime)
-  const endMinutes = parseTimeToMinutes(endTime)
-  if (startMinutes === null || endMinutes === null || startMinutes === endMinutes) {
+  const interval = shiftAbsoluteInterval({ date: shiftDate, startTime, endTime })
+  if (!interval) {
     return 'invalid'
   }
 
-  const sameEmployeeDayShifts = (dayShifts ?? []).filter((entry) => {
+  const hasOverlap = (dayShifts ?? []).some((entry) => {
     if (excludeShiftId && String(entry.id) === String(excludeShiftId)) return false
-    return String(entry.employeeId) === String(shift.employeeId)
-      && normalizeShiftDate(entry.date) === shiftDate
-  })
+    if (shift.id && String(entry.id) === String(shift.id)) return false
+    if (String(entry.employeeId ?? entry.employee_id ?? '') !== String(shift.employeeId)) return false
 
-  const hasOverlap = sameEmployeeDayShifts.some((entry) => {
-    if (excludeShiftId && String(entry.id) === String(excludeShiftId)) return false
-    if (String(entry.id) === String(shift.id)) return false
-
-    const existingStartMinutes = parseTimeToMinutes(normalizeTimeValue(entry.startTime))
-    const existingEndMinutes = parseTimeToMinutes(normalizeTimeValue(entry.endTime))
-    if (existingStartMinutes === null || existingEndMinutes === null) return false
-
-    return shiftsOverlap(startMinutes, endMinutes, existingStartMinutes, existingEndMinutes)
+    return shiftIntervalsOverlap(interval, shiftAbsoluteInterval({
+      date: entry.date ?? entry.shift_date,
+      startTime: entry.startTime ?? entry.start_time,
+      endTime: entry.endTime ?? entry.end_time,
+    }))
   })
 
   if (hasOverlap) {

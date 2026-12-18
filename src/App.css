@@ -56713,3 +56713,118 @@ html.one-phone-landscape .stock-meta-segments > span {
   cursor: default;
   color: inherit;
 }
+
+/* Unassigned shifts (Package E): employee-less shifts block publishing,
+   so they get a clear section above the schedule grid with assign/delete
+   remedies. Brand tokens only; rows wrap instead of clipping at any
+   width or orientation. */
+.schedule-unassigned-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  border: 1px solid var(--one-gold-a32);
+  background: var(--one-gold-a08);
+  box-sizing: border-box;
+  min-width: 0;
+}
+.schedule-unassigned-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.schedule-unassigned-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  color: var(--one-text);
+  font-size: 1rem;
+  line-height: 1.3;
+}
+.schedule-unassigned-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--one-gold-a24);
+  color: var(--one-gold-light);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.schedule-unassigned-note {
+  margin: 0;
+  color: var(--one-text-muted);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+.schedule-unassigned-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.schedule-unassigned-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--one-overlay-02);
+  box-shadow: inset 0 0 0 1px var(--one-overlay-06);
+  box-sizing: border-box;
+  min-width: 0;
+}
+.schedule-unassigned-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.schedule-unassigned-when {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  color: var(--one-text);
+  font-size: 0.92rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.schedule-unassigned-time {
+  color: var(--one-gold-light);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.schedule-unassigned-detail {
+  color: var(--one-text-muted);
+  font-size: 0.82rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.schedule-unassigned-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+.schedule-unassigned-actions .ghost-btn {
+  min-height: 40px;
+  white-space: normal;
+  text-align: center;
+}
+/* Grid pill for an unassigned shift: dashed amber, clearly not a person. */
+.schedule-assigned-pill.is-unassigned {
+  border: 1px dashed var(--one-gold-a55);
+  background: var(--one-gold-a12);
+  color: var(--one-gold-light);
+}

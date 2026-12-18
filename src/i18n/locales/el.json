@@ -5211,5 +5211,19 @@
   "{{count}} storages": "{{count}} αποθήκες",
   "{{count}} storages_one": "{{count}} αποθήκη",
   "{{count}} storages_other": "{{count}} αποθήκες",
-  "Warning: only {{comparable}} of {{total}} products are comparable — this result is not reliable. Compare counts that cover the same storages.": "Προσοχή: μόνο {{comparable}} από {{total}} είδη είναι συγκρίσιμα — το αποτέλεσμα δεν είναι αξιόπιστο. Σύγκρινε καταμετρήσεις που καλύπτουν τις ίδιες αποθήκες."
+  "Warning: only {{comparable}} of {{total}} products are comparable — this result is not reliable. Compare counts that cover the same storages.": "Προσοχή: μόνο {{comparable}} από {{total}} είδη είναι συγκρίσιμα — το αποτέλεσμα δεν είναι αξιόπιστο. Σύγκρινε καταμετρήσεις που καλύπτουν τις ίδιες αποθήκες.",
+  "Cannot publish yet: {{count}} shift(s) need attention first: {{list}}. Assign an employee or delete each one, then publish again.": "Δεν μπορεί να δημοσιευτεί ακόμη: {{count}} βάρδια(ες) χρειάζονται προσοχή πρώτα: {{list}}. Ανάθεσε υπάλληλο ή διέγραψε την καθεμία και δημοσίευσε ξανά.",
+  "no employee assigned": "χωρίς ανάθεση υπαλλήλου",
+  "invalid start/end time": "μη έγκυρη ώρα έναρξης/λήξης",
+  "unknown shift template": "άγνωστο πρότυπο βάρδιας",
+  "no time set": "χωρίς ώρα",
+  "and {{count}} more": "και {{count}} ακόμη",
+  "A shift in this operation has a missing or invalid date or time. Nothing was changed.": "Μια βάρδια σε αυτή την ενέργεια έχει ελλιπή ή μη έγκυρη ημερομηνία ή ώρα. Δεν άλλαξε τίποτα.",
+  "A shift in this operation belongs to an employee who no longer exists. Nothing was changed.": "Μια βάρδια σε αυτή την ενέργεια ανήκει σε υπάλληλο που δεν υπάρχει πια. Δεν άλλαξε τίποτα.",
+  "A shift in this operation overlaps an existing shift of the same employee. Nothing was changed.": "Μια βάρδια σε αυτή την ενέργεια επικαλύπτεται με υπάρχουσα βάρδια του ίδιου υπαλλήλου. Δεν άλλαξε τίποτα.",
+  "Unassigned shifts": "Βάρδιες χωρίς ανάθεση",
+  "These shifts have no employee yet. Assign someone or delete them — the week cannot be published while they exist.": "Αυτές οι βάρδιες δεν έχουν ακόμη υπάλληλο. Ανάθεσε κάποιον ή διέγραψέ τες — η εβδομάδα δεν μπορεί να δημοσιευτεί όσο υπάρχουν.",
+  "Assign employee": "Ανάθεση υπαλλήλου",
+  "Auto filled {{count}} assignment(s) from template.": "Συμπληρώθηκαν αυτόματα {{count}} αναθέσεις από το πρότυπο.",
+  "{{count}} skipped because of overlap with an existing shift.": "{{count}} παραλείφθηκαν λόγω επικάλυψης με υπάρχουσα βάρδια."
 }
