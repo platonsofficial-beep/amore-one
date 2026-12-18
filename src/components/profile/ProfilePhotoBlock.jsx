@@ -101,7 +101,7 @@ export function ProfilePhotoBlock({ displayName = '' }) {
         updatedAt: result.updatedAt || updatedAt,
       })
       setDraft(null)
-      setNotice('Photo updated')
+      setNotice(t('Photo updated'))
     } catch (saveError) {
       directory.setOptimistic(authUserId, null)
       setError(saveError?.message || t("Could not update your photo. Try again."))
@@ -129,7 +129,7 @@ export function ProfilePhotoBlock({ displayName = '' }) {
         authUserId,
         previousPath: membership?.avatarPath || saved?.path || '',
       })
-      setNotice('Photo removed')
+      setNotice(t('Photo removed'))
     } catch (removeError) {
       directory.setOptimistic(authUserId, null)
       setError(removeError?.message || t("Could not update your photo. Try again."))

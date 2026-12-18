@@ -50,15 +50,15 @@ export function VenueClockSettings({
     try {
       const position = await readCurrentPositionWithNotice()
       if (position.lat == null || position.lng == null) {
-        setError('We could not read this device’s location.')
+        setError(t('We could not read this device’s location.'))
         return
       }
       setLat(String(position.lat))
       setLng(String(position.lng))
-      setMessage('Location filled in. Save to keep it as the venue.')
+      setMessage(t('Location filled in. Save to keep it as the venue.'))
     } catch (locationError) {
       setError(locationError?.code === 'no_location'
-        ? 'Location is off. Turn it on in Settings > Safari/Chrome > Location, or type the latitude and longitude.'
+        ? t('Location is off. Turn it on in Settings > Safari/Chrome > Location, or type the latitude and longitude.')
         : t("We could not read this device’s location. Type the latitude and longitude."))
     } finally {
       setBusy(false)

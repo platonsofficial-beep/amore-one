@@ -93,7 +93,7 @@ export function EmployeeInviteModal({
       const copied = await copyTextToClipboard(inviteLink)
       setCopyNotice(copied ? t("Link copied.") : t("Unable to copy link."))
     } catch {
-      setCopyNotice('Unable to copy link.')
+      setCopyNotice(t('Unable to copy link.'))
     }
   }
 
