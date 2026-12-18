@@ -1,8 +1,8 @@
 import { getLocale, t, uiLocale } from '../i18n/i18n'
 import { selectScheduleIssues } from './operationalSnapshotUtils'
 import {
+  countsTowardBookingsAndCovers,
   getHostStatusGroupId,
-  isOperationalReservation,
   isReservationInHouseStatus,
   normalizeReservationStatus,
 } from './reservationHostStatus'
@@ -17,6 +17,7 @@ import {
   formatHoursLabel,
 } from './shiftHoursUtils'
 import { getWeekDateKeys } from './weekUtils'
+import { sumAttentionItemCounts } from './todayAttentionPresentationUtils'
 
 export const REPORT_PERIOD_TODAY = 'today'
 export const REPORT_PERIOD_WEEK = 'week'
@@ -110,7 +111,10 @@ export function buildReservationsReport(
       timeZone,
     ))
     : []
-  const operational = scoped.filter((reservation) => isOperationalReservation(reservation))
+  // Bookings/guests: the one definition (countsTowardBookingsAndCovers),
+  // same as Today and Reservations. Checked Out guests did come, so they
+  // stay counted — Insights used to drop them and disagree with Today.
+  const counted = scoped.filter((reservation) => countsTowardBookingsAndCovers(reservation))
 
   let guests = 0
   let inHouse = 0
@@ -118,7 +122,7 @@ export function buildReservationsReport(
   let cancelled = 0
   let noShow = 0
 
-  operational.forEach((reservation) => {
+  counted.forEach((reservation) => {
     const partySize = Number(reservation.guests)
     if (Number.isFinite(partySize) && partySize > 0) {
       guests += partySize
@@ -134,7 +138,7 @@ export function buildReservationsReport(
   })
 
   const metrics = {
-    bookings: operational.length,
+    bookings: counted.length,
     guests,
     inHouse,
     completed,
@@ -181,6 +185,8 @@ export function buildTasksReport(
         urgent: null,
         completed: null,
         completionPercent: null,
+        checklistRuns: null,
+        pastDueChecklistRuns: null,
       },
     }
   }
@@ -192,7 +198,9 @@ export function buildTasksReport(
     todayKey,
     announcements,
   })
-  const alerts = buildTaskAlerts(tasks, todayKey)
+  // Urgent counts the same combined open set as active/overdue
+  // (board + operations + checklist runs), not board tasks alone.
+  const alerts = buildTaskAlerts(overview.listTasks, todayKey)
   const completed = period === REPORT_PERIOD_TODAY
     ? overview.completedToday
     : tasks.filter((task) => taskCompletedInPeriod(task, period, todayKey, weekDateKeys)).length
@@ -206,6 +214,10 @@ export function buildTasksReport(
       urgent: alerts.urgent.length,
       completed,
       completionPercent: period === REPORT_PERIOD_TODAY ? overview.completionPercent : null,
+      // Active/overdue include checklist runs; the split lets Insights
+      // reconcile with the task boards, which count tasks only.
+      checklistRuns: overview.openChecklistRuns,
+      pastDueChecklistRuns: overview.pastDueChecklistRuns,
     },
   }
 }
@@ -223,6 +235,7 @@ export function buildInsightsStockReport({
   stockItems = [],
   stockOrders = [],
   stockModuleConnected = false,
+  canViewStockValue = true,
 } = {}) {
   if (!stockModuleConnected) {
     return {
@@ -244,7 +257,10 @@ export function buildInsightsStockReport({
       itemsToOrder: summary.toOrder,
       lowStock: summary.lowStock,
       outOfStock: summary.outOfStock,
-      totalStockValue: summary.totalValue,
+      // Cost prices are locked for non-managers (Package C), so their
+      // items arrive with no cost and the total would read a fake €0.
+      // Show '—' instead: the value is not theirs to see.
+      totalStockValue: canViewStockValue ? summary.totalValue : null,
       pendingOrders: ordersSummary.pendingCount,
       awaitingDelivery: ordersSummary.awaitingDeliveryCount + ordersSummary.partialCount,
     },
@@ -398,11 +414,15 @@ export function presentInsightsAttentionItem(item) {
   }
 }
 
-function countShownStockRows(attentionItems, { summaryKey, detail }) {
+function countShownStockRows(attentionItems, { summaryKey, stockState, detail }) {
   if ((attentionItems ?? []).some((item) => item?.key === summaryKey)) return null
-  return (attentionItems ?? []).filter((item) => (
-    `${item?.key ?? ''}`.startsWith('stock:') && item?.detail === detail
-  )).length
+  return (attentionItems ?? []).filter((item) => {
+    if (!`${item?.key ?? ''}`.startsWith('stock:')) return false
+    // Compare the machine-readable state, never the localized label:
+    // in Greek the detail is 'Χαμηλά', not 'Low'.
+    if (item?.stockState) return item.stockState === stockState
+    return item?.detail === detail
+  }).length
 }
 
 /**
@@ -414,23 +434,33 @@ export function buildInsightsStockRemainders(attentionItems = [], stockReport = 
 
   const remainders = []
   const lowTotal = Math.max(0, Number(stockReport.metrics?.lowStock) || 0)
-  const shownLow = countShownStockRows(attentionItems, { summaryKey: 'stock-module:low', detail: t('Low') })
+  const shownLow = countShownStockRows(attentionItems, {
+    summaryKey: 'stock-module:low',
+    stockState: 'low',
+    detail: t('Low'),
+  })
   const moreLow = shownLow == null ? 0 : Math.max(0, lowTotal - shownLow)
   if (moreLow > 0) {
     remainders.push({
       key: 'more-low',
       moduleId: 'stock',
+      count: moreLow,
       label: t('+{{count}} more low → Stock', { count: moreLow }),
     })
   }
 
   const outTotal = Math.max(0, Number(stockReport.metrics?.outOfStock) || 0)
-  const shownOut = countShownStockRows(attentionItems, { summaryKey: 'stock-module:out', detail: t("Out of stock") })
+  const shownOut = countShownStockRows(attentionItems, {
+    summaryKey: 'stock-module:out',
+    stockState: 'out',
+    detail: t("Out of stock"),
+  })
   const moreOut = shownOut == null ? 0 : Math.max(0, outTotal - shownOut)
   if (moreOut > 0) {
     remainders.push({
       key: 'more-out',
       moduleId: 'stock',
+      count: moreOut,
       label: t('+{{count}} more out → Stock', { count: moreOut }),
     })
   }
@@ -505,7 +535,7 @@ export function buildInsightsHealthSummary({
     return t("Connect modules to see operational insights.")
   }
 
-  const attentionCount = (attentionItems ?? []).length
+  const attentionCount = sumAttentionItemCounts(attentionItems ?? [])
   if (attentionCount > 0) {
     return t('{{count}} item needs attention today', { count: attentionCount })
   }
@@ -698,6 +728,7 @@ export function buildReportsBundle({
   timeZone = '',
   operationsTasks = [],
   announcements = [],
+  canViewStockValue = true,
 }) {
   const reservationsReport = markReportLoadFailure(buildReservationsReport(reservations, {
     period,
@@ -719,6 +750,7 @@ export function buildReportsBundle({
     stockItems,
     stockOrders,
     stockModuleConnected: connections.stockModuleConnected && !connections.stockLoadFailed,
+    canViewStockValue,
   }), connections.stockLoadFailed)
   const scheduleReport = markReportLoadFailure(buildScheduleReport({
     ...schedule,

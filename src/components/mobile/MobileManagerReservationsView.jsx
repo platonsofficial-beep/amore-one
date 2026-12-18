@@ -7,7 +7,7 @@ import { getActiveSeatingsForDate } from '../../lib/reservationSeatings'
 import { HostLoadNotice } from '../reservations/HostLoadNotice'
 import { isHostLoadFailureMessage } from '../../lib/hostLoadNotice'
 import { sortMobileHostReservations } from '../../lib/mobileHostReservationUtils'
-import { formatPartialSeatLabel, getHostListCompactStatusLabel, getHostStatusMeta, normalizeReservationStatus } from '../../lib/reservationHostStatus'
+import { countsTowardBookingsAndCovers, formatPartialSeatLabel, getHostListCompactStatusLabel, getHostStatusMeta, normalizeReservationStatus } from '../../lib/reservationHostStatus'
 import { getHostQueueNameIndicators } from '../../lib/hostQueuePipeline'
 import {
   HostQueueNameIndicators,
@@ -31,20 +31,19 @@ function reservationOnDate(reservation, dateKey) {
   return getReservationDateKey(reservation) === dateKey
 }
 
-const NOT_COMING_STATUSES = new Set(['Cancelled', 'Not Shown', 'Rejected'])
-
 export function isNotComingReservation(reservation) {
-  return NOT_COMING_STATUSES.has(normalizeReservationStatus(reservation?.status))
+  return !countsTowardBookingsAndCovers(reservation)
 }
 
-// "19 bookings · 75 guests · 1 cancelled" — same rule as the database count:
-// cancelled, no-show and rejected bookings are not expected guests.
+// "19 bookings · 75 guests · 1 cancelled" — the one bookings/guests
+// definition (countsTowardBookingsAndCovers): cancelled, no-show and
+// rejected bookings are not expected guests; Checked Out stays counted.
 export function summarizePortraitDay(dayReservations = []) {
   let bookings = 0
   let guests = 0
   let cancelled = 0
   dayReservations.forEach((reservation) => {
-    if (NOT_COMING_STATUSES.has(normalizeReservationStatus(reservation?.status))) {
+    if (!countsTowardBookingsAndCovers(reservation)) {
       cancelled += 1
       return
     }

@@ -221,7 +221,10 @@ export function AttendanceBoard({
   ))
   const hours = summarizeHours({
     shifts: personShifts,
-    entries: personEntries.filter((entry) => range.dates.includes(`${entry.work_date ?? ''}`.slice(0, 10))),
+    // personEntries already includes still-open entries from before this
+    // week, so a forgotten clock-out is reported as not counted instead
+    // of silently vanishing from the weekly total.
+    entries: personEntries,
     breaksByEntryId: breaksByEntry,
     now,
   })
@@ -480,6 +483,11 @@ export function AttendanceBoard({
                 <dd>{formatSignedHours(hours.difference)}</dd>
               </div>
             </dl>
+            {hours.forgottenCount > 0 ? (
+              <p className="attendance-empty">
+                {t('{{count}} entry over 16 hours not counted. Fix the time to include it.', { count: hours.forgottenCount })}
+              </p>
+            ) : null}
             <ul className="attendance-list">
               {personEntries.map((entry) => (
                 <li key={entry.id}>

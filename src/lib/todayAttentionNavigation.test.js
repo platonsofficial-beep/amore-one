@@ -73,6 +73,7 @@ describe('todayAttentionNavigation', () => {
       {
         key: 'task:o1',
         category: 'task',
+        count: 1,
         tone: 'warning',
         priority: 'urgent',
         label: 'Overdue prep',
@@ -81,6 +82,7 @@ describe('todayAttentionNavigation', () => {
       {
         key: 'task-due:o2',
         category: 'task',
+        count: 1,
         tone: 'info',
         priority: 'reminder',
         label: 'Count safe',

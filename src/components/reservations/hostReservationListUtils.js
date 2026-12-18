@@ -366,7 +366,9 @@ export function buildHostManagerSummary(visibleReservations = [], nowMinutes, to
 
   return {
     ...snapshot,
-    totalReservations: snapshot.activeReservations,
+    // Bookings and covers use the one definition (Checked Out counted),
+    // so the pair always agrees with Today and Insights.
+    totalReservations: snapshot.bookings,
     totalGuests: snapshot.totalCovers,
     inHouse: snapshot.seatedTables,
     seated: snapshot.seatedTables,

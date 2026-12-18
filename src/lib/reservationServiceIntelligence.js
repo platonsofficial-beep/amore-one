@@ -1,6 +1,7 @@
 import { getCurrentDateKey } from './currentDateUtils'
 import { parseTimeToMinutes } from './shiftHoursUtils'
 import {
+  countsTowardBookingsAndCovers,
   getHostListGroupId,
   getHostStatusGroupId,
   getReservationDisplayStatus,
@@ -24,8 +25,6 @@ export const HOST_ALERT_TYPES = {
   UNASSIGNED: 'unassigned',
   CAPACITY: 'capacity',
 }
-
-const EXCLUDED_COVER_STATUS_IDS = new Set(['Cancelled', 'Not Shown', 'Rejected'])
 
 export function reservationDateKey(reservation, timeZone = '') {
   const rawText = `${reservation?.date ?? reservation?.reservation_date ?? ''}`.trim()
@@ -113,11 +112,13 @@ export function getHostReservationAlertReasons(
 
   if (isReservationLate(reservation, nowMinutes, todayKey)) {
     const arrivalMinutes = parseTimeToMinutes(reservation?.time)
-    const delay = arrivalMinutes === null ? null : Math.max(0, nowMinutes - arrivalMinutes)
+    // A manually-marked Late Booking whose time has not passed yet is late
+    // with no minute count — never "late by 0 minutes" (Package F).
+    const rawDelay = arrivalMinutes === null ? null : nowMinutes - arrivalMinutes
     reasons.push({
       type: HOST_ALERT_TYPES.LATE,
       tone: 'late',
-      delayMinutes: delay,
+      delayMinutes: rawDelay !== null && rawDelay > 0 ? rawDelay : null,
     })
   }
 
@@ -176,7 +177,7 @@ export function formatHostAlertLabel(reason, guestName = 'Guest') {
   const name = guestName || t("Guest")
   switch (reason.type) {
     case HOST_ALERT_TYPES.LATE:
-      return reason.delayMinutes !== null
+      return reason.delayMinutes !== null && reason.delayMinutes > 0
         ? t("{{name}} is {{count}} min late", { name, count: reason.delayMinutes })
         : t("{{name}} is late", { name })
     case HOST_ALERT_TYPES.WAITING_LONG:
@@ -245,6 +246,7 @@ export function buildDailyServiceSnapshot(
   referenceDate = new Date(),
 ) {
   let totalCovers = 0
+  let bookings = 0
   let upcomingArrivals = 0
   let upcomingCovers = 0
   let seatedGuests = 0
@@ -270,7 +272,10 @@ export function buildDailyServiceSnapshot(
     const arrivalMinutes = parseTimeToMinutes(reservation?.time)
     const groupId = getHostListGroupId(reservation)
 
-    if (!EXCLUDED_COVER_STATUS_IDS.has(status)) {
+    // Same bookings/covers definition as Today and Insights
+    // (countsTowardBookingsAndCovers): Checked Out stays counted.
+    if (countsTowardBookingsAndCovers(reservation)) {
+      bookings += 1
       totalCovers += guests
     }
 
@@ -347,6 +352,7 @@ export function buildDailyServiceSnapshot(
 
   return {
     totalCovers,
+    bookings,
     upcomingArrivals,
     upcomingCovers,
     seatedGuests,

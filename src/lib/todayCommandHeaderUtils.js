@@ -1,9 +1,9 @@
+import { isTaskOpen } from './taskStatus'
 import { t } from '../i18n/i18n'
 export function countOpenOperationsTasksForTodayChip(tasks = [], todayKey = '') {
   const normalizedToday = `${todayKey ?? ''}`.slice(0, 10)
   return (tasks ?? []).filter((task) => {
-    const status = `${task?.status ?? ''}`.trim().toLowerCase()
-    if (status === 'completed' || status === 'skipped' || status === 'done') return false
+    if (!isTaskOpen(task)) return false
     if (task?.checklistTemplateId) return false
     const dueDate = `${task?.dueDate ?? task?.due_date ?? ''}`.slice(0, 10)
     return Boolean(dueDate) && (!normalizedToday || dueDate <= normalizedToday)

@@ -1,4 +1,4 @@
-import { actualWorkedMinutes, dateKeyInZone, entryReviewStatus, formatHoursMinutes } from './attendance'
+import { actualWorkedMinutes, dateKeyInZone, entryReviewStatus, formatHoursMinutes, isEntryExcludedFromHourTotals } from './attendance'
 
 export function reviewDateKey(value, timeZone = '') {
   const text = `${value ?? ''}`
@@ -120,8 +120,17 @@ export function monthPersonRows(entries, breaksByEntryId = {}, now = new Date())
       name: `${entry.personName ?? entry.member?.display_name ?? ''}`.trim() || 'Team member',
       approved: 0,
       waiting: 0,
+      excluded: 0,
     }
-    const minutes = actualWorkedMinutes(entry, breaksByEntryId[entry.id] ?? [], now)
+    const breaks = breaksByEntryId[entry.id] ?? []
+    // Same hour-totals definition as the weekly summary: entries over
+    // 16 hours are excluded and reported, never silently totalled.
+    if (isEntryExcludedFromHourTotals(entry, breaks, now)) {
+      current.excluded += 1
+      people.set(key, current)
+      continue
+    }
+    const minutes = actualWorkedMinutes(entry, breaks, now)
     if (status === 'approved') current.approved += minutes
     if (status === 'pending') current.waiting += minutes
     people.set(key, current)

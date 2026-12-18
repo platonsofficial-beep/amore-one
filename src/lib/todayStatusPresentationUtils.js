@@ -96,17 +96,39 @@ function buildTasksCard(statusSummary = {}) {
   const open = asCount(statusSummary.tasksOpen)
   const overdue = asCount(statusSummary.tasksOverdue)
   const done = asCount(statusSummary.tasksDone)
-  const secondary = overdue > 0
-    ? t('{{count}} overdue', { count: overdue })
+  // Checklist runs are counted separately so this card reconciles with
+  // the task boards, which do not show checklists.
+  const openChecklists = Math.min(open, asCount(statusSummary.tasksOpenChecklists))
+  const overdueChecklists = Math.min(overdue, asCount(statusSummary.tasksOverdueChecklists))
+  const openTasksOnly = open - openChecklists
+  const overdueTasksOnly = overdue - overdueChecklists
+  const overdueParts = []
+  if (overdueChecklists > 0 && overdueTasksOnly > 0) {
+    overdueParts.push(t('{{count}} overdue task', { count: overdueTasksOnly }))
+    overdueParts.push(t('{{count}} overdue checklist', { count: overdueChecklists }))
+  } else if (overdueChecklists > 0) {
+    overdueParts.push(t('{{count}} overdue checklist', { count: overdueChecklists }))
+  } else if (overdue > 0) {
+    overdueParts.push(t('{{count}} overdue', { count: overdue }))
+  }
+  const secondary = overdueParts.length > 0
+    ? overdueParts.join(' · ')
     : done > 0
       ? t('{{count}} done today', { count: done })
       : t("No open tasks today")
+  const primaryParts = []
+  if (openTasksOnly > 0 || openChecklists === 0) {
+    primaryParts.push(t('{{count}} Open', { count: openTasksOnly }))
+  }
+  if (openChecklists > 0) {
+    primaryParts.push(t('{{count}} checklist', { count: openChecklists }))
+  }
 
   return {
     id: 'tasks',
     icon: '✅',
     title: t("Tasks"),
-    primary: open > 0 ? t('{{count}} Open', { count: open }) : t("All clear"),
+    primary: open > 0 ? primaryParts.join(' · ') : t("All clear"),
     secondary,
     tone: open > 0 || overdue > 0 ? 'warning' : 'default',
   }

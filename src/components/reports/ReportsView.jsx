@@ -229,6 +229,7 @@ export default function ReportsView({
   operationsTasks = [],
   announcements = [],
   searchTerm = '',
+  canViewStockValue = true,
 }) {
   const [period, setPeriod] = useState(REPORT_PERIOD_TODAY)
   const attentionFirst = useMediaQuery('(max-width: 640px)')
@@ -252,6 +253,7 @@ export default function ReportsView({
     timeZone,
     operationsTasks,
     announcements,
+    canViewStockValue,
   }), [
     period,
     todayKey,
@@ -270,6 +272,7 @@ export default function ReportsView({
     timeZone,
     operationsTasks,
     announcements,
+    canViewStockValue,
   ])
 
   const showAttentionPanel = period === REPORT_PERIOD_TODAY
@@ -450,6 +453,11 @@ export default function ReportsView({
     ? t("Open orders include drafts to review and orders awaiting delivery.")
     : null
 
+  const openChecklistRuns = Number(reports.tasksReport.metrics.checklistRuns) || 0
+  const tasksNote = reports.tasksReport.connected && openChecklistRuns > 0
+    ? t('Active includes {{count}} open checklist. Task boards count tasks only.', { count: openChecklistRuns })
+    : null
+
   const scheduleNote = [
     reports.scheduleReport.usesDraftSchedule ? t("Draft schedule data") : null,
     reports.scheduleReport.coverageDetail,
@@ -595,6 +603,7 @@ export default function ReportsView({
       key: 'tasks',
       title: 'Tasks',
       icon: '✓',
+      note: tasksNote,
       metrics: taskMetrics,
       emptyMessage: reports.tasksReport.loadFailed
         ? t("Couldn't load tasks. Check your connection and try again.")

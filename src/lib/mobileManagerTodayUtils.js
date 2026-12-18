@@ -6,6 +6,7 @@ import {
 } from './todayViewUtils'
 import { buildOperationsTaskAttentionItems } from './todayAttentionNavigation'
 import { compareOperationsTasksByWorkflow } from './operationsBrowse'
+import { isTaskCompleted, isTaskOpen } from './taskStatus'
 import { t } from '../i18n/i18n'
 
 export function buildManagerMobileAttentionItems({
@@ -25,6 +26,7 @@ export function buildManagerMobileAttentionItems({
     items.unshift({
       key: 'orders:awaiting',
       category: 'stock',
+      count: awaiting,
       tone: 'info',
       priority: 'urgent',
       label: t('{{count}} delivery awaiting receipt', { count: awaiting }),
@@ -36,6 +38,7 @@ export function buildManagerMobileAttentionItems({
     items.unshift({
       key: 'orders:partial',
       category: 'stock',
+      count: partial,
       tone: 'info',
       priority: 'urgent',
       label: t('{{count}} partial order open', { count: partial }),
@@ -47,6 +50,7 @@ export function buildManagerMobileAttentionItems({
     items.push({
       key: 'orders:draft',
       category: 'stock',
+      count: drafts,
       tone: 'warning',
       priority: 'reminder',
       label: t('{{count}} order to review', { count: drafts }),
@@ -63,18 +67,22 @@ export function buildManagerMobileAttentionItems({
       items.unshift({
         key: 'stock-module:out',
         category: 'stock',
+        count: outCount,
+        stockState: 'out',
         tone: 'critical',
         priority: 'urgent',
-        label: outCount === 1 ? '1 item out of stock' : `${outCount} items out of stock`,
+        label: t('{{count}} item out', { count: outCount }),
         detail: t("Check stock levels"),
       })
     } else if (lowCount > 0 && !hasStockAttention && !existingKeys.has('stock-module:low')) {
       items.unshift({
         key: 'stock-module:low',
         category: 'stock',
+        count: lowCount,
+        stockState: 'low',
         tone: 'warning',
         priority: 'reminder',
-        label: lowCount === 1 ? '1 low stock item' : `${lowCount} low stock items`,
+        label: t('{{count}} item low', { count: lowCount }),
         detail: t("Check stock levels"),
       })
     }
@@ -183,9 +191,9 @@ function normalizeManagerTaskDateKey(value) {
   return raw.slice(0, 10)
 }
 
+// Closed = not open (completed, skipped or cancelled): taskStatus.js.
 function isManagerMobileTaskDone(task) {
-  const status = `${task?.status ?? ''}`.trim().toLowerCase()
-  return status === 'completed' || status === 'skipped'
+  return !isTaskOpen(task)
 }
 
 function sortManagerMobileTasks(left, right) {
@@ -196,7 +204,7 @@ function sortManagerMobileTasks(left, right) {
 }
 
 function isManagerMobileTaskCompletedToday(task, todayKey) {
-  if (!isManagerMobileTaskDone(task)) return false
+  if (!isTaskCompleted(task)) return false
   const completedAt = task?.completedAt ?? task?.completed_at ?? null
   if (!completedAt) return false
 
@@ -289,7 +297,7 @@ export function buildManagerMobileTeamProgress(tasks = [], employees = [], today
 
     const bucket = buckets.get(employeeId) ?? { employeeId, done: 0, total: 0 }
     bucket.total += 1
-    if (isManagerMobileTaskDone(task)) {
+    if (isTaskCompleted(task)) {
       bucket.done += 1
     }
     buckets.set(employeeId, bucket)

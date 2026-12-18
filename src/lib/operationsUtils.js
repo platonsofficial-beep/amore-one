@@ -3,6 +3,7 @@ import {
   formatTimestampDayAndTime24,
   formatTimestampTime24,
 } from './timeFormatUtils'
+import { isTaskCompleted, isTaskOpen, isTaskOverdue } from './taskStatus'
 import { t } from '../i18n/i18n'
 
 export const OPERATIONS_CATEGORIES = [
@@ -197,17 +198,15 @@ export function normalizeOperationsTaskFormSteps(steps = []) {
 export function buildOperationsDashboardSummary(tasks = [], logs = [], todayKey = '') {
   const normalizedToday = normalizeOperationsTaskDate(todayKey)
   const todayTasks = tasks.filter((task) => normalizeOperationsTaskDate(task.dueDate) === normalizedToday)
-  const pendingTasks = (tasks ?? []).filter((task) => normalizeOperationsStatus(task.status) === 'pending')
+  // Open/overdue: the one definition in taskStatus.js.
+  const pendingTasks = (tasks ?? []).filter((task) => isTaskOpen(task))
 
-  const openTasks = todayTasks.filter((task) => normalizeOperationsStatus(task.status) === 'pending').length
-  const completedToday = todayTasks.filter((task) => normalizeOperationsStatus(task.status) === 'completed').length
-  const overdueTasks = pendingTasks.filter((task) => {
-    const dueDate = normalizeOperationsTaskDate(task.dueDate ?? task?.due_date)
-    return dueDate && todayKey && dueDate < normalizedToday
-  }).length
+  const openTasks = todayTasks.filter((task) => isTaskOpen(task)).length
+  const completedToday = todayTasks.filter((task) => isTaskCompleted(task)).length
+  const overdueTasks = pendingTasks.filter((task) => isTaskOverdue(task, normalizedToday)).length
   const urgentTaskCount = todayTasks.filter(
     (task) => normalizeOperationsPriority(task.priority) === 'urgent'
-      && normalizeOperationsStatus(task.status) === 'pending',
+      && isTaskOpen(task),
   ).length
   const incidentNotes = logs.filter((log) => normalizeOperationsLogType(log.type) === 'incident').length
   const urgentIssues = urgentTaskCount + incidentNotes

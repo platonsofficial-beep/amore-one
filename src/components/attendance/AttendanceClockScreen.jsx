@@ -243,7 +243,11 @@ export function AttendanceClockScreen({
   ))
   const hours = summarizeHours({
     shifts: weekShifts,
-    entries: weekEntries,
+    // Include a still-open entry from before this week so a forgotten
+    // clock-out is reported as not counted, not silently dropped.
+    entries: openEntry && !weekEntries.some((entry) => entry.id === openEntry.id)
+      ? [...weekEntries, openEntry]
+      : weekEntries,
     breaksByEntryId: breaksByEntry,
     now,
   })
@@ -523,6 +527,11 @@ export function AttendanceClockScreen({
             <dd>{formatHoursMinutes(hours.waiting)}</dd>
           </div>
         </dl>
+        {hours.forgottenCount > 0 ? (
+          <p className="attendance-empty">
+            {t('{{count}} entry over 16 hours not counted. Fix the time to include it.', { count: hours.forgottenCount })}
+          </p>
+        ) : null}
         <ul className="attendance-list">
           {weekEntries.map((entry) => (
             <li key={entry.id}>

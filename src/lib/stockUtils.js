@@ -118,6 +118,7 @@ export function getStockModuleAlertItems(stockItems = [], limit = 5) {
       quantity: null,
       unit: '',
       isOverflow: true,
+      overflowCount: alerts.length - limit,
     },
   ]
 }

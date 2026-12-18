@@ -16818,6 +16818,8 @@ function App() {
     active: unifiedOperationalTaskCounts.boardOpen,
     overdue: unifiedOperationalTaskCounts.pastDueCount,
     completedToday: unifiedOperationalTaskCounts.completedToday,
+    openChecklistRuns: unifiedOperationalTaskCounts.openChecklistRuns,
+    pastDueChecklistRuns: unifiedOperationalTaskCounts.pastDueChecklistRuns,
   }), [boardTaskOverview, unifiedOperationalTaskCounts])
 
   const currentTaskEmployeeId = useMemo(() => {
@@ -26953,6 +26955,7 @@ function App() {
             timeZone={workspaceTimeZone}
             operationsTasks={operationsTasks}
             announcements={operationsAnnouncements}
+            canViewStockValue={canManageStockRole}
             serviceSnapshot={dashboardServiceSnapshot}
             coverageBreakdown={scheduleAttentionCoverageBreakdown}
             attentionItems={todayAttentionItems}
