@@ -20,8 +20,10 @@ export function buildCopyDayPayloads({ sourceShifts = [], targetDate = '', shift
     const templateId = resolveShiftTemplateId(shift)
     const startTime = normalizeTimeValue(shift?.startTime ?? shift?.start_time)
     const endTime = normalizeTimeValue(shift?.endTime ?? shift?.end_time)
-    if (!`${shift?.employeeId ?? shift?.employee_id ?? ''}`.trim() || !startTime || !endTime) {
-      throw new Error('A source shift is missing an employee or time.')
+    // An unassigned source shift copies as unassigned (visible, assignable
+    // later); only a missing time makes the copy impossible.
+    if (!startTime || !endTime) {
+      throw new Error('A source shift is missing a start or end time.')
     }
 
     return prepareShiftForSave({

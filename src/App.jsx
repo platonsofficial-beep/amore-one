@@ -396,6 +396,12 @@ import {
   buildShiftCellKeyFromParts,
   buildShiftDedupeKey,
 } from './lib/scheduleBulkUtils'
+import { replaceShiftsCreateFirst, validateBulkShiftPayloads } from './lib/scheduleBulkReplace'
+import {
+  collectPublishBlockingShifts,
+  formatPublishBlockingMessage,
+  isUnassignedShift,
+} from './lib/scheduleUnassigned'
 import {
   formatTime24,
   formatTimeRange24,
@@ -487,6 +493,7 @@ import {
   getRestOfWeekDateKeys,
   getShiftSchedulingConflictType,
   shiftHasSchedulingConflict,
+  shiftsOverlapAbsolute,
 } from './lib/scheduleConflictUtils'
 import {
   buildWeeklyTemplateCapacitySnapshot,
@@ -637,6 +644,7 @@ import { GuestPreviewStage } from './components/reservations/GuestPreviewStage'
 import { MobileReservationQuickCreateSheet } from './components/mobile/reservations/MobileReservationQuickCreateSheet'
 import { MobileReservationsHostRightPane } from './components/mobile/reservations/MobileReservationsHostRightPane'
 import { ScheduleWeekNav } from './components/schedule/ScheduleWeekNav'
+import { UnassignedShiftsSection } from './components/schedule/UnassignedShiftsSection'
 import { HelpModeChrome, HelpModeToggle } from './help/HelpMode'
 import { ChatHeaderButton } from './components/chat/ChatHeaderButton'
 import { HelpAssistantRoot } from './help/HelpAssistant'
@@ -3707,6 +3715,14 @@ function ScheduleView({
       return
     }
 
+    const blockingShifts = collectPublishBlockingShifts(visibleWeekShifts, {
+      knownTemplateIds: buildKnownShiftTemplateIdSet(shiftTemplates),
+    })
+    if (blockingShifts.length > 0) {
+      setPublishError(formatPublishBlockingMessage(blockingShifts))
+      return
+    }
+
     setIsPublishing(true)
     setPublishError('')
 
@@ -4513,7 +4529,9 @@ function ScheduleView({
         const hasRealConflict = dayShifts.some((shift) => (
           shiftHasSchedulingConflict(shift, {
             employees,
-            dayShifts: dayShiftsOnDate,
+            // Whole loaded week, not just this date: an overnight shift
+            // conflicts with an early shift on the following day.
+            dayShifts: visibleWeekShifts,
           })
         ))
 
@@ -5245,6 +5263,12 @@ function ScheduleView({
 
   const handleQuickEditShift = () => {
     if (!editingAssignmentShift) return
+
+    if (isUnassignedShift(editingAssignmentShift)) {
+      onOpenEditShift(editingAssignmentShift)
+      handleCloseAssignmentActions()
+      return
+    }
 
     const matchedTemplate = scheduleGridTemplates.find((template) => (
       resolveShiftTemplateId(template) === resolveShiftTemplateId(editingAssignmentShift)
@@ -6060,6 +6084,15 @@ function ScheduleView({
         </div>
       ) : null}
 
+      {canEditSchedule ? (
+        <UnassignedShiftsSection
+          shifts={visibleWeekShifts}
+          onAssignShift={(shift) => onOpenEditShift(shift)}
+          onDeleteShift={(shift) => setShiftPendingDelete(shift)}
+          disabled={isSaving}
+        />
+      ) : null}
+
       <div className={`schedule-workspace-layout ${scheduleGridTemplates.length === 0 ? 'schedule-workspace-layout-empty' : ''}`}>
         <div className="schedule-workspace-main">
           {canEditSchedule ? (
@@ -6518,7 +6551,7 @@ function ScheduleView({
                                 <li key={`shift-assigned-${shift.id}`}>
                                   <button
                                     type="button"
-                                    className={`schedule-shift-assigned-item schedule-assigned-pill ${hasPersonalIdentityColor ? 'schedule-assigned-pill--identity' : 'schedule-assigned-pill--neutral'} ${isAssignedUnavailable ? 'is-unavailable' : ''} ${dragPayload?.shiftId === shift.id ? 'dragging' : ''} ${isScheduleVisualFilterActive ? (pillIsEmphasized ? 'visual-emphasis' : 'visual-faded') : ''}`}
+                                    className={`schedule-shift-assigned-item schedule-assigned-pill ${isUnassignedShift(shift) ? 'is-unassigned' : ''} ${hasPersonalIdentityColor ? 'schedule-assigned-pill--identity' : 'schedule-assigned-pill--neutral'} ${isAssignedUnavailable ? 'is-unavailable' : ''} ${dragPayload?.shiftId === shift.id ? 'dragging' : ''} ${isScheduleVisualFilterActive ? (pillIsEmphasized ? 'visual-emphasis' : 'visual-faded') : ''}`}
                                     style={hasPersonalIdentityColor ? {
                                       '--schedule-pill-identity-ring': identityPresentation.ring,
                                       '--schedule-pill-identity-background': identityPresentation.background,
@@ -19750,6 +19783,73 @@ function App() {
     setScheduleNotice('Weekly template saved.')
   }
 
+  // Bulk schedule operations (load template, copy week, auto-fill, copy
+  // historical week) share one safe pattern: build and validate every
+  // payload first, create the new shifts, and only then delete the ones
+  // being replaced. A failure midway rolls the created shifts back and
+  // leaves the existing week intact.
+  const knownEmployeeIdSet = () => new Set(
+    [...employees, ...scheduleEmployees]
+      .map((employee) => `${employee?.id ?? ''}`.trim())
+      .filter(Boolean),
+  )
+
+  const runBulkShiftReplace = ({ payloads, existingShifts, gridShiftOptions }) => (
+    replaceShiftsCreateFirst({
+      payloads,
+      existingShifts,
+      createShift: (payload) => createShift(activeWorkspaceId, payload, gridShiftOptions),
+      deleteShift: (id) => deleteShift(activeWorkspaceId, id),
+      validate: () => validateBulkShiftPayloads(payloads, {
+        knownEmployeeIds: knownEmployeeIdSet(),
+      }),
+    })
+  )
+
+  const buildTemplateShiftPayloads = (targetTemplateShifts, options, gridShiftOptions, occupiedCells = null) => {
+    const payloads = []
+    const dedupe = new Set()
+
+    for (const templateShift of targetTemplateShifts) {
+      const normalizedStart = normalizeTimeValue(templateShift.startTime)
+      const normalizedEnd = normalizeTimeValue(templateShift.endTime)
+      if (!normalizedStart || !normalizedEnd) continue
+
+      const cellKey = buildShiftCellKeyFromParts({
+        shiftTemplateId: templateShift.shiftTemplateId,
+        date: templateShift.date,
+      })
+      if (occupiedCells && cellKey && occupiedCells.has(cellKey)) {
+        continue
+      }
+
+      const prepared = prepareShiftForSave({
+        // Without employees the shift is created unassigned on purpose:
+        // it stays visible as "Unassigned" until someone is assigned.
+        employee_id: options?.employees ? templateShift.employeeId : null,
+        date: templateShift.date,
+        startTime: normalizedStart,
+        endTime: normalizedEnd,
+        role: options?.positions ? templateShift.role : '',
+        area: options?.areas ? templateShift.area : '',
+        status: templateShift.status || 'Scheduled',
+        notes: options?.notes ? (templateShift.notes ?? '') : '',
+        shiftTemplateId: templateShift.shiftTemplateId ?? null,
+      }, gridShiftOptions)
+
+      const dedupeKey = buildShiftDedupeKey(prepared)
+      if (dedupe.has(dedupeKey)) continue
+      dedupe.add(dedupeKey)
+      payloads.push(prepared)
+
+      if (occupiedCells && cellKey) {
+        occupiedCells.add(cellKey)
+      }
+    }
+
+    return payloads
+  }
+
   const handleLoadWeeklyTemplate = async ({ templateId, weekDays, options }) => {
     if (!templateId) {
       throw new Error('Select a weekly template first.')
@@ -19782,54 +19882,14 @@ function App() {
     const gridShiftOptions = getGridShiftIntegrityOptions(shiftTemplates)
 
     try {
-      const existingWeekShifts = shifts.filter((shift) => weekDates.has(shift.date))
-
-      for (const existingShift of existingWeekShifts) {
-        await deleteShift(activeWorkspaceId, existingShift.id)
-      }
+      const payloads = buildTemplateShiftPayloads(targetTemplateShifts, options, gridShiftOptions)
+      const { created } = await runBulkShiftReplace({
+        payloads,
+        existingShifts: shifts.filter((shift) => weekDates.has(shift.date)),
+        gridShiftOptions,
+      })
 
       await deleteScheduleCapacitiesForDates(weekDays.map((day) => day.key))
-
-      const created = []
-      const createdKeySet = new Set()
-
-      for (const templateShift of targetTemplateShifts) {
-        const normalizedStart = normalizeTimeValue(templateShift.startTime)
-        const normalizedEnd = normalizeTimeValue(templateShift.endTime)
-        if (!normalizedStart || !normalizedEnd) continue
-
-        const rawPayload = {
-          employee_id: options?.employees ? templateShift.employeeId : null,
-          date: templateShift.date,
-          startTime: normalizedStart,
-          endTime: normalizedEnd,
-          role: options?.positions ? templateShift.role : '',
-          area: options?.areas ? templateShift.area : '',
-          status: templateShift.status || 'Scheduled',
-          notes: options?.notes ? (templateShift.notes ?? '') : '',
-          shiftTemplateId: templateShift.shiftTemplateId ?? null,
-        }
-
-        const prepared = prepareShiftForSave(rawPayload, gridShiftOptions)
-
-        const dedupeKey = [
-          prepared.employee_id ?? 'none',
-          prepared.date,
-          prepared.shiftTemplateId ?? 'none',
-          prepared.startTime,
-          prepared.endTime,
-          `${prepared.role ?? ''}`.trim().toLowerCase(),
-          `${prepared.area ?? ''}`.trim().toLowerCase(),
-        ].join('|')
-
-        if (createdKeySet.has(dedupeKey)) {
-          continue
-        }
-        createdKeySet.add(dedupeKey)
-
-        const savedShift = await createShift(activeWorkspaceId, prepared, gridShiftOptions)
-        created.push(savedShift)
-      }
 
       const savedCapacitySnapshot = mapWeeklyTemplateCapacitySnapshotToWeek(
         getWeeklyTemplateCapacitySnapshot(templateId),
@@ -19848,6 +19908,7 @@ function App() {
       await refreshScheduleViewData()
       setScheduleNotice(`Weekly template loaded (${created.length} shift${created.length === 1 ? '' : 's'} created).`)
     } catch (error) {
+      await refreshScheduleViewData().catch(() => {})
       const message = error?.message || t("Unable to load weekly template right now.")
       setScheduleNotice(message)
       throw new Error(message)
@@ -19915,24 +19976,16 @@ function App() {
     const gridShiftOptions = getGridShiftIntegrityOptions(shiftTemplates)
 
     try {
-      for (const existingShift of shifts.filter((shift) => targetDates.has(shift.date))) {
-        await deleteShift(activeWorkspaceId, existingShift.id)
-      }
-
-      await deleteScheduleCapacitiesForDates(targetWeekDays.map((day) => day.key))
-
-      const created = []
+      const payloads = []
       const dedupe = new Set()
-
       for (const shift of sourceWeekShifts) {
         const dayIndex = sourceByDate.get(shift.date)
         const targetDate = targetDateByIndex.get(dayIndex)
         const startTime = normalizeTimeValue(shift.startTime)
         const endTime = normalizeTimeValue(shift.endTime)
-
         if (dayIndex === undefined || !targetDate || !startTime || !endTime) continue
 
-        const rawPayload = {
+        const prepared = prepareShiftForSave({
           employee_id: shift.employeeId ?? null,
           date: targetDate,
           startTime,
@@ -19942,26 +19995,21 @@ function App() {
           status: shift.status ?? 'Scheduled',
           notes: shift.notes ?? '',
           shiftTemplateId: shift.shiftTemplateId ?? null,
-        }
+        }, gridShiftOptions)
 
-        const prepared = prepareShiftForSave(rawPayload, gridShiftOptions)
-
-        const dedupeKey = [
-          prepared.employee_id ?? 'none',
-          prepared.date,
-          prepared.shiftTemplateId ?? 'none',
-          prepared.startTime,
-          prepared.endTime,
-          `${prepared.role ?? ''}`.trim().toLowerCase(),
-          `${prepared.area ?? ''}`.trim().toLowerCase(),
-        ].join('|')
-
+        const dedupeKey = buildShiftDedupeKey(prepared)
         if (dedupe.has(dedupeKey)) continue
         dedupe.add(dedupeKey)
-
-        const saved = await createShift(activeWorkspaceId, prepared, gridShiftOptions)
-        created.push(saved)
+        payloads.push(prepared)
       }
+
+      const { created } = await runBulkShiftReplace({
+        payloads,
+        existingShifts: shifts.filter((shift) => targetDates.has(shift.date)),
+        gridShiftOptions,
+      })
+
+      await deleteScheduleCapacitiesForDates(targetWeekDays.map((day) => day.key))
 
       await copyScheduleCapacitiesForWeek({
         sourceDateKeys: sourceWeekDays.map((day) => day.key),
@@ -19971,6 +20019,7 @@ function App() {
       await refreshScheduleViewData()
       setScheduleNotice(`Copied ${created.length} shift${created.length === 1 ? '' : 's'} into the current week.`)
     } catch (error) {
+      await refreshScheduleViewData().catch(() => {})
       const message = getSupabaseErrorMessage(error)
       setScheduleNotice(message)
       throw new Error(message)
@@ -19979,9 +20028,8 @@ function App() {
     }
   }
 
-  const bulkCreateShiftsFromSource = async (sourceShifts, mapTargetDate) => {
-    const gridShiftOptions = getGridShiftIntegrityOptions(shiftTemplates)
-    const created = []
+  const buildBulkPayloadsFromSource = (sourceShifts, mapTargetDate, gridShiftOptions) => {
+    const payloads = []
     const dedupe = new Set()
 
     for (const shift of sourceShifts) {
@@ -19991,23 +20039,19 @@ function App() {
 
       if (!targetDate || !startTime || !endTime) continue
 
-      const rawPayload = buildCloneRawPayload({
+      const prepared = prepareShiftForSave(buildCloneRawPayload({
         ...shift,
         startTime,
         endTime,
-      }, targetDate)
-
-      const prepared = prepareShiftForSave(rawPayload, gridShiftOptions)
+      }, targetDate), gridShiftOptions)
       const dedupeKey = buildShiftDedupeKey(prepared)
 
       if (dedupe.has(dedupeKey)) continue
       dedupe.add(dedupeKey)
-
-      const saved = await createShift(activeWorkspaceId, prepared, gridShiftOptions)
-      created.push(saved)
+      payloads.push(prepared)
     }
 
-    return created
+    return payloads
   }
 
   const handleCopyDay = async ({ sourceDate, targetDate, overwrite = false }) => {
@@ -20152,17 +20196,21 @@ function App() {
     setIsSavingShift(true)
     setScheduleNotice('')
 
+    const gridShiftOptions = getGridShiftIntegrityOptions(shiftTemplates)
+
     try {
-      for (const existingShift of targetWeekShifts) {
-        await deleteShift(activeWorkspaceId, existingShift.id)
-      }
-
-      await deleteScheduleCapacitiesForDates(targetDateKeys)
-
-      const created = await bulkCreateShiftsFromSource(sourceWeekShifts, (shift) => {
+      const payloads = buildBulkPayloadsFromSource(sourceWeekShifts, (shift) => {
         const dayIndex = sourceByDate.get(shift.date)
         return targetDateByIndex.get(dayIndex)
+      }, gridShiftOptions)
+
+      const { created } = await runBulkShiftReplace({
+        payloads,
+        existingShifts: targetWeekShifts,
+        gridShiftOptions,
       })
+
+      await deleteScheduleCapacitiesForDates(targetDateKeys)
 
       await copyScheduleCapacitiesForWeek({
         sourceDateKeys: sourceWeekDays.map((day) => day.key),
@@ -20173,6 +20221,7 @@ function App() {
       setScheduleNotice(`Copied ${created.length} assignment${created.length === 1 ? '' : 's'} to ${formatWeekRange(targetWeekDays)} (draft only).`)
       return created
     } catch (error) {
+      await refreshScheduleViewData().catch(() => {})
       const message = getSupabaseErrorMessage(error)
       setScheduleNotice(message)
       throw new Error(message)
@@ -20310,67 +20359,52 @@ function App() {
     const gridShiftOptions = getGridShiftIntegrityOptions(shiftTemplates)
 
     try {
-      if (replaceExisting) {
-        for (const existingShift of shifts.filter((shift) => weekDates.has(shift.date))) {
-          await deleteShift(activeWorkspaceId, existingShift.id)
-        }
-      }
+      const existingWeekShifts = shifts.filter((shift) => weekDates.has(shift.date))
+      const occupiedCells = replaceExisting
+        ? null
+        : new Set(
+          existingWeekShifts
+            .map((shift) => buildShiftCellKeyFromRecord(shift))
+            .filter(Boolean),
+        )
 
-      const occupiedCells = new Set(
-        (replaceExisting ? [] : shifts.filter((shift) => weekDates.has(shift.date)))
-          .map((shift) => buildShiftCellKeyFromRecord(shift))
-          .filter(Boolean),
+      const payloads = buildTemplateShiftPayloads(
+        targetTemplateShifts,
+        options,
+        gridShiftOptions,
+        occupiedCells,
       )
 
-      const created = []
-      const createdKeySet = new Set()
-
-      for (const templateShift of targetTemplateShifts) {
-        const normalizedStart = normalizeTimeValue(templateShift.startTime)
-        const normalizedEnd = normalizeTimeValue(templateShift.endTime)
-        if (!normalizedStart || !normalizedEnd) continue
-
-        const cellKey = buildShiftCellKeyFromParts({
-          shiftTemplateId: templateShift.shiftTemplateId,
-          date: templateShift.date,
+      // Without replace, a payload that would overlap a staying shift of
+      // the same employee is skipped (and reported), never created.
+      let skippedOverlapCount = 0
+      const finalPayloads = replaceExisting
+        ? payloads
+        : payloads.filter((payload) => {
+          const employeeId = `${payload.employee_id ?? ''}`.trim()
+          if (!employeeId) return true
+          const clashes = existingWeekShifts.some((shift) => (
+            `${shift.employeeId ?? ''}`.trim() === employeeId
+            && shiftsOverlapAbsolute(payload, shift)
+          ))
+          if (clashes) skippedOverlapCount += 1
+          return !clashes
         })
 
-        if (!replaceExisting && cellKey && occupiedCells.has(cellKey)) {
-          continue
-        }
-
-        const rawPayload = {
-          employee_id: options?.employees ? templateShift.employeeId : null,
-          date: templateShift.date,
-          startTime: normalizedStart,
-          endTime: normalizedEnd,
-          role: options?.positions ? templateShift.role : '',
-          area: options?.areas ? templateShift.area : '',
-          status: templateShift.status || 'Scheduled',
-          notes: options?.notes ? (templateShift.notes ?? '') : '',
-          shiftTemplateId: templateShift.shiftTemplateId ?? null,
-        }
-
-        const prepared = prepareShiftForSave(rawPayload, gridShiftOptions)
-        const dedupeKey = buildShiftDedupeKey(prepared)
-
-        if (createdKeySet.has(dedupeKey)) {
-          continue
-        }
-        createdKeySet.add(dedupeKey)
-
-        const savedShift = await createShift(activeWorkspaceId, prepared, gridShiftOptions)
-        created.push(savedShift)
-
-        if (cellKey) {
-          occupiedCells.add(cellKey)
-        }
-      }
+      const { created } = await runBulkShiftReplace({
+        payloads: finalPayloads,
+        existingShifts: replaceExisting ? existingWeekShifts : [],
+        gridShiftOptions,
+      })
 
       await refreshScheduleViewData()
-      setScheduleNotice(`Auto filled ${created.length} assignment${created.length === 1 ? '' : 's'} from template.`)
+      const filledNotice = t('Auto filled {{count}} assignment(s) from template.', { count: created.length })
+      setScheduleNotice(skippedOverlapCount > 0
+        ? `${filledNotice} ${t('{{count}} skipped because of overlap with an existing shift.', { count: skippedOverlapCount })}`
+        : filledNotice)
       return created
     } catch (error) {
+      await refreshScheduleViewData().catch(() => {})
       const message = error?.message || t("Unable to auto fill week right now.")
       setScheduleNotice(message)
       throw new Error(message)
@@ -21027,34 +21061,6 @@ function App() {
     return t("Unknown Supabase error.")
   }
 
-  const getShiftSegments = (startMinutes, endMinutes) => {
-    if (startMinutes === null || endMinutes === null || startMinutes === endMinutes) {
-      return []
-    }
-
-    if (endMinutes > startMinutes) {
-      return [[startMinutes, endMinutes]]
-    }
-
-    return [
-      [startMinutes, 1440],
-      [0, endMinutes],
-    ]
-  }
-
-  const shiftsOverlap = (startA, endA, startB, endB) => {
-    const segmentsA = getShiftSegments(startA, endA)
-    const segmentsB = getShiftSegments(startB, endB)
-
-    if (segmentsA.length === 0 || segmentsB.length === 0) {
-      return false
-    }
-
-    return segmentsA.some(([segmentStartA, segmentEndA]) => (
-      segmentsB.some(([segmentStartB, segmentEndB]) => segmentStartA < segmentEndB && segmentEndA > segmentStartB)
-    ))
-  }
-
   const getShiftConflict = ({ employeeId, date, startTime, endTime, excludeShiftId = null, shiftTemplateId = null }) => {
     const normalizedStart = normalizeTimeValue(startTime)
     const normalizedEnd = normalizeTimeValue(endTime)
@@ -21086,15 +21092,21 @@ function App() {
       return { type: 'duplicate', shift: duplicate }
     }
 
-    const overlap = sameDayShifts.find((shift) => {
+    // Absolute-time overlap against every loaded shift of this employee,
+    // not just the same calendar date: Mon 18:00-02:00 conflicts with
+    // Tue 00:00-06:00, but not with Mon 01:00-05:00. Shifts outside the
+    // loaded week cannot be seen here.
+    const overlap = shifts.find((shift) => {
+      if (excludeShiftId && String(shift.id) === String(excludeShiftId)) return false
+      if (String(shift.employeeId) !== String(employeeId)) return false
       if (targetCellKey && buildShiftCellKeyFromRecord(shift) === targetCellKey) {
         return false
       }
 
-      const existingStartMinutes = parseShiftTimeToMinutes(normalizeTimeValue(shift.startTime))
-      const existingEndMinutes = parseShiftTimeToMinutes(normalizeTimeValue(shift.endTime))
-      if (existingStartMinutes === null || existingEndMinutes === null) return false
-      return shiftsOverlap(startMinutes, endMinutes, existingStartMinutes, existingEndMinutes)
+      return shiftsOverlapAbsolute(
+        { date: normalizedDate, startTime: normalizedStart, endTime: normalizedEnd },
+        shift,
+      )
     })
 
     if (overlap) {

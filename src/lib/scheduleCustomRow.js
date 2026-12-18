@@ -64,7 +64,8 @@ export function appendUnplacedScheduleShifts(rows = [], { weekDays = [], shifts 
       }))
     const hasRealConflict = dayShifts.some((shift) => shiftHasSchedulingConflict(shift, {
       employees,
-      dayShifts: unplaced.filter((item) => normalizeScheduleDateKey(item?.date) === dayKey),
+      // All unplaced shifts of the week: overnight conflicts cross dates.
+      dayShifts: unplaced,
     }))
 
     return {

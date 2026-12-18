@@ -94,14 +94,18 @@ export function countShiftsCoveringTemplateCell(template, dayKey, shifts = []) {
   const seen = new Set()
   let count = 0
 
-  getShiftsCoveringTemplateCell(template, dayKey, shifts).forEach((shift) => {
-    const shiftId = String(shift.id ?? '')
-    if (shiftId) {
-      if (seen.has(shiftId)) return
-      seen.add(shiftId)
-    }
-    count += 1
-  })
+  // An unassigned shift is an open slot, not coverage: it stays visible
+  // in the cell but must not count toward the required staff.
+  getShiftsCoveringTemplateCell(template, dayKey, shifts)
+    .filter((shift) => `${shift?.employeeId ?? shift?.employee_id ?? ''}`.trim())
+    .forEach((shift) => {
+      const shiftId = String(shift.id ?? '')
+      if (shiftId) {
+        if (seen.has(shiftId)) return
+        seen.add(shiftId)
+      }
+      count += 1
+    })
 
   return count
 }

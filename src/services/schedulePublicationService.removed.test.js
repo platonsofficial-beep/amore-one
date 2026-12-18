@@ -31,6 +31,16 @@ describe('publishWeekSchedule with hidden shifts of disabled people', () => {
     setDisabledEmployeeIds([])
   })
 
+  it('names an unassigned shift from the re-read week instead of calling the server', async () => {
+    const visible = { ...base, id: 'a', employeeId: 'e1', date: '2099-01-06' }
+    const unassigned = { ...base, id: 'u', employeeId: null, date: '2099-01-07', startTime: '18:00', endTime: '02:00' }
+    getShifts.mockResolvedValue([visible, unassigned])
+    await expect(publishWeekSchedule({
+      workspaceId: 'w', weekStartDate: '2099-01-05', draftShifts: [visible], expectedRevision: 0, requestId: 'r',
+    })).rejects.toThrow(/18:00–02:00.*no employee assigned/)
+    expect(rpc).not.toHaveBeenCalled()
+  })
+
   it('does not add shifts that are simply not in view (other people)', async () => {
     const visible = { ...base, id: 'a', employeeId: 'e1', date: '2099-01-06' }
     const other = { ...base, id: 'c', employeeId: 'e2', date: '2099-01-08' }

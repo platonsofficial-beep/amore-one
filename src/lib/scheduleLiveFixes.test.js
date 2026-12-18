@@ -76,11 +76,16 @@ describe('schedule live fixes', () => {
     expect(payloads[0].date).toBe('2026-10-27')
   })
 
-  it('rejects a copy before any shift is missing an employee', () => {
+  it('copies an unassigned shift as unassigned, rejects missing times', () => {
+    const payloads = buildCopyDayPayloads({
+      targetDate: '2026-10-27',
+      sourceShifts: [{ employeeId: null, startTime: '18:00', endTime: '02:00', shiftTemplateId: null }],
+    })
+    expect(payloads[0].employee_id).toBeNull()
     expect(() => buildCopyDayPayloads({
       targetDate: '2026-10-27',
-      sourceShifts: [{ startTime: '18:00', endTime: '02:00', shiftTemplateId: null }],
-    })).toThrow(/employee or time/)
+      sourceShifts: [{ employeeId: 'emp-1', startTime: '', endTime: '02:00', shiftTemplateId: null }],
+    })).toThrow(/start or end time/)
   })
 
   it('allows publish of a custom shift and rejects a broken template id', () => {

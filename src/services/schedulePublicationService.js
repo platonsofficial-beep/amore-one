@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabaseClient'
-import { assertShiftsReadyForPublish, normalizeShiftTemplateId } from '../lib/shiftIntegrity'
+import { normalizeShiftTemplateId } from '../lib/shiftIntegrity'
+import { collectPublishBlockingShifts, formatPublishBlockingMessage } from '../lib/scheduleUnassigned'
 import { mapPublishedShift, normalizeShiftForComparison } from './publishedShiftService'
 import { filterRemovedEmployeeShifts, isRemovedEmployeeShift } from '../lib/removedEmployeeShifts'
 import { getShifts } from './scheduleService'
@@ -125,7 +126,12 @@ export async function publishWeekSchedule({ workspaceId, weekStartDate, draftShi
     const date = `${shift.date ?? shift.shift_date ?? ''}`.slice(0, 10)
     return date >= weekStartDate && date < endKey
   })
-  assertShiftsReadyForPublish(weekShifts, { knownTemplateIds })
+  // Client-side pre-check naming the offending shifts (day/time), so an
+  // unassigned shift never turns into a generic server rejection.
+  const blocking = collectPublishBlockingShifts(weekShifts, { knownTemplateIds })
+  if (blocking.length > 0) {
+    throw new Error(formatPublishBlockingMessage(blocking))
+  }
   // The server checks the sent draft against every draft row of the week.
   // Shifts hidden for removed (disabled) people are still draft rows, so
   // send them along unchanged; they stay hidden in every view.
@@ -136,6 +142,15 @@ export async function publishWeekSchedule({ workspaceId, weekStartDate, draftShi
     endDate: lastDay.toISOString().slice(0, 10),
     includeRemoved: true,
   })
+  // The re-read week is the server's truth: a blocking shift that is not
+  // in the caller's draft (stale view) must also be named, not sent.
+  const rawBlocking = collectPublishBlockingShifts(
+    rawWeek.filter((shift) => !isRemovedEmployeeShift(shift)),
+    { knownTemplateIds },
+  )
+  if (rawBlocking.length > 0) {
+    throw new Error(formatPublishBlockingMessage(rawBlocking))
+  }
   const visibleIds = new Set(weekShifts.map((shift) => `${shift.id}`))
   const hiddenShifts = rawWeek.filter((shift) => !visibleIds.has(`${shift.id}`) && isRemovedEmployeeShift(shift))
   const payloadShifts = [...weekShifts, ...hiddenShifts]
