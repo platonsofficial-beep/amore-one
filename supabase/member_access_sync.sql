@@ -1,56 +1,112 @@
 -- =============================================================================
 -- Package D — Sync repo SQL with live member-access behaviour
--- (PREPARATION ONLY, Platon approves before applying)
+-- (REPO SYNC ONLY — do not apply blind; Platon approves, live diff first)
 -- =============================================================================
--- Live DB verified 2026-12-18: set_employee_access EXISTS and sets
--- workspace_members.disabled_at; remove_employee_from_venue EXISTS;
--- accept_workspace_invite EXISTS with an email-match check (newer than the
--- repo version in member_display_name.sql, which is bearer-token-only).
--- None of these definitions were in the repo, so the DB could not be
--- rebuilt from source. This file captures them.
+-- !!! WARNING — CUSTOM PERMISSIONS !!!
+-- Live authorisation is per-member: has_workspace_permission(workspace,
+-- module, min_level) with custom rows in workspace_member_permissions
+-- overriding role presets (owner/GM always true; manager preset 2;
+-- host/staff preset 1; e.g. can_manage_workspace_reservations =
+-- has_workspace_permission(ws,'reservations',2), verified 2026-12-18).
+-- An earlier draft of this file REDEFINED can_manage_workspace_stock /
+-- can_manage_workspace_reservations as plain role lists. Applying that
+-- would have silently broken every custom permission in the app. Those
+-- redefinitions have been REMOVED. Never re-add role-based versions of
+-- can_manage_* / has_workspace_permission to this (or any) file; the
+-- live definitions are the source of truth and must be dumped, not
+-- reinvented. can_manage_workspace_stock's live definition is still
+-- UNVERIFIED (likely has_workspace_permission(ws,'stock',2) by
+-- analogy — do not assume); it is only CALLED below, never defined.
 --
--- IMPORTANT — VERIFY BEFORE APPLYING: dump the LIVE definitions first
--- (select pg_get_functiondef(oid) from pg_proc where proname in
--- ('is_workspace_member','can_manage_workspace_stock',
---  'can_manage_workspace_reservations','set_employee_access',
---  'remove_employee_from_venue','accept_workspace_invite')) and diff.
--- If live already matches, applying this file is a no-op-equivalent.
--- LIVE VERIFIED 2026-12-18: live is_workspace_member ALREADY checks
--- disabled_at IS NULL AND account_deleted_at IS NULL, using column
--- auth_user_id. The helpers below now match live exactly (auth_user_id +
--- both null checks), so that section is a no-op-equivalent sync.
+-- What this file is: a repo record of live behaviour that was missing
+-- from source, so the DB can be rebuilt/audited:
+--   * workspace_members.disabled_at / account_deleted_at columns
+--   * is_workspace_member — matches live exactly (auth_user_id +
+--     disabled_at/account_deleted_at null checks, verified 2026-12-18)
+--   * set_employee_access / remove_employee_from_venue — exist live
+--   * accept_workspace_invite — email-bound version ALREADY LIVE
+--     (applied 2026-12-18); body below matches it, using auth_user_id.
+-- Applying it after a clean live diff is a no-op-equivalent. Applying
+-- it WITHOUT the diff could overwrite newer live logic in any of these
+-- functions. That is the whole risk of this file; the diff is not
+-- optional.
 --
--- !!! DISCREPANCY TO RESOLVE BEFORE APPLYING !!!
--- Live workspace_members columns (verified): id, workspace_id,
--- auth_user_id, employee_id, display_name, email, role, created_at,
--- last_seen_at, avatar_path, avatar_updated_at, account_deleted_at,
--- disabled_at. There is NO user_id column in that list. Yet an earlier
--- dump of live accept_workspace_invite showed an insert into
--- (workspace_id, user_id, employee_id, role). If user_id does not exist
--- (and is not a generated/alias column), the live function FAILS at
--- runtime on every new-member invite accept — PL/pgSQL does not validate
--- column names at creation. Verify with:
---   select column_name, is_generated from information_schema.columns
---   where table_schema='public' and table_name='workspace_members';
+-- PRE-APPLY VERIFICATION (parent runs live, read-only) — dump and diff
+-- every definition this file touches, plus the helpers it must not:
+--   select proname, pg_get_function_identity_arguments(oid) as args,
+--          prosecdef
+--   from pg_proc where pronamespace='public'::regnamespace
+--     and proname in ('is_workspace_member',
+--                     'has_workspace_permission',
+--                     'can_manage_workspace_stock',
+--                     'can_manage_workspace_reservations',
+--                     'set_employee_access',
+--                     'remove_employee_from_venue',
+--                     'accept_workspace_invite');
 --   select pg_get_functiondef(oid) from pg_proc
---   where proname='accept_workspace_invite';
--- This repo version deliberately uses auth_user_id (the verified live
--- column). Do not apply until the discrepancy is confirmed either way.
+--   where pronamespace='public'::regnamespace
+--     and proname in ('is_workspace_member',
+--                     'has_workspace_permission',
+--                     'can_manage_workspace_stock',
+--                     'can_manage_workspace_reservations',
+--                     'set_employee_access',
+--                     'remove_employee_from_venue',
+--                     'accept_workspace_invite');
+--   -- Columns (expect auth_user_id, disabled_at, account_deleted_at;
+--   -- an earlier live accept_workspace_invite dump reportedly inserted
+--   -- into a user_id column that is not in the verified column list —
+--   -- confirm the live insert target before trusting either version;
+--   -- PL/pgSQL does not validate column names at creation, so a wrong
+--   -- column only fails at invite-accept time):
+--   select column_name, data_type, is_generated
+--   from information_schema.columns
+--   where table_schema='public'
+--     and table_name in ('workspace_members','workspace_invites',
+--                        'employees')
+--   order by table_name, ordinal_position;
+-- If any live body differs from below, LIVE WINS: update this file to
+-- match live, do not apply this file over live.
 --
--- DEPLOY ORDER: no client change needed (client already calls these RPCs
--- and handles missing-RPC fallbacks). Apply any time after verification.
--- Re-running: idempotent. Rollback: restore dumped live definitions.
+-- Known residuals in the synced bodies (match live; fix separately,
+-- with Platon's approval, not by editing this sync silently):
+--   * set_employee_access / remove_employee_from_venue gate on
+--     can_manage_workspace_stock. If that helper is stock-permission
+--     based, team management is effectively gated by the stock module.
+--     Confirm from the dump above; a 'team'-module gate would be a
+--     deliberate behaviour change, not a sync.
+--   * accept_workspace_invite: invites with NO email set remain
+--     token-only (copy-link flow). Managers should always set email.
+--   * Re-accepting an already-accepted invite returns the member row
+--     without clearing disabled_at (update branch does clear it).
+--
+-- DEPLOY ORDER: no client change. Apply only after the diff above.
+-- Re-running: idempotent. Missing prerequisite tables abort the whole
+-- file (fail-closed) instead of half-applying.
+-- Rollback: restore the dumped live definitions.
 -- =============================================================================
 
 begin;
+
+do $guard$
+begin
+  if to_regclass('public.workspace_members') is null
+     or to_regclass('public.employees') is null
+     or to_regclass('public.workspace_invites') is null then
+    raise exception 'member_access_sync: prerequisite table missing '
+      '(workspace_members/employees/workspace_invites), aborting.';
+  end if;
+end
+$guard$;
 
 alter table public.workspace_members
   add column if not exists disabled_at timestamptz;
 alter table public.workspace_members
   add column if not exists account_deleted_at timestamptz;
 
--- Membership helpers: match LIVE exactly — disabled or deleted-account
--- member is not a member (verified 2026-12-18).
+-- is_workspace_member: matches LIVE exactly — disabled or
+-- deleted-account member is not a member (verified 2026-12-18).
+-- can_manage_workspace_stock / can_manage_workspace_reservations are
+-- deliberately NOT defined here (see header warning).
 create or replace function public.is_workspace_member(target_workspace_id uuid)
 returns boolean language sql stable security definer set search_path = public
 as $$
@@ -63,41 +119,15 @@ as $$
   );
 $$;
 
-create or replace function public.can_manage_workspace_stock(target_workspace_id uuid)
-returns boolean language sql stable security definer set search_path = public
-as $$
-  select exists (
-    select 1 from public.workspace_members wm
-    where wm.workspace_id = target_workspace_id
-      and wm.auth_user_id = auth.uid()
-      and wm.disabled_at is null
-      and wm.account_deleted_at is null
-      and wm.role in ('owner', 'general_manager', 'manager')
-  );
-$$;
-
-create or replace function public.can_manage_workspace_reservations(target_workspace_id uuid)
-returns boolean language sql stable security definer set search_path = public
-as $$
-  select exists (
-    select 1 from public.workspace_members wm
-    where wm.workspace_id = target_workspace_id
-      and wm.auth_user_id = auth.uid()
-      and wm.disabled_at is null
-      and wm.account_deleted_at is null
-      and wm.role in ('owner', 'general_manager', 'manager', 'host')
-  );
-$$;
-
 revoke all on function public.is_workspace_member(uuid) from public, anon;
-revoke all on function public.can_manage_workspace_stock(uuid) from public, anon;
-revoke all on function public.can_manage_workspace_reservations(uuid) from public, anon;
 grant execute on function public.is_workspace_member(uuid) to authenticated;
-grant execute on function public.can_manage_workspace_stock(uuid) to authenticated;
-grant execute on function public.can_manage_workspace_reservations(uuid) to authenticated;
 
 -- Disable/enable an employee: flips the employee row AND the linked
 -- membership's disabled_at, so API access really stops/starts.
+-- GATE NOTE: authorised via can_manage_workspace_stock (live helper,
+-- definition NOT in this file — see header). If the live dump shows a
+-- different gate (e.g. has_workspace_permission(ws,'team',2)), update
+-- this body to match live before applying; do not guess.
 create or replace function public.set_employee_access(p_employee_id uuid, p_enabled boolean)
 returns json
 language plpgsql security definer set search_path = public
@@ -142,6 +172,7 @@ grant execute on function public.set_employee_access(uuid, boolean) to authentic
 
 -- Remove an employee: delete the employee row, disable + unlink the
 -- membership (keeps the auth account and history, revokes venue access).
+-- Same can_manage_workspace_stock gate note as set_employee_access.
 create or replace function public.remove_employee_from_venue(p_employee_id uuid)
 returns json
 language plpgsql security definer set search_path = public
@@ -187,8 +218,10 @@ $$;
 revoke all on function public.remove_employee_from_venue(uuid) from public, anon;
 grant execute on function public.remove_employee_from_venue(uuid) to authenticated;
 
--- Accept invite: token AND email must match the signed-in account
--- (live behaviour; supersedes the bearer-only repo version).
+-- Accept invite: token AND email must match the signed-in account.
+-- This email-bound version is ALREADY LIVE (applied 2026-12-18);
+-- re-applying the identical body is a no-op. Supersedes the
+-- bearer-only repo version in member_display_name.sql.
 create or replace function public.accept_workspace_invite(p_token text)
 returns json
 language plpgsql security definer set search_path = public
