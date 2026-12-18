@@ -225,7 +225,7 @@
     "canAccessHostMobileTasksTab": true,
     "canAccessModule": {
       "today": true,
-      "reservations": false,
+      "reservations": true,
       "team": true,
       "stock": true,
       "operations": true,
@@ -249,7 +249,7 @@
     },
     "canAccessMobileExpandedModule": {
       "today": false,
-      "reservations": false,
+      "reservations": true,
       "team": false,
       "stock": true,
       "operations": false,

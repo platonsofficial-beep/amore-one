@@ -3,6 +3,7 @@ import {
   canAccessTeamSection,
   canConfigureReservationSeatings,
   canManageAttendance,
+  canManageReservations,
   canManageStock,
   canUseChat,
 } from '../lib/permissions'
@@ -143,6 +144,12 @@ function screenSteps(role, screenId) {
     ]
   }
   if (screenId === 'reservations') {
+    // View-only staff see the list; floor editing and adding are manage-only.
+    if (!canManageReservations(role)) {
+      return [
+        step('res-list', ['reservations.list', 'nav.reservations'], 'The booking list', 'The list shows every booking for the day. The seating and the filters narrow it.'),
+      ]
+    }
     return [
       step('res-list', ['reservations.list', 'nav.reservations'], 'The booking list', 'The list shows every booking for the day. The seating and the filters narrow it.'),
       step('res-floor', ['reservations.floor', 'reservations.zoom-in', 'reservations.fit', 'reservations.edit-layout'], 'The floor plan', 'The floor shows the tables. Zoom and fit change the map. Lock keeps it still. Edit layout moves tables, and Publish makes the floor live.'),

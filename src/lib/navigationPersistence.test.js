@@ -44,7 +44,7 @@ describe('navigationPersistence', () => {
   it('redirects staff away from persisted manager-only views', () => {
     expect(resolvePermittedActiveView('staff', normalizeActiveView('settings'))).toBe('today')
     expect(resolvePermittedActiveView('staff', normalizeActiveView('insights'))).toBe('today')
-    expect(resolvePermittedActiveView('staff', normalizeActiveView('reservations'))).toBe('today')
+    expect(resolvePermittedActiveView('staff', normalizeActiveView('reservations'))).toBe('reservations')
   })
 
   it('redirects host away from persisted manager-only views', () => {

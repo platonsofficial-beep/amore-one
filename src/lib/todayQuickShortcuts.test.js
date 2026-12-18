@@ -73,15 +73,16 @@ describe('today quick shortcuts', () => {
       'chat',
     ])
     expect(defaultTodayShortcutIds('staff')).toEqual([
+      'reservations',
       'stock',
       'inventory-count',
       'schedule',
       'tasks',
       'chat',
-      'clock',
     ])
+    expect(availableTodayShortcuts('staff').map((shortcut) => shortcut.id)).toContain('reservations')
     expect(availableTodayShortcuts('staff').map((shortcut) => shortcut.id)).not.toEqual(
-      expect.arrayContaining(['reservations', 'team-today', 'stock-orders', 'operations']),
+      expect.arrayContaining(['new-reservation', 'walk-in', 'team-today', 'stock-orders', 'operations']),
     )
     expect(availableTodayShortcuts('host').map((shortcut) => shortcut.id)).not.toContain('stock')
     expect(availableTodayShortcuts('manager').map((shortcut) => shortcut.id)).toEqual(
@@ -119,7 +120,7 @@ describe('today quick shortcuts', () => {
     expect(resolveTodayShortcutIds(
       ['stock-orders', 'reservations', 'walk-in'],
       'staff',
-    )).toEqual(defaultTodayShortcutIds('staff'))
+    )).toEqual(['reservations'])
     expect(resolveTodayShortcutIds(
       ['chat', 'clock', 'stock-orders'],
       'staff',

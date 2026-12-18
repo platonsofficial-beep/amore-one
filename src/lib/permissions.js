@@ -121,6 +121,9 @@ export const ROLE_PERMISSION_PRESETS = {
     chat: 'view',
   }),
   staff: defineRolePreset({
+    // Platon 2026-12-18: every employee can SEE bookings (prepare the room
+    // when host/manager is away) but only owner/GM/manager/host manage them.
+    reservations: 'view',
     team: 'view',
     stock: 'view',
     shelf_count: 'manage',
@@ -339,13 +342,15 @@ export function canConfigureReservationSeatings(role) {
 }
 
 export function canManageReservations(role) {
-  const { perms, custom } = readAccess(role)
-  if (custom.reservations) return hasPermission(perms, 'reservations', 'manage')
-  return hasPermission(perms, 'reservations', 'view')
+  // Manage means manage: staff hold reservations 'view' (see bookings,
+  // prepare the room) and must never create/edit/change status.
+  return hasPermission(readAccess(role).perms, 'reservations', 'manage')
 }
 
 export function canOpenReservationsHostMode(role) {
-  return hasPermission(readAccess(role).perms, 'reservations', 'view')
+  // The host station is a manage surface (create/seat/status/floor edits);
+  // view-only staff get the read-only list instead.
+  return canManageReservations(role)
 }
 
 export function shouldShowReservationsHostView({
@@ -477,6 +482,12 @@ export function canAccessMobileExpandedModule(role, moduleId) {
   }
 
   if (normalizedModuleId === 'stock' && hasPermission(perms, 'stock', 'view')) {
+    return true
+  }
+
+  // Staff see bookings read-only from their phone (menu entry); the
+  // expanded workspace renders the read-only list for view-only access.
+  if (normalizedModuleId === 'reservations' && hasPermission(perms, 'reservations', 'view')) {
     return true
   }
 

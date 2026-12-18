@@ -206,6 +206,7 @@ export function MobileManagerReservationsView({
   }
 
   useEffect(() => {
+    if (!canManage) return
     const mode = claimGuestPreview(true)
     if (!mode) return
     const phone = guestPreviewPhone(mode)
@@ -218,7 +219,7 @@ export function MobileManagerReservationsView({
     setCreateMode(mode === 'walkin' ? 'walk-in' : 'create')
     setCreatePrefill({ phone, date: todayKey })
     setCreateOpen(true)
-  }, [todayKey])
+  }, [todayKey, canManage])
 
   const openCreate = (mode) => {
     setCreateMode(mode)
@@ -370,7 +371,7 @@ export function MobileManagerReservationsView({
 
       <HostLoadNotice message={noticeMessage} onRetry={onRetryLoad} className="manager-portrait-notice" />
 
-      {seatingLeftovers.length > 0 ? (
+      {canManage && seatingLeftovers.length > 0 ? (
         <div className="manager-portrait-stale" role="alert" data-testid="portrait-stale-seated">
           <p>{t("Still seated from yesterday — close?")}</p>
           {typeof onQuickStatusUpdate === 'function' ? (
@@ -466,14 +467,14 @@ export function MobileManagerReservationsView({
         reservation={statusPicker?.reservation}
         currentStatusId={statusPicker?.currentStatusId}
         anchorRect={statusPicker?.anchorRect}
-        isOpen={Boolean(statusPicker)}
+        isOpen={canManage && Boolean(statusPicker)}
         isSaving={isSaving}
         onClose={() => setStatusPicker(null)}
         onSelectStatus={handleStatusSelect}
       />
 
       <MobileReservationQuickCreateSheet
-        isOpen={createOpen}
+        isOpen={canManage && createOpen}
         mode={createMode}
         prefill={createPrefill}
         todayKey={selectedDate}
@@ -487,7 +488,7 @@ export function MobileManagerReservationsView({
         onOpenSeatingHours={onOpenReservationServices}
       />
       <MobileReservationQuickCreateSheet
-        isOpen={Boolean(editingReservation)}
+        isOpen={canManage && Boolean(editingReservation)}
         mode="edit"
         reservation={editingReservation}
         todayKey={selectedDate}
@@ -499,7 +500,7 @@ export function MobileManagerReservationsView({
         onClose={() => setEditingReservation(null)}
         onSubmit={handleEdit}
       />
-      {guestsOpen ? (
+      {canManage && guestsOpen ? (
         <GuestDirectory
           workspaceId={workspaceId}
           reservations={reservations}

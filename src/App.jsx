@@ -628,6 +628,7 @@ import { useChatInbox } from './components/chat/useChatInbox'
 import './components/chat/chat.css'
 import { planNotificationOpen, resolveNotificationTarget } from './lib/pushNotifications'
 import { MobileManagerApp } from './components/mobile/MobileManagerApp'
+import { MobileManagerReservationsView } from './components/mobile/MobileManagerReservationsView'
 import { MobileStaffApp } from './components/mobile/MobileStaffApp'
 import { MobileProfileView } from './components/mobile/MobileProfileView'
 import { StaffWeekScreen } from './components/mobile/StaffWeekScreen'
@@ -26639,7 +26640,28 @@ function App() {
         ) : null}
 
         {isActiveViewAllowed && activeView === 'reservations' ? (
-          shouldRenderReservationsHostView ? (
+          !canManageReservationsRole ? (
+            // View-only (staff): see the day's bookings to prepare the room.
+            // No create/edit/status/guests affordances, no guest contacts.
+            <div className="reservations-readonly-shell">
+              <MobileManagerReservationsView
+                reservations={reservations}
+                todayKey={currentDateKey}
+                dateKey={reservationViewDateKey || currentDateKey}
+                nowMinutes={hostNowMinutes}
+                isLoading={isReservationsLoading}
+                noticeMessage={reservationNotice}
+                onRetryLoad={retryReservationLoad}
+                canManage={false}
+                seatings={reservationSeatings}
+                selectedSeatingId={reservationSeatingFilterId || null}
+                onSelectedSeatingChange={setReservationSeatingFilterId}
+                onDateChange={setReservationViewDateKey}
+                role={role}
+                workspaceId={activeWorkspaceId}
+              />
+            </div>
+          ) : shouldRenderReservationsHostView ? (
             <MobileReservationsHostShell
               reservations={reservations}
               workspaceTimeZone={workspaceTimeZone}

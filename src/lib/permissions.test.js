@@ -80,8 +80,11 @@ describe('permissions', () => {
     it('limits staff to staff-safe modules', () => {
       const modules = getAccessibleModules('staff')
 
-      expect(modules).toEqual(['today', 'team', 'stock', 'operations'])
-      expect(canAccessModule('staff', 'reservations')).toBe(false)
+      expect(modules).toEqual(['today', 'reservations', 'team', 'stock', 'operations'])
+      // Staff see bookings read-only (prepare the room), never manage.
+      expect(canAccessModule('staff', 'reservations')).toBe(true)
+      expect(canManageReservations('staff')).toBe(false)
+      expect(canAccessMobileExpandedModule('staff', 'reservations')).toBe(true)
       expect(canAccessModule('staff', 'settings')).toBe(false)
       expect(canAccessModule('staff', 'insights')).toBe(false)
       expect(canAccessMobileExpandedModule('staff', 'stock')).toBe(true)

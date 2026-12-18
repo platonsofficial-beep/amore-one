@@ -125,13 +125,14 @@ describe('setup guide', () => {
       'staff-week',
       'staff-clock',
       'staff-schedule',
+      'staff-reservations',
       'staff-chat',
       'staff-stock',
       'staff-tasks',
       'staff-profile',
     ])
     expect(visibleStaffTourSteps('staff', { mobile: true }).map((step) => step.id)).not.toContain('staff-schedule')
-    expect(visibleStaffTourSteps('staff', { mobile: true }).map((step) => step.id)).not.toContain('staff-reservations')
+    expect(visibleStaffTourSteps('staff', { mobile: true }).map((step) => step.id)).toContain('staff-reservations')
     const withFloor = getRolePreset('staff')
     withFloor.reservations = 'view'
     expect(visibleStaffTourSteps({ role: 'staff', permissions: withFloor }).map((step) => step.id)).toContain('staff-reservations')
@@ -142,7 +143,7 @@ describe('setup guide', () => {
     withoutChat.mobile_tasks = 'none'
     withoutChat.today = 'none'
     const limited = visibleStaffTourSteps({ role: 'staff', permissions: withoutChat }).map((step) => step.id)
-    expect(limited).toEqual(['staff-week', 'staff-clock', 'staff-schedule', 'staff-profile'])
+    expect(limited).toEqual(['staff-week', 'staff-clock', 'staff-schedule', 'staff-reservations', 'staff-profile'])
     expect(visibleStaffTourSteps('owner')).toEqual([])
     expect(visibleStaffTourSteps('host')).toEqual([])
     expect(visibleSetupSteps('staff')).toEqual([])

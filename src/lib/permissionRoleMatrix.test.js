@@ -125,7 +125,8 @@ describe('permission role presets', () => {
     expect(hasPermission(perms, 'stock', 'view')).toBe(true)
     expect(hasPermission(perms, 'operations', 'view')).toBe(true)
     expect(hasPermission(perms, 'team', 'view')).toBe(true)
-    expect(hasPermission(perms, 'reservations', 'view')).toBe(false)
+    expect(hasPermission(perms, 'reservations', 'view')).toBe(true)
+    expect(hasPermission(perms, 'reservations', 'manage')).toBe(false)
     expect(perms.ignored).toBeUndefined()
 
     expect(canSubmitStaffShelfCount('staff')).toBe(true)

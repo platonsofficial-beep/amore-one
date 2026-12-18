@@ -120,7 +120,8 @@ export function workspaceRolePresetLevel(role, module) {
     return 2
   }
   if (normalizedRole === 'host') return module === 'reservations' ? 2 : 0
-  if (normalizedRole === 'staff') return module === 'stock' ? 1 : 0
+  // Staff: stock view + reservations view (see bookings, never manage).
+  if (normalizedRole === 'staff') return module === 'stock' || module === 'reservations' ? 1 : 0
   return 0
 }
 

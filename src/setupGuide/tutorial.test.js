@@ -39,7 +39,7 @@ describe('tutorial choice', () => {
     expect(screenGuide('owner', 'settings:system')?.steps[0].id).toBe('set-system')
     expect(screenGuide('staff', 'stock:take')?.steps.map((step) => step.id)).toEqual(['stock-take', 'stock-take-where'])
     expect(screenGuide('staff', 'stock:orders')).toBeNull()
-    expect(screenGuide('staff', 'reservations')).toBeNull()
+    expect(screenGuide('staff', 'reservations')?.steps.map((step) => step.id)).toEqual(['res-list'])
     expect(screenGuide('staff', 'settings:profile')).toBeNull()
     expect(screenGuide('staff', 'my-week')?.steps[0].id).toBe('my-week')
     expect(screenGuide('owner', 'reservations')?.steps.map((step) => step.id)).toEqual(['res-list', 'res-floor', 'res-add'])

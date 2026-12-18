@@ -56699,3 +56699,17 @@ html.one-phone-landscape .stock-meta-segments > span {
     gap: 8px;
   }
 }
+
+/* Staff read-only reservations (Package D): same portrait list, centred
+   column on tablet/desktop so rows stay readable at any width. */
+.reservations-readonly-shell {
+  width: min(100%, 720px);
+  margin-inline: auto;
+  padding: 16px;
+  box-sizing: border-box;
+}
+.reservations-readonly-shell .manager-portrait-reservation:disabled {
+  opacity: 1;
+  cursor: default;
+  color: inherit;
+}
