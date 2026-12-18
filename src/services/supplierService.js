@@ -53,12 +53,16 @@ export function resolveSupplierWorkspaceIdForCreate(workspaceId) {
 
 /**
  * Preserve ownership on UPDATE.
- * Returns existing workspace id when set; otherwise null (legacy stays null).
- * Never invents a workspace for legacy rows.
+ * Returns existing workspace id when set. A legacy null-workspace row is
+ * adopted into the caller's active workspace when one is provided, so editing
+ * a legacy supplier migrates it into the single workspace set instead of
+ * leaving it unassigned (and hidden by RLS) forever.
  */
-export function resolveSupplierWorkspaceIdForUpdate(existingWorkspaceId) {
+export function resolveSupplierWorkspaceIdForUpdate(existingWorkspaceId, adoptWorkspaceId) {
   const existing = `${existingWorkspaceId ?? ''}`.trim()
-  return existing || null
+  if (existing) return existing
+  const adopt = `${adoptWorkspaceId ?? ''}`.trim()
+  return adopt || null
 }
 
 export function serializeSupplierForCreate(supplier) {
@@ -71,9 +75,10 @@ export function serializeSupplierForCreate(supplier) {
   })
 }
 
-export function serializeSupplierForUpdate(supplier, existingWorkspaceId) {
+export function serializeSupplierForUpdate(supplier, existingWorkspaceId, adoptWorkspaceId) {
   const workspaceId = resolveSupplierWorkspaceIdForUpdate(
     existingWorkspaceId ?? supplier?.workspaceId ?? supplier?.workspace_id,
+    adoptWorkspaceId,
   )
   return serializeSupplier({
     ...supplier,
@@ -100,14 +105,21 @@ function isMissingWorkspaceIdColumnError(error) {
 }
 
 /**
- * Dual-read priority: workspace rows win; otherwise legacy null-workspace rows.
- * Never merges both sets.
+ * One supplier set: workspace rows merged with legacy null-workspace rows.
+ * Legacy rows must never disappear just because a workspace row exists.
+ * Dedupe by id (workspace row wins on conflict), sorted by company name.
  */
-export function resolveSupplierDualRead(workspaceSuppliers = [], legacySuppliers = []) {
-  if ((workspaceSuppliers ?? []).length > 0) {
-    return workspaceSuppliers
+export function mergeSupplierSets(workspaceSuppliers = [], legacySuppliers = []) {
+  const byId = new Map()
+  for (const supplier of legacySuppliers ?? []) {
+    if (supplier?.id != null) byId.set(String(supplier.id), supplier)
   }
-  return legacySuppliers ?? []
+  for (const supplier of workspaceSuppliers ?? []) {
+    if (supplier?.id != null) byId.set(String(supplier.id), supplier)
+  }
+  return [...byId.values()].sort((a, b) => (
+    `${a.companyName ?? ''}`.localeCompare(`${b.companyName ?? ''}`)
+  ))
 }
 
 async function fetchSuppliersOrdered(queryBuilder) {
@@ -202,12 +214,15 @@ function payloadWithoutWorkspaceId(payload) {
 }
 
 /**
- * Lists suppliers for one venue.
- * - Column present and workspace id set → only that workspace_id.
+ * Lists suppliers for one venue as ONE set.
+ * - Column present and workspace id set → that workspace's rows merged with
+ *   legacy null-workspace rows (dedupe by id, workspace row wins). Legacy
+ *   rows stay visible before the backfill; after the backfill there are no
+ *   null rows and the merge is a no-op. Under production RLS null rows are
+ *   not returned at all, which is why the backfill SQL matters.
  * - Column present and no workspace id → [] (do not leak another venue).
  * - Column missing → unscoped select, and the miss is remembered so later
  *   loads do not filter on workspace_id again.
- * Null-workspace rows are not merged in. After the SQL, those stay hidden by RLS.
  */
 export async function getSuppliers(workspaceId) {
   const normalizedWorkspaceId = `${workspaceId ?? ''}`.trim()
@@ -228,12 +243,21 @@ export async function getSuppliers(workspaceId) {
       return await fetchAllSuppliers()
     }
 
-    return await fetchSuppliersOrdered(
-      supabase
-        .from('suppliers')
-        .select('*')
-        .eq('workspace_id', normalizedWorkspaceId),
-    )
+    const [workspaceSuppliers, legacySuppliers] = await Promise.all([
+      fetchSuppliersOrdered(
+        supabase
+          .from('suppliers')
+          .select('*')
+          .eq('workspace_id', normalizedWorkspaceId),
+      ),
+      fetchSuppliersOrdered(
+        supabase
+          .from('suppliers')
+          .select('*')
+          .is('workspace_id', null),
+      ),
+    ])
+    return mergeSupplierSets(workspaceSuppliers, legacySuppliers)
   } catch (error) {
     if (isMissingWorkspaceIdColumnError(error)) {
       rememberSuppliersWorkspaceColumnMissing()
@@ -302,7 +326,7 @@ export async function updateSupplier(id, supplier, options = {}) {
   const existingWorkspaceId = options.existingWorkspaceId
     ?? supplier?.workspaceId
     ?? supplier?.workspace_id
-  const payload = serializeSupplierForUpdate(supplier, existingWorkspaceId)
+  const payload = serializeSupplierForUpdate(supplier, existingWorkspaceId, options.adoptWorkspaceId)
   return writeSupplier('updateSupplier', payload, (nextPayload) => (
     supabase
       .from('suppliers')

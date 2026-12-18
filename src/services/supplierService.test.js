@@ -14,7 +14,7 @@ import {
   createSupplier,
   getSuppliers,
   resetSupplierWorkspaceColumnCacheForTests,
-  resolveSupplierDualRead,
+  mergeSupplierSets,
   resolveSupplierWorkspaceIdForCreate,
   resolveSupplierWorkspaceIdForUpdate,
   serializeSupplierForCreate,
@@ -46,57 +46,46 @@ function supplier(id, companyName, workspaceId = null) {
   return { id, companyName, workspaceId }
 }
 
-describe('resolveSupplierDualRead', () => {
-  it('returns workspace suppliers when any exist', () => {
+describe('mergeSupplierSets', () => {
+  it('merges workspace and legacy suppliers into one set', () => {
     const workspace = [supplier(1, 'Workspace Co', 'ws-1')]
     const legacy = [supplier(2, 'Legacy Co', null)]
 
-    expect(resolveSupplierDualRead(workspace, legacy)).toEqual(workspace)
+    expect(mergeSupplierSets(workspace, legacy).map((row) => row.id)).toEqual([2, 1])
   })
 
-  it('falls back to legacy when workspace list is empty', () => {
-    const legacy = [
-      supplier(2, 'Legacy Co', null),
-      supplier(3, 'Other Legacy', null),
-    ]
+  it('keeps legacy suppliers visible even when workspace rows exist', () => {
+    const workspace = [supplier(10, 'A', 'ws-1'), supplier(11, 'B', 'ws-1')]
+    const legacy = [supplier(99, 'Legacy Only', null)]
+    const result = mergeSupplierSets(workspace, legacy)
 
-    expect(resolveSupplierDualRead([], legacy)).toEqual(legacy)
+    expect(result.map((row) => row.id)).toEqual([10, 11, 99])
   })
 
-  it('falls back when workspace list is empty and never merges', () => {
-    const workspace = []
-    const legacy = [supplier(9, 'Only Legacy', null)]
-    const result = resolveSupplierDualRead(workspace, legacy)
+  it('dedupes by id with the workspace row winning', () => {
+    const workspace = [supplier(10, 'A', 'ws-1')]
+    const legacy = [supplier(10, 'A duplicate name', null)]
+    const result = mergeSupplierSets(workspace, legacy)
 
-    expect(result).toEqual(legacy)
     expect(result).toHaveLength(1)
-    expect(result.some((row) => row.id === 1)).toBe(false)
+    expect(result[0].companyName).toBe('A')
+    expect(result[0].workspaceId).toBe('ws-1')
   })
 
-  it('returns empty array when both lists are empty', () => {
-    expect(resolveSupplierDualRead([], [])).toEqual([])
+  it('returns legacy only / empty / null-safe', () => {
+    const legacy = [supplier(2, 'Legacy Co', null)]
+    expect(mergeSupplierSets([], legacy)).toEqual(legacy)
+    expect(mergeSupplierSets([], [])).toEqual([])
+    expect(mergeSupplierSets(null, legacy)).toEqual(legacy)
+    expect(mergeSupplierSets(undefined, undefined)).toEqual([])
   })
 
-  it('treats null/undefined workspace list as empty and uses legacy', () => {
-    const legacy = [supplier(4, 'Legacy', null)]
-    expect(resolveSupplierDualRead(null, legacy)).toEqual(legacy)
-    expect(resolveSupplierDualRead(undefined, legacy)).toEqual(legacy)
-  })
-
-  it('does not return legacy when workspace has rows', () => {
-    const workspace = [
-      supplier(10, 'A', 'ws-1'),
-      supplier(11, 'B', 'ws-1'),
-    ]
-    const legacy = [
-      supplier(10, 'A duplicate name', null),
-      supplier(99, 'Legacy Only', null),
-    ]
-    const result = resolveSupplierDualRead(workspace, legacy)
-
-    expect(result).toEqual(workspace)
-    expect(result).toHaveLength(2)
-    expect(result.map((row) => row.id)).toEqual([10, 11])
+  it('sorts merged suppliers by company name', () => {
+    const result = mergeSupplierSets(
+      [supplier(1, 'Zeta', 'ws-1')],
+      [supplier(2, 'Alpha', null)],
+    )
+    expect(result.map((row) => row.companyName)).toEqual(['Alpha', 'Zeta'])
   })
 })
 
@@ -155,6 +144,18 @@ describe('supplier workspace write payloads', () => {
     expect(payload.notes).toBe('still editable')
   })
 
+  it('legacy supplier update adopts the active workspace when provided', () => {
+    expect(resolveSupplierWorkspaceIdForUpdate(null, 'ws-adopt')).toBe('ws-adopt')
+    expect(resolveSupplierWorkspaceIdForUpdate('ws-keep', 'ws-adopt')).toBe('ws-keep')
+
+    const payload = serializeSupplierForUpdate({
+      companyName: 'Legacy Co',
+      workspaceId: null,
+    }, null, 'ws-adopt')
+
+    expect(payload.workspace_id).toBe('ws-adopt')
+  })
+
   it('does not overwrite existing workspace with empty incoming value', () => {
     const payload = serializeSupplierForUpdate({
       companyName: 'Owned Co',
@@ -200,20 +201,25 @@ describe('supplier workspace column cache', () => {
     expect(secondList.limit).not.toHaveBeenCalled()
   })
 
-  it('filters by workspace_id once the column exists and does not merge null rows', async () => {
+  it('merges workspace rows with legacy null-workspace rows once the column exists', async () => {
     const probe = createQuery({ data: [], error: null })
     const list = createQuery({
       data: [{ id: 2, company_name: 'Venue Co', workspace_id: 'ws-1', active: true }],
       error: null,
     })
-    fromMock.mockReturnValueOnce(probe).mockReturnValueOnce(list)
+    const legacyList = createQuery({
+      data: [{ id: 3, company_name: 'Legacy Co', workspace_id: null, active: true }],
+      error: null,
+    })
+    fromMock.mockReturnValueOnce(probe).mockReturnValueOnce(list).mockReturnValueOnce(legacyList)
 
     await expect(getSuppliers('ws-1')).resolves.toEqual([
+      expect.objectContaining({ companyName: 'Legacy Co', workspaceId: null }),
       expect.objectContaining({ companyName: 'Venue Co', workspaceId: 'ws-1' }),
     ])
     expect(list.eq).toHaveBeenCalledTimes(1)
     expect(list.eq).toHaveBeenCalledWith('workspace_id', 'ws-1')
-    expect(list.is).not.toHaveBeenCalled()
+    expect(legacyList.is).toHaveBeenCalledWith('workspace_id', null)
 
     const secondList = createQuery({ data: [], error: null })
     fromMock.mockReturnValue(secondList)
@@ -244,10 +250,14 @@ describe('supplier workspace column cache', () => {
       data: [{ id: 1, company_name: 'A', workspace_id: 'ws-1', active: true }],
       error: null,
     })
+    const legacyA = createQuery({ data: [], error: null })
+    const legacyB = createQuery({ data: [], error: null })
     fromMock
       .mockReturnValueOnce(probe)
       .mockReturnValueOnce(listA)
+      .mockReturnValueOnce(legacyA)
       .mockReturnValueOnce(listB)
+      .mockReturnValueOnce(legacyB)
 
     const pending = Promise.all([getSuppliers('ws-1'), getSuppliers('ws-1')])
     await Promise.resolve()
@@ -257,7 +267,7 @@ describe('supplier workspace column cache', () => {
     expect(probe.eq).toHaveBeenCalledTimes(1)
     expect(listA.eq).toHaveBeenCalledWith('workspace_id', 'ws-1')
     expect(listB.eq).toHaveBeenCalledWith('workspace_id', 'ws-1')
-    expect(fromMock).toHaveBeenCalledTimes(3)
+    expect(fromMock).toHaveBeenCalledTimes(5)
   })
 
   it('writes workspace_id when the column exists', async () => {

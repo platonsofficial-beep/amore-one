@@ -24535,6 +24535,7 @@ function App() {
         workspaceId: existingSupplier?.workspaceId ?? null,
       }, {
         existingWorkspaceId: existingSupplier?.workspaceId ?? null,
+        adoptWorkspaceId: activeWorkspaceId,
       })
       await refreshSuppliers()
       setSuppliersNotice('Supplier updated.')
@@ -24591,6 +24592,7 @@ function App() {
         workspaceId: supplier.workspaceId ?? null,
       }, {
         existingWorkspaceId: supplier.workspaceId ?? null,
+        adoptWorkspaceId: activeWorkspaceId,
       })
       await refreshSuppliers()
       setSuppliersNotice(nextActive ? t("Supplier activated.") : t("Supplier deactivated."))
@@ -24635,6 +24637,7 @@ function App() {
           workspaceId: editingSupplier.workspaceId ?? null,
         }, {
           existingWorkspaceId: editingSupplier.workspaceId ?? null,
+          adoptWorkspaceId: activeWorkspaceId,
         })
       } else {
         const createdSupplier = await createSupplier({
