@@ -47,15 +47,20 @@ export async function fetchStockItemCosts(workspaceId) {
   }
 
   // Pre-migration fallback: direct select (revoked by the SQL once applied).
-  const { data, error } = await supabase
-    .from('stock_items')
-    .select('id, cost_price')
-    .eq('workspace_id', normalizedWorkspaceId)
-  if (error) {
+  try {
+    const { data, error } = await supabase
+      .from('stock_items')
+      .select('id, cost_price')
+      .eq('workspace_id', normalizedWorkspaceId)
+    if (error) {
+      console.warn('[stockCostAccess] direct cost select error:', error)
+      return new Map()
+    }
+    return new Map((data ?? []).map((row) => [String(row.id), Number(row.cost_price ?? 0)]))
+  } catch (error) {
     console.warn('[stockCostAccess] direct cost select error:', error)
     return new Map()
   }
-  return new Map((data ?? []).map((row) => [String(row.id), Number(row.cost_price ?? 0)]))
 }
 
 /**
@@ -89,10 +94,17 @@ export async function fetchStockOrderCosts(workspaceId, orderIds = []) {
   }
 
   // Pre-migration fallback: direct selects (revoked by the SQL once applied).
-  const [ordersResult, itemsResult] = await Promise.all([
+  let ordersResult
+  let itemsResult
+  try {
+    ;[ordersResult, itemsResult] = await Promise.all([
     supabase.from('stock_orders').select('id, total_cost').in('id', orderIds),
-    supabase.from('stock_order_items').select('id, cost_price, total_price').in('order_id', orderIds),
-  ])
+      supabase.from('stock_order_items').select('id, cost_price, total_price').in('order_id', orderIds),
+    ])
+  } catch (error) {
+    console.warn('[stockCostAccess] direct order cost select error:', error)
+    return empty
+  }
   if (ordersResult.error || itemsResult.error) {
     console.warn('[stockCostAccess] direct order cost select error:', ordersResult.error || itemsResult.error)
     return empty
