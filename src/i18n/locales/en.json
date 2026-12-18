@@ -5272,5 +5272,9 @@
   "{{count}} needs attention_other": "{{count}} Needs attention",
   "{{count}} reminder": "{{count}} reminders",
   "{{count}} reminder_one": "{{count}} reminder",
-  "{{count}} reminder_other": "{{count}} reminders"
+  "{{count}} reminder_other": "{{count}} reminders",
+  "Not clocked in · {{range}}": "Not clocked in · {{range}}",
+  "{{count}} entry over 16 hours not counted. Fix the time to include it.": "{{count}} entries over 16 hours not counted. Fix the time to include them.",
+  "{{count}} entry over 16 hours not counted. Fix the time to include it._one": "{{count}} entry over 16 hours not counted. Fix the time to include it.",
+  "{{count}} entry over 16 hours not counted. Fix the time to include it._other": "{{count}} entries over 16 hours not counted. Fix the time to include them."
 }

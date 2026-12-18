@@ -372,6 +372,13 @@ export function HoursReview({
               </tbody>
             </table>
           </div>
+          {monthRows.some((row) => row.excluded > 0) ? (
+            <p className="attendance-empty">
+              {t('{{count}} entry over 16 hours not counted. Fix the time to include it.', {
+                count: monthRows.reduce((sum, row) => sum + (row.excluded || 0), 0),
+              })}
+            </p>
+          ) : null}
           {monthRows.length === 0 ? <p className="attendance-empty">{t("No approved or waiting hours in this month.")}</p> : null}
         </article>
       ) : days.map((day) => (

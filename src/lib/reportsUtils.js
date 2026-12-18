@@ -235,6 +235,7 @@ export function buildInsightsStockReport({
   stockItems = [],
   stockOrders = [],
   stockModuleConnected = false,
+  canViewStockValue = true,
 } = {}) {
   if (!stockModuleConnected) {
     return {
@@ -256,7 +257,10 @@ export function buildInsightsStockReport({
       itemsToOrder: summary.toOrder,
       lowStock: summary.lowStock,
       outOfStock: summary.outOfStock,
-      totalStockValue: summary.totalValue,
+      // Cost prices are locked for non-managers (Package C), so their
+      // items arrive with no cost and the total would read a fake €0.
+      // Show '—' instead: the value is not theirs to see.
+      totalStockValue: canViewStockValue ? summary.totalValue : null,
       pendingOrders: ordersSummary.pendingCount,
       awaitingDelivery: ordersSummary.awaitingDeliveryCount + ordersSummary.partialCount,
     },
@@ -721,6 +725,7 @@ export function buildReportsBundle({
   timeZone = '',
   operationsTasks = [],
   announcements = [],
+  canViewStockValue = true,
 }) {
   const reservationsReport = markReportLoadFailure(buildReservationsReport(reservations, {
     period,
@@ -742,6 +747,7 @@ export function buildReportsBundle({
     stockItems,
     stockOrders,
     stockModuleConnected: connections.stockModuleConnected && !connections.stockLoadFailed,
+    canViewStockValue,
   }), connections.stockLoadFailed)
   const scheduleReport = markReportLoadFailure(buildScheduleReport({
     ...schedule,

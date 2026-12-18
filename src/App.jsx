@@ -26955,6 +26955,7 @@ function App() {
             timeZone={workspaceTimeZone}
             operationsTasks={operationsTasks}
             announcements={operationsAnnouncements}
+            canViewStockValue={canManageStockRole}
             serviceSnapshot={dashboardServiceSnapshot}
             coverageBreakdown={scheduleAttentionCoverageBreakdown}
             attentionItems={todayAttentionItems}

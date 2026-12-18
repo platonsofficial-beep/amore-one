@@ -104,7 +104,7 @@ export function clockInMessage(result, clockedAt = new Date(), timeZone = '') {
   const parts = [`You are clocked in at ${time}.`]
   if (result.is_late) {
     const late = Number(result.late_minutes) || 0
-    parts.push(`Late by ${late} min.`)
+    if (late > 0) parts.push(`Late by ${late} min.`)
   }
   if (result.pending_approval) parts.push('Sent to your manager for approval.')
   return parts.join(' ')
@@ -378,7 +378,13 @@ export function lateTodayDetail(shift, status, lateMinutes = 0) {
   const place = translateKnownLabel(shiftPlaceLabel(shift))
   const range = `${shiftStartTime(shift)}–${shiftEndTime(shift)}${place ? `, ${place}` : ''}`
   if (status === 'no-show') return t("No-show · {{range}}", { range })
-  if (status === 'not-clocked-in') return t("Not clocked in (late by {{minutes}} min) · {{range}}", { minutes: lateMinutes, range })
+  if (status === 'not-clocked-in') {
+    // Never "late by 0 minutes": inside the first minute there is no
+    // minute count to show yet.
+    return lateMinutes > 0
+      ? t("Not clocked in (late by {{minutes}} min) · {{range}}", { minutes: lateMinutes, range })
+      : t("Not clocked in · {{range}}", { range })
+  }
   return ''
 }
 
@@ -430,6 +436,21 @@ export function entryReviewStatus(entry) {
   return 'approved'
 }
 
+/**
+ * Hour totals definition (Package F): an entry counts toward weekly /
+ * monthly totals at its worked minutes, including a still-open entry's
+ * elapsed time, so the week matches the "Working …" timer. The one
+ * exception is a forgotten entry — open past 16 hours, flagged for
+ * review, or closed longer than 16 hours (the 497-hour entry). Those
+ * are excluded from totals and reported separately until the time is
+ * corrected, on every surface that shows a total.
+ */
+export function isEntryExcludedFromHourTotals(entry, breaks = [], now = new Date()) {
+  if (!entry?.clock_in_at) return false
+  if (isForgottenClockIn(entry, now)) return true
+  return actualWorkedMinutes(entry, breaks, now) > FORGOTTEN_CLOCK_OUT_HOURS * 60
+}
+
 export function summarizeHours({
   shifts = [],
   entries = [],
@@ -440,20 +461,30 @@ export function summarizeHours({
     (sum, shift) => sum + shiftDurationMinutes(shiftStartTime(shift), shiftEndTime(shift)),
     0,
   )
-  const minutesFor = (entry) => (
-    entry?.clock_out_at ? actualWorkedMinutes(entry, breaksByEntryId[entry.id] ?? [], now) : 0
-  )
-  const actual = entries.reduce((sum, entry) => (
-    entryReviewStatus(entry) === 'approved' ? sum + minutesFor(entry) : sum
-  ), 0)
-  const waiting = entries.reduce((sum, entry) => (
-    entryReviewStatus(entry) === 'pending' ? sum + minutesFor(entry) : sum
-  ), 0)
+  let actual = 0
+  let waiting = 0
+  let forgottenCount = 0
+  let forgottenMinutes = 0
+  for (const entry of entries ?? []) {
+    const status = entryReviewStatus(entry)
+    if (status === 'declined') continue
+    const breaks = breaksByEntryId[entry.id] ?? []
+    const minutes = actualWorkedMinutes(entry, breaks, now)
+    if (isEntryExcludedFromHourTotals(entry, breaks, now)) {
+      forgottenCount += 1
+      forgottenMinutes += minutes
+      continue
+    }
+    if (status === 'approved') actual += minutes
+    else if (status === 'pending') waiting += minutes
+  }
   return {
     scheduled,
     actual,
     waiting,
     difference: actual - scheduled,
+    forgottenCount,
+    forgottenMinutes,
   }
 }
 

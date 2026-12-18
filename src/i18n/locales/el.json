@@ -5272,5 +5272,9 @@
   "{{count}} needs attention_other": "{{count}} θέλουν προσοχή",
   "{{count}} reminder": "{{count}} υπενθυμίσεις",
   "{{count}} reminder_one": "{{count}} υπενθύμιση",
-  "{{count}} reminder_other": "{{count}} υπενθυμίσεις"
+  "{{count}} reminder_other": "{{count}} υπενθυμίσεις",
+  "Not clocked in · {{range}}": "Δεν έγινε έναρξη · {{range}}",
+  "{{count}} entry over 16 hours not counted. Fix the time to include it.": "{{count}} εγγραφές πάνω από 16 ώρες δεν μετρήθηκαν. Διόρθωσε την ώρα για να μετρήσουν.",
+  "{{count}} entry over 16 hours not counted. Fix the time to include it._one": "{{count}} εγγραφή πάνω από 16 ώρες δεν μετρήθηκε. Διόρθωσε την ώρα για να μετρήσει.",
+  "{{count}} entry over 16 hours not counted. Fix the time to include it._other": "{{count}} εγγραφές πάνω από 16 ώρες δεν μετρήθηκαν. Διόρθωσε την ώρα για να μετρήσουν."
 }

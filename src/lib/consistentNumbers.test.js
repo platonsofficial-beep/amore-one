@@ -12,7 +12,8 @@ import { buildTasksReport } from './reportsUtils'
 import { buildTodayStatusSummary } from './todayViewUtils'
 import { buildTodayCommandCenterAttentionItems } from './mobileManagerTodayUtils'
 import { sumAttentionItemCounts } from './todayAttentionPresentationUtils'
-import { buildInsightsStockRemainders } from './reportsUtils'
+import { buildInsightsStockRemainders, buildInsightsStockReport } from './reportsUtils'
+import { lateTodayDetail, summarizeHours } from './attendance'
 
 // Package F: one definition per metric, everywhere. These tests pin the
 // surfaces to each other so a local status list cannot drift again.
@@ -254,5 +255,57 @@ describe('attention header count', () => {
     expect(remainders).toEqual([
       expect.objectContaining({ key: 'more-low', count: 15, label: '+15 more low → Stock' }),
     ])
+  })
+})
+
+describe('hour totals definition', () => {
+  const now = new Date('2026-12-18T18:00:00Z')
+
+  it('counts a still-open entry elapsed time in the weekly total', () => {
+    const summary = summarizeHours({
+      shifts: [{ start_time: '10:00', end_time: '18:00' }],
+      entries: [{ id: 'open', clock_in_at: '2026-12-18T10:00:00Z', clock_out_at: null }],
+      now,
+    })
+    expect(summary.actual).toBe(8 * 60)
+    expect(summary.forgottenCount).toBe(0)
+  })
+
+  it('excludes and separately reports a forgotten 497-hour entry', () => {
+    const summary = summarizeHours({
+      shifts: [],
+      entries: [
+        { id: 'forgotten', clock_in_at: '2026-11-27T01:00:00Z', clock_out_at: null },
+        { id: 'normal', clock_in_at: '2026-12-18T10:00:00Z', clock_out_at: '2026-12-18T14:00:00Z' },
+        { id: 'long-closed', clock_in_at: '2026-12-16T08:00:00Z', clock_out_at: '2026-12-17T10:00:00Z' },
+      ],
+      now,
+    })
+    expect(summary.actual).toBe(4 * 60)
+    expect(summary.forgottenCount).toBe(2)
+    expect(summary.forgottenMinutes).toBeGreaterThan(497 * 60)
+  })
+
+  it('never says late by 0 minutes', () => {
+    const shift = { start_time: '16:30', end_time: '00:30', area: 'Bar' }
+    expect(lateTodayDetail(shift, 'not-clocked-in', 0)).toBe('Not clocked in · 16:30–00:30, Bar')
+    expect(lateTodayDetail(shift, 'not-clocked-in', 11)).toContain('late by 11 min')
+  })
+})
+
+describe('stock value for non-managers', () => {
+  const stockItems = [{ id: '1', active: true, currentQuantity: 10, costPrice: 5 }]
+
+  it('shows the value to managers and hides the fake €0 from others', () => {
+    const manager = buildInsightsStockReport({
+      stockItems, stockModuleConnected: true, canViewStockValue: true,
+    })
+    const staff = buildInsightsStockReport({
+      stockItems: [{ ...stockItems[0], costPrice: 0 }],
+      stockModuleConnected: true,
+      canViewStockValue: false,
+    })
+    expect(manager.metrics.totalStockValue).toBe(50)
+    expect(staff.metrics.totalStockValue).toBeNull()
   })
 })

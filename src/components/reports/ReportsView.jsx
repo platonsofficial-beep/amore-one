@@ -229,6 +229,7 @@ export default function ReportsView({
   operationsTasks = [],
   announcements = [],
   searchTerm = '',
+  canViewStockValue = true,
 }) {
   const [period, setPeriod] = useState(REPORT_PERIOD_TODAY)
   const attentionFirst = useMediaQuery('(max-width: 640px)')
@@ -252,6 +253,7 @@ export default function ReportsView({
     timeZone,
     operationsTasks,
     announcements,
+    canViewStockValue,
   }), [
     period,
     todayKey,
@@ -270,6 +272,7 @@ export default function ReportsView({
     timeZone,
     operationsTasks,
     announcements,
+    canViewStockValue,
   ])
 
   const showAttentionPanel = period === REPORT_PERIOD_TODAY
