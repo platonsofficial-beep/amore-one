@@ -88,3 +88,15 @@ export function getTodayAttentionRowBadge(item) {
   if (`${item?.tone ?? ''}` === 'critical') return t('Critical')
   return ''
 }
+
+/**
+ * The Attention header number: how many underlying things need
+ * attention, i.e. the sum of each row's count ("4 schedule issues" is
+ * 4, not 1 row). Rows without a count represent one thing.
+ */
+export function sumAttentionItemCounts(items = []) {
+  return (items ?? []).reduce((sum, item) => {
+    const count = Number(item?.count)
+    return sum + (Number.isFinite(count) && count > 0 ? count : 1)
+  }, 0)
+}

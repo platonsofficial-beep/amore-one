@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { sortManagerMobileAttentionFeed } from '../../lib/mobileManagerTodayUtils'
+import { sumAttentionItemCounts } from '../../lib/todayAttentionPresentationUtils'
 import { TodayAttentionListItem } from '../today/TodayAttentionListItem'
 import { TodayAnnouncementsPanel } from '../today/TodayAnnouncementsPanel'
 import { SetupGuideTodaySlot } from '../../setupGuide/SetupGuideUI'
@@ -261,7 +262,7 @@ export function MobileManagerHomeView({
           <h2 className="mobile-manager-block-title">
             {t("Attention")}
             {mergedAttentionItems.length > 0 ? (
-              <span className="mobile-manager-section-count">{mergedAttentionItems.length}</span>
+              <span className="mobile-manager-section-count">{sumAttentionItemCounts(mergedAttentionItems)}</span>
             ) : null}
           </h2>
           {mergedAttentionItems.length === 0 && statusOf('attention') !== 'ready' ? (

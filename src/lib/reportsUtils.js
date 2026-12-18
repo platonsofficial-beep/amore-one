@@ -17,6 +17,7 @@ import {
   formatHoursLabel,
 } from './shiftHoursUtils'
 import { getWeekDateKeys } from './weekUtils'
+import { sumAttentionItemCounts } from './todayAttentionPresentationUtils'
 
 export const REPORT_PERIOD_TODAY = 'today'
 export const REPORT_PERIOD_WEEK = 'week'
@@ -409,11 +410,15 @@ export function presentInsightsAttentionItem(item) {
   }
 }
 
-function countShownStockRows(attentionItems, { summaryKey, detail }) {
+function countShownStockRows(attentionItems, { summaryKey, stockState, detail }) {
   if ((attentionItems ?? []).some((item) => item?.key === summaryKey)) return null
-  return (attentionItems ?? []).filter((item) => (
-    `${item?.key ?? ''}`.startsWith('stock:') && item?.detail === detail
-  )).length
+  return (attentionItems ?? []).filter((item) => {
+    if (!`${item?.key ?? ''}`.startsWith('stock:')) return false
+    // Compare the machine-readable state, never the localized label:
+    // in Greek the detail is 'Χαμηλά', not 'Low'.
+    if (item?.stockState) return item.stockState === stockState
+    return item?.detail === detail
+  }).length
 }
 
 /**
@@ -425,24 +430,34 @@ export function buildInsightsStockRemainders(attentionItems = [], stockReport = 
 
   const remainders = []
   const lowTotal = Math.max(0, Number(stockReport.metrics?.lowStock) || 0)
-  const shownLow = countShownStockRows(attentionItems, { summaryKey: 'stock-module:low', detail: 'Low' })
+  const shownLow = countShownStockRows(attentionItems, {
+    summaryKey: 'stock-module:low',
+    stockState: 'low',
+    detail: t('Low'),
+  })
   const moreLow = shownLow == null ? 0 : Math.max(0, lowTotal - shownLow)
   if (moreLow > 0) {
     remainders.push({
       key: 'more-low',
       moduleId: 'stock',
-      label: moreLow === 1 ? '+1 more low → Stock' : `+${moreLow} more low → Stock`,
+      count: moreLow,
+      label: t('+{{count}} more low → Stock', { count: moreLow }),
     })
   }
 
   const outTotal = Math.max(0, Number(stockReport.metrics?.outOfStock) || 0)
-  const shownOut = countShownStockRows(attentionItems, { summaryKey: 'stock-module:out', detail: t("Out of stock") })
+  const shownOut = countShownStockRows(attentionItems, {
+    summaryKey: 'stock-module:out',
+    stockState: 'out',
+    detail: t("Out of stock"),
+  })
   const moreOut = shownOut == null ? 0 : Math.max(0, outTotal - shownOut)
   if (moreOut > 0) {
     remainders.push({
       key: 'more-out',
       moduleId: 'stock',
-      label: moreOut === 1 ? '+1 more out → Stock' : `+${moreOut} more out → Stock`,
+      count: moreOut,
+      label: t('+{{count}} more out → Stock', { count: moreOut }),
     })
   }
 
@@ -513,7 +528,7 @@ export function buildInsightsHealthSummary({
     return t("Connect modules to see operational insights.")
   }
 
-  const attentionCount = (attentionItems ?? []).length
+  const attentionCount = sumAttentionItemCounts(attentionItems ?? [])
   if (attentionCount > 0) {
     return t('{{count}} item needs attention today', { count: attentionCount })
   }

@@ -2,6 +2,7 @@ import { formatTime24, formatTimeRange24, normalizeTimeValue } from './timeForma
 import { isTerminalReservationStatus } from './reservationHostStatus'
 import { parseTimeToMinutes } from './shiftHoursUtils'
 import { getWorkspaceNowMinutes } from './employeeTodayStatusUtils'
+import { sumAttentionItemCounts } from './todayAttentionPresentationUtils'
 import { t } from '../i18n/i18n'
 
 export function getTimelineNowMinutes(now = new Date(), timeZone = '') {
@@ -335,15 +336,18 @@ export function formatTeamTodayCollapsedSummary({
 export function formatAttentionCollapsedSummary(items = []) {
   if (!items.length) return t("Nothing needs attention")
 
-  const urgentCount = items.filter((item) => item.priority === 'urgent' || item.tone === 'critical').length
-  const reminderCount = items.length - urgentCount
+  // Counts are underlying things, not rows: "4 schedule issues" is 4.
+  const urgentItems = items.filter((item) => item.priority === 'urgent' || item.tone === 'critical')
+  const reminderItems = items.filter((item) => !(item.priority === 'urgent' || item.tone === 'critical'))
+  const urgentCount = sumAttentionItemCounts(urgentItems)
+  const reminderCount = sumAttentionItemCounts(reminderItems)
 
   const parts = []
   if (urgentCount > 0) {
-    parts.push(formatPluralCount(urgentCount, 'Needs attention', 'Needs attention'))
+    parts.push(t('{{count}} needs attention', { count: urgentCount }))
   }
   if (reminderCount > 0) {
-    parts.push(formatPluralCount(reminderCount, 'reminder', 'reminders'))
+    parts.push(t('{{count}} reminder', { count: reminderCount }))
   }
 
   return parts.join(' · ') || t("All clear for now")

@@ -26,6 +26,7 @@ export function buildManagerMobileAttentionItems({
     items.unshift({
       key: 'orders:awaiting',
       category: 'stock',
+      count: awaiting,
       tone: 'info',
       priority: 'urgent',
       label: t('{{count}} delivery awaiting receipt', { count: awaiting }),
@@ -37,6 +38,7 @@ export function buildManagerMobileAttentionItems({
     items.unshift({
       key: 'orders:partial',
       category: 'stock',
+      count: partial,
       tone: 'info',
       priority: 'urgent',
       label: t('{{count}} partial order open', { count: partial }),
@@ -48,6 +50,7 @@ export function buildManagerMobileAttentionItems({
     items.push({
       key: 'orders:draft',
       category: 'stock',
+      count: drafts,
       tone: 'warning',
       priority: 'reminder',
       label: t('{{count}} order to review', { count: drafts }),
@@ -64,18 +67,22 @@ export function buildManagerMobileAttentionItems({
       items.unshift({
         key: 'stock-module:out',
         category: 'stock',
+        count: outCount,
+        stockState: 'out',
         tone: 'critical',
         priority: 'urgent',
-        label: outCount === 1 ? '1 item out of stock' : `${outCount} items out of stock`,
+        label: t('{{count}} item out', { count: outCount }),
         detail: t("Check stock levels"),
       })
     } else if (lowCount > 0 && !hasStockAttention && !existingKeys.has('stock-module:low')) {
       items.unshift({
         key: 'stock-module:low',
         category: 'stock',
+        count: lowCount,
+        stockState: 'low',
         tone: 'warning',
         priority: 'reminder',
-        label: lowCount === 1 ? '1 low stock item' : `${lowCount} low stock items`,
+        label: t('{{count}} item low', { count: lowCount }),
         detail: t("Check stock levels"),
       })
     }

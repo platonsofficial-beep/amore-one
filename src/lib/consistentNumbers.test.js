@@ -10,6 +10,9 @@ import { calculateTaskOverview } from './taskUtils'
 import { buildUnifiedOperationalTaskCounts } from './sharedTaskWindow'
 import { buildTasksReport } from './reportsUtils'
 import { buildTodayStatusSummary } from './todayViewUtils'
+import { buildTodayCommandCenterAttentionItems } from './mobileManagerTodayUtils'
+import { sumAttentionItemCounts } from './todayAttentionPresentationUtils'
+import { buildInsightsStockRemainders } from './reportsUtils'
 
 // Package F: one definition per metric, everywhere. These tests pin the
 // surfaces to each other so a local status list cannot drift again.
@@ -200,5 +203,56 @@ describe('task open/overdue definition', () => {
     )
     expect(summary.tasksOpen).toBe(31)
     expect(summary.tasksOpenChecklists).toBe(5)
+  })
+})
+
+describe('attention header count', () => {
+  it('equals the sum of the listed rows, not the number of rows', () => {
+    const overdueTasks = Array.from({ length: 9 }, (_, index) => ({
+      id: `t${index}`,
+      title: `Overdue ${index}`,
+      status: 'pending',
+      dueDate: '2026-12-17',
+    }))
+    const items = buildTodayCommandCenterAttentionItems({
+      stockAlerts: [
+        { id: 'a', name: 'Out item', severity: 'critical' },
+        { id: 'stock-alerts-more', name: 'and 14 more items', severity: 'low', isOverflow: true, overflowCount: 14 },
+      ],
+      inventoryConnected: true,
+      hasStockModuleData: true,
+      operationsTasks: overdueTasks,
+      todayKey: TODAY,
+      issuesSummary: { count: 4, message: 'Review schedule' },
+      snapshot: { issues: 4 },
+      stockOrdersSummary: { awaitingDeliveryCount: 3, partialCount: 0, draftCount: 2 },
+      stockSummary: { outOfStock: 1, lowStock: 14 },
+    })
+
+    // 1 out + 14 more stock + 9 overdue tasks (5 rows + "+4 more")
+    // + 4 schedule issues + 3 awaiting + 2 drafts = 33 things.
+    expect(sumAttentionItemCounts(items)).toBe(33)
+    expect(items.find((item) => item.key === 'schedule-issues')).toMatchObject({
+      count: 4,
+      label: '4 schedule issues',
+    })
+    expect(items.find((item) => item.key === 'task:more-overdue')).toMatchObject({
+      count: 4,
+      label: '+4 more overdue tasks',
+    })
+  })
+
+  it('Insights stock remainders count by state code, not localized text', () => {
+    const remainders = buildInsightsStockRemainders([
+      { key: 'stock:1', stockState: 'low', detail: 'Χαμηλά' },
+      { key: 'stock:2', stockState: 'low', detail: 'Χαμηλά' },
+      { key: 'stock:3', stockState: 'out', detail: 'Τελείωσε' },
+    ], {
+      connected: true,
+      metrics: { lowStock: 17, outOfStock: 1 },
+    })
+    expect(remainders).toEqual([
+      expect.objectContaining({ key: 'more-low', count: 15, label: '+15 more low → Stock' }),
+    ])
   })
 })

@@ -303,7 +303,8 @@ describe('reportsUtils', () => {
     expect(attention).toEqual([
       expect.objectContaining({
         key: 'schedule-issues',
-        label: 'Schedule issue',
+        label: '1 schedule issue',
+        count: 1,
         detail: 'TEST GrokBot is over weekly hours',
       }),
     ])

@@ -66,6 +66,7 @@ export function getHostReservationProblemReasons(
 ) {
   const groupId = getHostListGroupId(reservation)
   if (groupId === 'problems') {
+    const status = normalizeReservationStatus(reservation?.status)
     return [{
       type: status === 'Not Shown' ? HOST_ALERT_TYPES.LATE : status,
       tone: 'problem',
@@ -262,13 +263,13 @@ export function countHostListFilterMatches(
 
 function getProblemSeverityRank(reservation, nowMinutes, todayKey, problemOptions = {}) {
   const groupId = getHostListGroupId(reservation)
+  const status = normalizeReservationStatus(reservation?.status)
   if (groupId === 'problems') {
     if (status === 'Not Shown') return 0
     if (status === 'Cancelled') return 1
     return 2
   }
 
-  const status = normalizeReservationStatus(reservation?.status)
   if (status === 'Waiting') {
     const waitingMinutes = getReservationWaitingMinutes(reservation, nowMinutes, todayKey)
     if (waitingMinutes !== null && waitingMinutes >= WAITING_TOO_LONG_MINUTES) return 4

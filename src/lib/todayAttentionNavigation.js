@@ -38,6 +38,10 @@ export function resolveTodayAttentionDestination(item, permissions = {}) {
 
   if (key.startsWith('task:') || key.startsWith('task-due:')) {
     if (!permissions.canViewTasks) return null
+    // Remainder rows ("+N more overdue tasks") open the task list itself.
+    if (key === 'task:more-overdue' || key === 'task-due:more') {
+      return { view: 'operations', section: 'dashboard' }
+    }
     const taskId = extractAttentionKeyId(
       key,
       key.startsWith('task-due:') ? 'task-due:' : 'task:',
@@ -120,6 +124,7 @@ export function formatTodayAttentionActionLabel(item, destination = null) {
 export function buildOperationsTaskAttentionItems(tasks = [], todayKey = '') {
   const items = []
   let dueTodayCount = 0
+  let dueTodayTotal = 0
 
   ;(tasks ?? []).forEach((task) => {
     if (!isTaskOpen(task)) return
@@ -131,6 +136,7 @@ export function buildOperationsTaskAttentionItems(tasks = [], todayKey = '') {
       items.push({
         key: `task:${task.id}`,
         category: 'task',
+        count: 1,
         tone: 'warning',
         priority: 'urgent',
         label: title,
@@ -139,21 +145,26 @@ export function buildOperationsTaskAttentionItems(tasks = [], todayKey = '') {
       return
     }
 
-    if (dueDate === todayKey && dueTodayCount < DUE_TODAY_OPERATIONS_TASK_LIMIT) {
-      dueTodayCount += 1
-      items.push({
-        key: `task-due:${task.id}`,
-        category: 'task',
-        tone: 'info',
-        priority: 'reminder',
-        label: title,
-        detail: t("Due today"),
-      })
+    if (dueDate === todayKey) {
+      dueTodayTotal += 1
+      if (dueTodayCount < DUE_TODAY_OPERATIONS_TASK_LIMIT) {
+        dueTodayCount += 1
+        items.push({
+          key: `task-due:${task.id}`,
+          category: 'task',
+          count: 1,
+          tone: 'info',
+          priority: 'reminder',
+          label: title,
+          detail: t("Due today"),
+        })
+      }
     }
   })
 
   const overdueTaskItems = items.filter((item) => item.key.startsWith('task:'))
   if (overdueTaskItems.length > 5) {
+    const hiddenOverdue = overdueTaskItems.length - 5
     const keep = new Set(overdueTaskItems.slice(0, 5).map((item) => item.key))
     for (let index = items.length - 1; index >= 0; index -= 1) {
       const item = items[index]
@@ -161,6 +172,28 @@ export function buildOperationsTaskAttentionItems(tasks = [], todayKey = '') {
         items.splice(index, 1)
       }
     }
+    items.push({
+      key: 'task:more-overdue',
+      category: 'task',
+      count: hiddenOverdue,
+      tone: 'warning',
+      priority: 'urgent',
+      label: t('+{{count}} more overdue task', { count: hiddenOverdue }),
+      detail: t("Overdue task"),
+    })
+  }
+
+  const hiddenDueToday = dueTodayTotal - dueTodayCount
+  if (hiddenDueToday > 0) {
+    items.push({
+      key: 'task-due:more',
+      category: 'task',
+      count: hiddenDueToday,
+      tone: 'info',
+      priority: 'reminder',
+      label: t('+{{count}} more task due today', { count: hiddenDueToday }),
+      detail: t("Due today"),
+    })
   }
 
   return items

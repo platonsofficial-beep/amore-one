@@ -363,6 +363,7 @@ export function buildReservationAttentionItems({
     items.push({
       key: 'reservation:service-pressure',
       category: 'reservation',
+      count: snapshot.waitingLateCount,
       tone: snapshot.lateCount > 0 ? 'critical' : 'warning',
       priority: 'urgent',
       label: t('{{count}} guest needs attention', { count: snapshot.waitingLateCount }),
@@ -385,6 +386,7 @@ export function buildReservationAttentionItems({
     items.push({
       key: `reservation:${alert.id}`,
       category: 'reservation',
+      count: 1,
       tone: alert.type === HOST_ALERT_TYPES.LATE ? 'critical' : 'warning',
       priority: alert.type === HOST_ALERT_TYPES.LATE ? 'urgent' : 'reminder',
       label: alert.label,
@@ -396,6 +398,19 @@ export function buildReservationAttentionItems({
       canComplete: alert.type === HOST_ALERT_TYPES.STALE_SEATED,
     })
   })
+
+  const hiddenAlerts = filteredAlerts.length - RESERVATION_ALERT_LIMIT
+  if (hiddenAlerts > 0) {
+    items.push({
+      key: 'reservation:more',
+      category: 'reservation',
+      count: hiddenAlerts,
+      tone: 'warning',
+      priority: 'reminder',
+      label: t('+{{count}} more reservation needs attention', { count: hiddenAlerts }),
+      detail: t("Reservation service"),
+    })
+  }
 
   return items
 }
@@ -422,6 +437,7 @@ export function buildAnnouncementAttentionItems({
       return {
         key: `announcement:${announcement.id}`,
         category: 'announcement',
+        count: 1,
         tone: priority === 'urgent' ? 'warning' : 'info',
         priority: priority === 'urgent' ? 'urgent' : 'reminder',
         label: `${announcement.title ?? 'Announcement'}`.trim() || 'Announcement',
@@ -442,6 +458,7 @@ export function buildTodayAttentionItems({
 } = {}) {
   const items = []
   let dueTodayCount = 0
+  let dueTodayTotal = 0
   const showStockAlerts = hasStockModuleData || inventoryConnected
 
   if (showStockAlerts) {
@@ -449,6 +466,12 @@ export function buildTodayAttentionItems({
       items.push({
         key: `stock:${item.id}`,
         category: 'stock',
+        // How many underlying things this row represents; the Attention
+        // header is the sum of these counts, not the number of rows.
+        count: item.isOverflow ? Math.max(1, Number(item.overflowCount) || 1) : 1,
+        // Machine-readable state so Insights never compares localized
+        // detail text ('Low' vs 'Χαμηλά') to count shown rows.
+        stockState: item.isOverflow ? 'overflow' : (item.severity === 'critical' ? 'out' : 'low'),
         tone: item.severity === 'critical' ? 'critical' : 'warning',
         priority: item.severity === 'critical' ? 'urgent' : 'reminder',
         label: item.name,
@@ -467,6 +490,7 @@ export function buildTodayAttentionItems({
       items.push({
         key: `task:${task.id}`,
         category: 'task',
+        count: 1,
         tone: 'warning',
         priority: 'urgent',
         label: title,
@@ -475,21 +499,26 @@ export function buildTodayAttentionItems({
       return
     }
 
-    if (dueDate === todayKey && dueTodayCount < DUE_TODAY_TASK_LIMIT) {
-      dueTodayCount += 1
-      items.push({
-        key: `task-due:${task.id}`,
-        category: 'task',
-        tone: 'info',
-        priority: 'reminder',
-        label: title,
-        detail: t("Due today"),
-      })
+    if (dueDate === todayKey) {
+      dueTodayTotal += 1
+      if (dueTodayCount < DUE_TODAY_TASK_LIMIT) {
+        dueTodayCount += 1
+        items.push({
+          key: `task-due:${task.id}`,
+          category: 'task',
+          count: 1,
+          tone: 'info',
+          priority: 'reminder',
+          label: title,
+          detail: t("Due today"),
+        })
+      }
     }
   })
 
   const overdueTaskItems = items.filter((item) => item.key.startsWith('task:'))
   if (overdueTaskItems.length > 5) {
+    const hiddenOverdue = overdueTaskItems.length - 5
     const keep = new Set(overdueTaskItems.slice(0, 5).map((item) => item.key))
     for (let index = items.length - 1; index >= 0; index -= 1) {
       const item = items[index]
@@ -497,6 +526,28 @@ export function buildTodayAttentionItems({
         items.splice(index, 1)
       }
     }
+    items.push({
+      key: 'task:more-overdue',
+      category: 'task',
+      count: hiddenOverdue,
+      tone: 'warning',
+      priority: 'urgent',
+      label: t('+{{count}} more overdue task', { count: hiddenOverdue }),
+      detail: t("Overdue task"),
+    })
+  }
+
+  const hiddenDueToday = dueTodayTotal - dueTodayCount
+  if (hiddenDueToday > 0) {
+    items.push({
+      key: 'task-due:more',
+      category: 'task',
+      count: hiddenDueToday,
+      tone: 'info',
+      priority: 'reminder',
+      label: t('+{{count}} more task due today', { count: hiddenDueToday }),
+      detail: t("Due today"),
+    })
   }
 
   const issueCount = Number(issuesSummary.count ?? snapshot.issues) || 0
@@ -508,9 +559,10 @@ export function buildTodayAttentionItems({
     items.push({
       key: 'schedule-issues',
       category: 'schedule',
+      count: issueCount,
       tone: issueCount >= 3 ? 'critical' : 'warning',
       priority: issueCount >= 3 ? 'urgent' : 'reminder',
-      label: issueCount === 1 ? t("Schedule issue") : `${issueCount} schedule issues`,
+      label: t('{{count}} schedule issue', { count: issueCount }),
       detail: scheduleDetail,
     })
   }
