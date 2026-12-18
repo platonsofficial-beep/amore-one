@@ -6290,7 +6290,7 @@
 
 .mobile-host-reservation-actions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
   gap: 6px;
   padding: 0 8px 8px;
 }
@@ -6319,7 +6319,7 @@
   gap: 6px;
   box-sizing: border-box;
   min-height: 44px;
-  padding: 0 8px;
+  padding: 6px 6px;
   border: 0;
   border-radius: 10px;
   background: var(--one-gold-a16);
@@ -6328,11 +6328,13 @@
   font-size: 0.76rem;
   font-weight: 700;
   line-height: 1.15;
+  text-align: center;
   text-decoration: none;
   cursor: pointer;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Greek labels («Επεξεργασία») are longer than English: wrap inside the
+     pill instead of clipping at the card edge. */
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 .mobile-host-reservation-action:focus-visible {
@@ -6408,7 +6410,7 @@
 }
 
 .mobile-host-reservation-actions:has(.is-service-primary) {
-  grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
 }
 
 .mobile-host-reservation-card.is-landscape-layout .mobile-host-reservation-actions:has(.is-service-primary) {
@@ -10992,5 +10994,20 @@ body:not(:has(.inventory-count-session)) :is(
     text-overflow: clip;
     max-width: 100%;
     white-space: nowrap;
+  }
+}
+
+/* Host card actions: Greek labels need a touch smaller type on phones so
+   «Επεξεργασία» fits its pill at 360px without clipping. */
+@media (max-width: 480px) {
+  .mobile-host-reservation-action {
+    font-size: 0.72rem;
+    padding-inline: 4px;
+  }
+  .mobile-host-reservation-action.is-service-primary {
+    font-size: 0.8rem;
+  }
+  .mobile-host-reservation-action.is-danger {
+    font-size: 0.76rem;
   }
 }

@@ -15,10 +15,27 @@
 --  'can_manage_workspace_reservations','set_employee_access',
 --  'remove_employee_from_venue','accept_workspace_invite')) and diff.
 -- If live already matches, applying this file is a no-op-equivalent.
--- The one deliberate hardening: membership helpers now require
--- disabled_at IS NULL, so disabling an employee actually revokes API
--- access (repo helpers ignored disabled_at). If live helpers already do
--- this, nothing changes.
+-- LIVE VERIFIED 2026-12-18: live is_workspace_member ALREADY checks
+-- disabled_at IS NULL AND account_deleted_at IS NULL, using column
+-- auth_user_id. The helpers below now match live exactly (auth_user_id +
+-- both null checks), so that section is a no-op-equivalent sync.
+--
+-- !!! DISCREPANCY TO RESOLVE BEFORE APPLYING !!!
+-- Live workspace_members columns (verified): id, workspace_id,
+-- auth_user_id, employee_id, display_name, email, role, created_at,
+-- last_seen_at, avatar_path, avatar_updated_at, account_deleted_at,
+-- disabled_at. There is NO user_id column in that list. Yet an earlier
+-- dump of live accept_workspace_invite showed an insert into
+-- (workspace_id, user_id, employee_id, role). If user_id does not exist
+-- (and is not a generated/alias column), the live function FAILS at
+-- runtime on every new-member invite accept — PL/pgSQL does not validate
+-- column names at creation. Verify with:
+--   select column_name, is_generated from information_schema.columns
+--   where table_schema='public' and table_name='workspace_members';
+--   select pg_get_functiondef(oid) from pg_proc
+--   where proname='accept_workspace_invite';
+-- This repo version deliberately uses auth_user_id (the verified live
+-- column). Do not apply until the discrepancy is confirmed either way.
 --
 -- DEPLOY ORDER: no client change needed (client already calls these RPCs
 -- and handles missing-RPC fallbacks). Apply any time after verification.
@@ -29,8 +46,11 @@ begin;
 
 alter table public.workspace_members
   add column if not exists disabled_at timestamptz;
+alter table public.workspace_members
+  add column if not exists account_deleted_at timestamptz;
 
--- Membership helpers: a disabled member is not a member.
+-- Membership helpers: match LIVE exactly — disabled or deleted-account
+-- member is not a member (verified 2026-12-18).
 create or replace function public.is_workspace_member(target_workspace_id uuid)
 returns boolean language sql stable security definer set search_path = public
 as $$
@@ -39,6 +59,7 @@ as $$
     where wm.workspace_id = target_workspace_id
       and wm.auth_user_id = auth.uid()
       and wm.disabled_at is null
+      and wm.account_deleted_at is null
   );
 $$;
 
@@ -50,6 +71,7 @@ as $$
     where wm.workspace_id = target_workspace_id
       and wm.auth_user_id = auth.uid()
       and wm.disabled_at is null
+      and wm.account_deleted_at is null
       and wm.role in ('owner', 'general_manager', 'manager')
   );
 $$;
@@ -62,6 +84,7 @@ as $$
     where wm.workspace_id = target_workspace_id
       and wm.auth_user_id = auth.uid()
       and wm.disabled_at is null
+      and wm.account_deleted_at is null
       and wm.role in ('owner', 'general_manager', 'manager', 'host')
   );
 $$;

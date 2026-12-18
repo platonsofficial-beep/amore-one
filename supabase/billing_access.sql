@@ -2,12 +2,19 @@
 -- Package D — Billing/Stripe identifiers are owner/GM-only
 -- (PREPARATION ONLY, Platon approves before applying)
 -- =============================================================================
--- Problem: billing_accounts / billing_account_venues SELECT policies allow
--- ANY workspace member, so every staffer can read stripe_customer_id and
--- stripe_subscription_id through the API, even though the billing UI is
--- owner-facing. (subscriptions_schema.sql is marked NOT APPLIED in the
--- repo; live state must be verified before running this — if the tables
--- do not exist live yet, apply this together with that file instead.)
+-- LIVE SCHEMA VERIFIED 2026-12-18: live billing tables are
+-- billing_account_venues, billing_accounts, subscription_config,
+-- push_subscriptions. There are NO workspace_subscriptions / subscriptions
+-- tables live. This file targets only the verified live tables and every
+-- table/column statement is existence-guarded (do-blocks), so applying it
+-- cannot error if something is absent — missing pieces skip with NOTICE.
+-- Client check: billingService.js queries billing_account_venues (fallback)
+-- / the RPC below; never workspace_subscriptions. On error/no row it
+-- returns null = unenrolled/open, unchanged while subscriptions are off.
+--
+-- Problem: billing SELECT policies may allow ANY workspace member, so
+-- every staffer can read stripe_customer_id / stripe_subscription_id via
+-- the API. Verify current live policies before applying.
 --
 -- Fix:
 --   * get_workspace_billing_summary() returns plan/status fields to any
@@ -31,7 +38,7 @@
 -- billing_accounts(stripe_customer_id) select (permission denied ->
 -- subscription reads as null -> app treats venue as unenrolled/open).
 -- Client without SQL: works as today, ids still member-readable via API.
--- Re-running: idempotent.
+-- Re-running: idempotent. Missing tables/columns: skipped, no error.
 --
 -- Rollback (emergency):
 --   grant select (stripe_customer_id) on public.billing_accounts to authenticated;
@@ -42,6 +49,8 @@
 
 begin;
 
+-- RPC: PL/pgSQL body is not validated at creation, safe even if tables
+-- are absent; it returns no rows then (client treats as unenrolled).
 create or replace function public.get_workspace_billing_summary(p_workspace_id uuid)
 returns table (
   plan text,
@@ -83,36 +92,71 @@ $$;
 revoke all on function public.get_workspace_billing_summary(uuid) from public, anon;
 grant execute on function public.get_workspace_billing_summary(uuid) to authenticated;
 
-revoke select (stripe_customer_id) on public.billing_accounts
-  from public, anon, authenticated;
-revoke select (stripe_subscription_id) on public.billing_account_venues
-  from public, anon, authenticated;
+-- Column lockdown + policy tightening, existence-guarded.
+do $guard$
+begin
+  if to_regclass('public.billing_accounts') is not null then
+    if exists (select 1 from information_schema.columns
+               where table_schema='public' and table_name='billing_accounts'
+                 and column_name='stripe_customer_id') then
+      execute 'revoke select (stripe_customer_id) on public.billing_accounts from public, anon, authenticated';
+    else
+      raise notice 'billing_accounts.stripe_customer_id missing, skipping revoke.';
+    end if;
+    if not exists (select 1 from information_schema.columns
+                   where table_schema='public' and table_name='billing_accounts'
+                     and column_name='owner_auth_user_id') then
+      raise notice 'billing_accounts.owner_auth_user_id missing, skipping policy (verify live column name).';
+    else
+    execute 'drop policy if exists billing_accounts_select on public.billing_accounts';
+    execute $pol$
+      create policy billing_accounts_select on public.billing_accounts
+        for select to authenticated
+        using (
+          owner_auth_user_id = auth.uid()
+          or exists (
+            select 1 from public.billing_account_venues v
+            join public.workspace_members m on m.workspace_id = v.workspace_id
+            where v.billing_account_id = billing_accounts.id
+              and m.auth_user_id = auth.uid()
+              and m.role in ('owner', 'general_manager')
+              and m.disabled_at is null
+              and m.account_deleted_at is null
+          )
+        )
+    $pol$;
+    end if;
+  else
+    raise notice 'billing_accounts missing, skipping.';
+  end if;
 
-drop policy if exists billing_accounts_select on public.billing_accounts;
-create policy billing_accounts_select on public.billing_accounts
-  for select to authenticated
-  using (
-    owner_auth_user_id = auth.uid()
-    or exists (
-      select 1
-      from public.billing_account_venues v
-      join public.workspace_members m on m.workspace_id = v.workspace_id
-      where v.billing_account_id = billing_accounts.id
-        and m.auth_user_id = auth.uid()
-        and m.role in ('owner', 'general_manager')
-    )
-  );
-
-drop policy if exists billing_account_venues_select on public.billing_account_venues;
-create policy billing_account_venues_select on public.billing_account_venues
-  for select to authenticated
-  using (
-    exists (
-      select 1 from public.workspace_members m
-      where m.workspace_id = billing_account_venues.workspace_id
-        and m.auth_user_id = auth.uid()
-        and m.role in ('owner', 'general_manager')
-    )
-  );
+  if to_regclass('public.billing_account_venues') is not null then
+    if exists (select 1 from information_schema.columns
+               where table_schema='public' and table_name='billing_account_venues'
+                 and column_name='stripe_subscription_id') then
+      execute 'revoke select (stripe_subscription_id) on public.billing_account_venues from public, anon, authenticated';
+    else
+      raise notice 'billing_account_venues.stripe_subscription_id missing, skipping revoke.';
+    end if;
+    execute 'drop policy if exists billing_account_venues_select on public.billing_account_venues';
+    execute $pol$
+      create policy billing_account_venues_select on public.billing_account_venues
+        for select to authenticated
+        using (
+          exists (
+            select 1 from public.workspace_members m
+            where m.workspace_id = billing_account_venues.workspace_id
+              and m.auth_user_id = auth.uid()
+              and m.role in ('owner', 'general_manager')
+              and m.disabled_at is null
+              and m.account_deleted_at is null
+          )
+        )
+    $pol$;
+  else
+    raise notice 'billing_account_venues missing, skipping.';
+  end if;
+end
+$guard$;
 
 commit;
