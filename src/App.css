@@ -35651,7 +35651,7 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
 
 .stock-usage-report-controls {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
 }
 
@@ -35664,9 +35664,16 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
   font-weight: 600;
 }
 
+.stock-usage-report-controls label {
+  min-width: 0;
+}
+
 .stock-usage-report-controls select {
   min-height: 44px;
   border-radius: 12px;
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
 }
 
 .stock-usage-report-status {
