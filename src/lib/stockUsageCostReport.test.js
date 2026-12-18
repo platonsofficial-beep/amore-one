@@ -182,4 +182,40 @@ describe('buildStockUsageCostReport', () => {
     expect(report.products[0].closing).toBeNull()
     expect(report.products[0].gap).toBe('Closing count is incomplete')
   })
+
+  it('flags low comparable coverage below half of products', () => {
+    const items = [vodka,
+      { id: 'gin', name: 'Gin', unit: 'btl', category: 'Spirits', costPrice: 10 },
+      { id: 'rum', name: 'Rum', unit: 'btl', category: 'Spirits', costPrice: 10 },
+    ]
+    const report = buildStockUsageCostReport({
+      items,
+      openingLines: [{ itemId: 'vodka', countedQuantity: 10 }],
+      closingLines: [
+        { itemId: 'vodka', countedQuantity: 8 },
+        { itemId: 'gin', countedQuantity: 5 },
+        { itemId: 'rum', countedQuantity: 5 },
+      ],
+      movements: [],
+    })
+    expect(report.summary.productCount).toBe(3)
+    expect(report.summary.comparableCount).toBe(1)
+    expect(report.summary.coverageRatio).toBeCloseTo(1 / 3)
+    expect(report.summary.lowCoverage).toBe(true)
+  })
+
+  it('does not flag coverage at or above half', () => {
+    const report = buildStockUsageCostReport({
+      items: [vodka, { id: 'gin', name: 'Gin', unit: 'btl', category: 'Spirits', costPrice: 10 }],
+      openingLines: [{ itemId: 'vodka', countedQuantity: 10 }],
+      closingLines: [
+        { itemId: 'vodka', countedQuantity: 8 },
+        { itemId: 'gin', countedQuantity: 5 },
+      ],
+      movements: [],
+    })
+    expect(report.summary.comparableCount).toBe(1)
+    expect(report.summary.coverageRatio).toBe(0.5)
+    expect(report.summary.lowCoverage).toBe(false)
+  })
 })

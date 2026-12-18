@@ -5207,5 +5207,9 @@
   "Products without a supplier, or whose supplier is inactive, are grouped under “{{label}}”.": "Είδη χωρίς προμηθευτή ή με ανενεργό προμηθευτή ομαδοποιούνται στο «{{label}}».",
   "No products match your search.": "Κανένα είδος δεν ταιριάζει με την αναζήτηση.",
   "Available: {{quantity}}": "Διαθέσιμο: {{quantity}}",
-  "No products with a balance in this storage yet.": "Δεν υπάρχουν ακόμη είδη με υπόλοιπο σε αυτή την αποθήκη."
+  "No products with a balance in this storage yet.": "Δεν υπάρχουν ακόμη είδη με υπόλοιπο σε αυτή την αποθήκη.",
+  "{{count}} storages": "{{count}} αποθήκες",
+  "{{count}} storages_one": "{{count}} αποθήκη",
+  "{{count}} storages_other": "{{count}} αποθήκες",
+  "Warning: only {{comparable}} of {{total}} products are comparable — this result is not reliable. Compare counts that cover the same storages.": "Προσοχή: μόνο {{comparable}} από {{total}} είδη είναι συγκρίσιμα — το αποτέλεσμα δεν είναι αξιόπιστο. Σύγκρινε καταμετρήσεις που καλύπτουν τις ίδιες αποθήκες."
 }

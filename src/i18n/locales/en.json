@@ -5207,5 +5207,9 @@
   "Products without a supplier, or whose supplier is inactive, are grouped under “{{label}}”.": "Products without a supplier, or whose supplier is inactive, are grouped under “{{label}}”.",
   "No products match your search.": "No products match your search.",
   "Available: {{quantity}}": "Available: {{quantity}}",
-  "No products with a balance in this storage yet.": "No products with a balance in this storage yet."
+  "No products with a balance in this storage yet.": "No products with a balance in this storage yet.",
+  "{{count}} storages": "{{count}} storages",
+  "{{count}} storages_one": "{{count}} storage",
+  "{{count}} storages_other": "{{count}} storages",
+  "Warning: only {{comparable}} of {{total}} products are comparable — this result is not reliable. Compare counts that cover the same storages.": "Warning: only {{comparable}} of {{total}} products are comparable — this result is not reliable. Compare counts that cover the same storages."
 }

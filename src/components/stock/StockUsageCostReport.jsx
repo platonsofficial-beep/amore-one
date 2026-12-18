@@ -14,12 +14,24 @@ import {
 } from '../../services/inventoryCountService'
 import { getStockMovementsInPeriod } from '../../services/stockMovementService'
 import { t } from '../../i18n/i18n'
-import { translateStockCatalogTerm } from '../../lib/stockLabels'
+import { translateStockCatalogTerm, translateStockPlaceName } from '../../lib/stockLabels'
 
 function countLabel(session, timeZone) {
-  const when = formatTimestampDayAndTime24(session.postedAt, 'Posted', timeZone)
+  const when = formatTimestampDayAndTime24(session.postedAt, t('Posted'), timeZone)
   const kind = session.countTypeLabel || 'Count'
-  return `${when} · ${t(kind)}`
+  const parts = [when, t(kind)]
+  // Scope so a partial count is never silently compared with a full one:
+  // storage(s) covered and how many lines were counted.
+  const locations = Array.isArray(session.locations) ? session.locations : []
+  if (locations.length === 1) {
+    parts.push(translateStockPlaceName(locations[0]))
+  } else if (locations.length > 1) {
+    parts.push(t('{{count}} storages', { count: locations.length }))
+  }
+  if (Number.isFinite(session.totalItems) && session.totalItems > 0) {
+    parts.push(t('{{count}} item', { count: session.totalItems }))
+  }
+  return parts.join(' · ')
 }
 
 function moneyLabel(value, quantityMissing) {
@@ -189,6 +201,15 @@ export function StockUsageCostReport({
 
         {reportLoading ? <p className="stock-usage-report-status">{t("Building the period…")}</p> : null}
         {reportError ? <p className="stock-usage-report-status is-error" role="alert">{reportError}</p> : null}
+
+        {summary?.lowCoverage ? (
+          <p className="staff-status-banner stock-usage-report-warning" role="alert" data-testid="stock-usage-low-coverage">
+            ⚠ {t('Warning: only {{comparable}} of {{total}} products are comparable — this result is not reliable. Compare counts that cover the same storages.', {
+              comparable: summary.comparableCount,
+              total: summary.productCount,
+            })}
+          </p>
+        ) : null}
 
         {summary ? (
           <div className="stock-usage-report-summary" data-testid="stock-usage-report-summary">

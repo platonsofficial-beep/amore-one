@@ -308,5 +308,13 @@ export function buildStockUsageCostReport({
     movementHistoryTruncated: movementHistoryTruncated === true,
   })
 
+  summary.comparableCount = summary.productCount - summary.missingCountCount
+  summary.coverageRatio = summary.productCount > 0
+    ? summary.comparableCount / summary.productCount
+    : 1
+  // Below half comparable, totals describe a minority of products and must
+  // not be presented as a reliable period result.
+  summary.lowCoverage = summary.productCount > 0 && summary.coverageRatio < 0.5
+
   return { products, categories, summary }
 }

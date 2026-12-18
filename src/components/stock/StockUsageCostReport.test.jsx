@@ -118,6 +118,8 @@ describe('StockUsageCostReport', () => {
           postedAt: '2026-10-01T09:00:00.000Z',
           countTypeLabel: 'Partial Count',
           reversedAt: null,
+          locations: ['Main Storage'],
+          totalItems: 65,
         },
         {
           id: 'posted-new',
@@ -159,6 +161,8 @@ describe('StockUsageCostReport', () => {
     const labels = Array.from(opening?.querySelectorAll('option') ?? []).map((option) => option.textContent)
     expect(labels).toHaveLength(2)
     expect(labels.join(' ')).toContain('Partial Count')
+    expect(labels.join(' ')).toContain('Main Storage')
+    expect(labels.join(' ')).toContain('65 items')
     expect(labels.join(' ')).toContain('New Count')
     expect(container.textContent).not.toContain('filter is not a function')
     expect(container.querySelector('[data-stock-item-id="vodka"]')?.textContent).toContain('Used')
