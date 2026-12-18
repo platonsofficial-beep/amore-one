@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { PhoneCountryPicker } from '../components/reservations/PhoneCountryPicker'
 import { findPhoneCountryByIso2 } from '../lib/phoneCountries'
 import {
@@ -27,6 +28,63 @@ function formatDateChip(dateKey, timeZone) {
   } catch {
     return { weekday: '', day: dateKey, month: '' }
   }
+}
+
+/**
+ * Package F: the date strip scrolls sideways, but nothing said so. A gold
+ * chevron button (plus edge fades) shows there are more dates and scrolls
+ * them into view; both disappear at the end of the strip.
+ */
+function PublicBookingDateStrip({ dates = [], date = '', timeZone, onDate }) {
+  const scrollRef = useRef(null)
+  const [canScrollBack, setCanScrollBack] = useState(false)
+  const [canScrollForward, setCanScrollForward] = useState(false)
+
+  const updateScrollState = useCallback(() => {
+    const el = scrollRef.current
+    if (!el) return
+    setCanScrollBack(el.scrollLeft > 4)
+    setCanScrollForward(el.scrollLeft + el.clientWidth < el.scrollWidth - 4)
+  }, [])
+
+  useEffect(() => {
+    updateScrollState()
+    window.addEventListener('resize', updateScrollState)
+    return () => window.removeEventListener('resize', updateScrollState)
+  }, [updateScrollState, dates.length])
+
+  const scrollByDates = (direction) => {
+    const el = scrollRef.current
+    if (!el) return
+    el.scrollBy({ left: direction * Math.max(168, el.clientWidth * 0.7), behavior: 'smooth' })
+  }
+
+  return (
+    <div className={`public-booking-dates${canScrollBack ? ' can-scroll-back' : ''}${canScrollForward ? ' can-scroll-forward' : ''}`}>
+      <div className="public-booking-dates-scroll" ref={scrollRef} onScroll={updateScrollState}>
+        {dates.map((key) => {
+          const chip = formatDateChip(key, timeZone)
+          return (
+            <button key={key} type="button" className={key === date ? 'is-selected' : ''} onClick={() => onDate?.(key)}>
+              <span>{chip.weekday}</span>
+              <strong>{chip.day}</strong>
+              <span>{chip.month}</span>
+            </button>
+          )
+        })}
+      </div>
+      {canScrollForward ? (
+        <button
+          type="button"
+          className="public-booking-dates-more"
+          aria-label={t('More dates')}
+          onClick={() => scrollByDates(1)}
+        >
+          <span aria-hidden="true">›</span>
+        </button>
+      ) : null}
+    </div>
+  )
 }
 
 function AreaIcon({ smoking }) {
@@ -280,20 +338,7 @@ export function PublicBookingView({
           {step === 'date' ? (
             <>
               <h2>{t('Choose a date')}</h2>
-              <div className="public-booking-dates">
-                <div className="public-booking-dates-scroll">
-                  {dates.map((key) => {
-                    const chip = formatDateChip(key, info?.timeZone)
-                    return (
-                      <button key={key} type="button" className={key === date ? 'is-selected' : ''} onClick={() => onDate?.(key)}>
-                        <span>{chip.weekday}</span>
-                        <strong>{chip.day}</strong>
-                        <span>{chip.month}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
+              <PublicBookingDateStrip dates={dates} date={date} timeZone={info?.timeZone} onDate={onDate} />
             </>
           ) : null}
           {step === 'party' || step === 'call' ? (

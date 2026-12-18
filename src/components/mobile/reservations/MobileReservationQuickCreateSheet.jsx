@@ -205,7 +205,9 @@ function HostReservationQuickCreateFields({
         </label>
 
         <label className="mobile-host-form-field">
-          <span>{t("Last name")}</span>
+          {/* Package F: a walk-in often gives only a first name — surname is
+              optional there (still required for a regular reservation). */}
+          <span>{mode === 'walk-in' ? `${t("Last name")} (${t("Optional")})` : t("Last name")}</span>
           <input
             type="text"
             value={lastName}
@@ -214,7 +216,7 @@ function HostReservationQuickCreateFields({
               onLastNameChange?.(event.target.value)
             }}
             placeholder={t("Last name")}
-            required={mode !== 'edit'}
+            required={mode === 'create'}
             autoComplete="family-name"
           />
         </label>

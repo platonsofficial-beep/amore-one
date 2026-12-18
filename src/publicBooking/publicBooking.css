@@ -138,15 +138,59 @@
   position: relative;
 }
 
-.public-booking-dates::after {
+/* Package F: visible scroll affordance — edge fades only while more dates
+   are hidden that way, plus a gold chevron button to scroll them in. */
+.public-booking-dates.can-scroll-forward::after,
+.public-booking-dates.can-scroll-back::before {
   content: '';
   position: absolute;
   top: 0;
-  right: 0;
-  bottom: 0;
-  width: 36px;
-  background: linear-gradient(90deg, transparent, var(--one-form-surface));
+  bottom: 4px;
+  width: 44px;
+  z-index: 1;
   pointer-events: none;
+}
+
+.public-booking-dates.can-scroll-forward::after {
+  right: 0;
+  background: linear-gradient(90deg, transparent, var(--one-form-surface) 78%);
+}
+
+.public-booking-dates.can-scroll-back::before {
+  left: 0;
+  background: linear-gradient(270deg, transparent, var(--one-form-surface) 78%);
+}
+
+.public-booking-dates-more {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  z-index: 2;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--one-gold-line);
+  border-radius: 999px;
+  background: var(--one-surface-card);
+  color: var(--one-gold-light);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--one-navy-950) 35%, transparent);
+  cursor: pointer;
+}
+
+.public-booking-dates-more span {
+  font-size: 1.35rem;
+  line-height: 1;
+  font-weight: 700;
+}
+
+.public-booking-dates-more:focus-visible {
+  outline: 2px solid var(--one-gold);
+  outline-offset: 2px;
 }
 
 .public-booking-dates-scroll {

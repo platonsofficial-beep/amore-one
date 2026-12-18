@@ -4,6 +4,7 @@ import { getReservationDateKey } from '../../lib/floorAssignmentMapping'
 import { listPortraitSeatingLeftovers } from '../../lib/managerPortrait'
 import { filterReservationsBySelectedSeating, reservationMatchesHostQueueOperationalFilter } from '../../lib/hostQueuePipeline'
 import { getActiveSeatingsForDate } from '../../lib/reservationSeatings'
+import { dedupeSeatingChips, seatingChipKey } from '../../lib/seatingChips'
 import { HostLoadNotice } from '../reservations/HostLoadNotice'
 import { isHostLoadFailureMessage } from '../../lib/hostLoadNotice'
 import { sortMobileHostReservations } from '../../lib/mobileHostReservationUtils'
@@ -39,7 +40,9 @@ export function isNotComingReservation(reservation) {
 
 // "19 bookings · 75 guests · 1 cancelled" — same rule as the database count:
 // cancelled, no-show and rejected bookings are not expected guests.
-export function summarizePortraitDay(dayReservations = []) {
+// Package F: «σήμερα» only when the viewed day really is today; another day
+// names its date instead of claiming the guests are today's.
+export function summarizePortraitDay(dayReservations = [], { isToday = true, dateLabel = '' } = {}) {
   let bookings = 0
   let guests = 0
   let cancelled = 0
@@ -53,7 +56,11 @@ export function summarizePortraitDay(dayReservations = []) {
   })
   const parts = [
     t('{{count}} booking', { count: bookings }),
-    t('{{count}} guest today', { count: guests }),
+    isToday
+      ? t('{{count}} guest today', { count: guests })
+      : dateLabel
+        ? t('{{count}} guest on {{date}}', { count: guests, date: dateLabel })
+        : t('{{count}} guest', { count: guests }),
   ]
   if (cancelled) parts.push(t('{{count}} cancelled', { count: cancelled }))
   return parts.join(' · ')
@@ -149,17 +156,29 @@ export function MobileManagerReservationsView({
     [seatings, selectedDate],
   )
   const selectedSeating = activeSeatings.find((seating) => seating.id === selectedSeatingId) ?? null
+  // One chip per name+time; duplicates stay in the data (Package F).
+  const seatingChips = useMemo(() => dedupeSeatingChips(activeSeatings), [activeSeatings])
+  const selectedSeatingGroup = useMemo(() => (
+    selectedSeating
+      ? activeSeatings.filter((seating) => seatingChipKey(seating) === seatingChipKey(selectedSeating))
+      : []
+  ), [activeSeatings, selectedSeating])
   useEffect(() => {
     if (selectedSeatingId && activeSeatings.length > 0 && !selectedSeating) setSelectedSeatingId(null)
   }, [activeSeatings.length, selectedSeating, selectedSeatingId])
   const visibleReservations = useMemo(() => {
     const query = searchTerm.trim().toLowerCase()
-    const bySeating = filterReservationsBySelectedSeating(
-      dayReservations,
-      selectedSeating,
-      activeSeatings,
-      selectedDate,
-    )
+    // A deduped chip matches bookings tied to any duplicate record.
+    const bySeating = selectedSeatingGroup.length > 1
+      ? dayReservations.filter((reservation) => selectedSeatingGroup.some((seating) => (
+        filterReservationsBySelectedSeating([reservation], seating, activeSeatings, selectedDate).length > 0
+      )))
+      : filterReservationsBySelectedSeating(
+        dayReservations,
+        selectedSeating,
+        activeSeatings,
+        selectedDate,
+      )
     return bySeating.filter((reservation) => {
       if (query && !`${reservation.guestName ?? ''}`.toLowerCase().includes(query)) return false
       if (!problemsOnly) return true
@@ -168,12 +187,19 @@ export function MobileManagerReservationsView({
         todayKey: selectedDate,
       })
     })
-  }, [activeSeatings, dayReservations, nowMinutes, problemsOnly, searchTerm, selectedDate, selectedSeating])
+  }, [activeSeatings, dayReservations, nowMinutes, problemsOnly, searchTerm, selectedDate, selectedSeating, selectedSeatingGroup])
   const loadFailed = isHostLoadFailureMessage(noticeMessage)
   const summaryUnavailable = loadFailed && dayReservations.length === 0
   const daySummary = useMemo(() => (
-    summaryUnavailable ? t("Bookings unavailable") : summarizePortraitDay(dayReservations)
-  ), [dayReservations, summaryUnavailable])
+    summaryUnavailable
+      ? t("Bookings unavailable")
+      : summarizePortraitDay(dayReservations, {
+        isToday,
+        // Day + month only («20 Δεκ»): the header above already names the
+        // weekday, and «στις Κυρ 20 Δεκ» would read wrong in Greek.
+        dateLabel: formatPortraitStickyDay(selectedDate).replace(/^\S+\s+/, ''),
+      })
+  ), [dayReservations, summaryUnavailable, isToday, selectedDate])
   // Same emoji + word metrics as the landscape header, for the whole day.
   const dayMetrics = useMemo(() => buildHostQueueServiceMetrics(dayReservations, {
     layout,
@@ -319,11 +345,16 @@ export function MobileManagerReservationsView({
           type="button"
           className={`manager-portrait-problems${problemsOnly ? ' is-active' : ''}`}
           aria-pressed={problemsOnly}
+          aria-describedby="manager-portrait-problems-hint"
+          title={t("Late, waiting too long, seated too long, cancelled or no-show")}
           onClick={() => setProblemsOnly((current) => !current)}
         >
           {t("Problems")}
         </button>
       </div>
+      <p className="manager-portrait-problems-hint" id="manager-portrait-problems-hint">
+        {t("Late, waiting too long, seated too long, cancelled or no-show")}
+      </p>
 
       {activeSeatings.length > 0 ? (
         <div
@@ -341,12 +372,12 @@ export function MobileManagerReservationsView({
           >
             {t("All")}
           </button>
-          {activeSeatings.map((seating) => (
+          {seatingChips.map((seating) => (
             <button
               key={seating.id}
               type="button"
-              className={selectedSeating?.id === seating.id ? 'is-active' : ''}
-              aria-pressed={selectedSeating?.id === seating.id}
+              className={selectedSeating && seatingChipKey(selectedSeating) === seatingChipKey(seating) ? 'is-active' : ''}
+              aria-pressed={Boolean(selectedSeating) && seatingChipKey(selectedSeating) === seatingChipKey(seating)}
               onClick={() => setSelectedSeatingId(seating.id)}
             >
               <span>{seating.name}</span>

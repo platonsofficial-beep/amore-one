@@ -2,6 +2,7 @@ import { formatTime24, normalizeTimeValue } from './timeFormatUtils'
 import { parseTimeToMinutes } from './shiftHoursUtils'
 import { isTaskOverdue } from './taskUtils'
 import { compareOperationsTasksByWorkflow, isOperationsTaskOverdue } from './operationsBrowse'
+import { isTaskPastDueDateTime } from './taskDueDisplay'
 import { canStaffCompleteTask, getTaskAssigneeId, normalizeOperationsStatus } from './operationsUtils'
 import { translateKnownLabel } from './areaLabels'
 import { t } from '../i18n/i18n'
@@ -252,10 +253,16 @@ function isMobileOperationsTaskOverdue(task, todayKey) {
   return isOperationsTaskOverdue(task, todayKey)
 }
 
-export function getMobileOperationsTaskStatusLabel(task, todayKey = '') {
+// Package F (display): the card label/grouping follow the due date+time;
+// the overdue counter below keeps the shared date-only helper.
+function isMobileOperationsTaskPastDue(task, todayKey, now) {
+  return isTaskPastDueDateTime(task, { todayKey, now })
+}
+
+export function getMobileOperationsTaskStatusLabel(task, todayKey = '', now = new Date()) {
   if (isMobileOperationsTaskDone(task)) return t("Completed")
 
-  if (isMobileOperationsTaskOverdue(task, todayKey)) return t("Overdue")
+  if (isMobileOperationsTaskPastDue(task, todayKey, now)) return t("Overdue")
   return t("Pending")
 }
 
@@ -266,12 +273,12 @@ export function getMobileOperationsStaffOwnershipLabel(task, currentEmployeeId =
   return t("Assigned")
 }
 
-export function groupMobileStaffPendingTasks(pendingTasks = [], todayKey = '') {
+export function groupMobileStaffPendingTasks(pendingTasks = [], todayKey = '', now = new Date()) {
   const overdue = []
   const dueToday = []
 
   ;(pendingTasks ?? []).forEach((task) => {
-    if (isMobileOperationsTaskOverdue(task, todayKey)) {
+    if (isMobileOperationsTaskPastDue(task, todayKey, now)) {
       overdue.push(task)
       return
     }

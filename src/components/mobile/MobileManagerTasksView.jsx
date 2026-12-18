@@ -15,6 +15,7 @@ import {
   resolveEmployeeName,
 } from '../../lib/operationsUtils'
 import { formatTime24 } from '../../lib/timeFormatUtils'
+import { isTaskPastDueDateTime } from '../../lib/taskDueDisplay'
 import { OperationsTaskFormModal } from '../operations/OperationsTaskFormModal'
 import { OperationsAnnouncementFormModal } from '../operations/OperationsAnnouncementFormModal'
 import { MobileTaskDetailSheet } from './MobileTaskDetailSheet'
@@ -30,25 +31,17 @@ function sortLogsNewestFirst(logs = []) {
   })
 }
 
-function normalizeTaskDateKey(value) {
-  if (!value) return ''
-  const raw = `${value}`.trim()
-  if (!raw) return ''
-  if (raw.includes('T')) return raw.split('T')[0]
-  return raw.slice(0, 10)
-}
-
 function formatTaskDueTimeLabel(task) {
   const dueTime = formatTime24(task?.dueTime ?? task?.due_time, '')
   return dueTime ? t('Due {{time}}', { time: dueTime }) : ''
 }
 
-function getTaskStatusLabel(task, todayKey = '') {
+function getTaskStatusLabel(task, todayKey = '', now = new Date()) {
   const isDone = normalizeOperationsStatus(task?.status) !== 'pending'
   if (isDone) return 'Completed'
 
-  const dueDate = normalizeTaskDateKey(task?.dueDate ?? task?.due_date)
-  if (dueDate && dueDate < todayKey) return 'Overdue'
+  // Package F: overdue only after the due date+time, not before it.
+  if (isTaskPastDueDateTime(task, { todayKey, now })) return 'Overdue'
   return 'Pending'
 }
 
