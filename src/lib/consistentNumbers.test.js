@@ -14,6 +14,7 @@ import { buildTodayCommandCenterAttentionItems } from './mobileManagerTodayUtils
 import { sumAttentionItemCounts } from './todayAttentionPresentationUtils'
 import { buildInsightsStockRemainders, buildInsightsStockReport } from './reportsUtils'
 import { lateTodayDetail, summarizeHours } from './attendance'
+import { setLocale, t } from '../i18n/i18n'
 
 // Package F: one definition per metric, everywhere. These tests pin the
 // surfaces to each other so a local status list cannot drift again.
@@ -307,5 +308,20 @@ describe('stock value for non-managers', () => {
     })
     expect(manager.metrics.totalStockValue).toBe(50)
     expect(staff.metrics.totalStockValue).toBeNull()
+  })
+})
+
+describe('Greek labels for the unified numbers', () => {
+  it('renders schedule issues, remainders and the task split in Greek', () => {
+    setLocale('el')
+    try {
+      expect(t('{{count}} schedule issue', { count: 4 })).toBe('4 θέματα προγράμματος')
+      expect(t('{{count}} schedule issue', { count: 1 })).toBe('1 θέμα προγράμματος')
+      expect(t('+{{count}} more low → Stock', { count: 15 })).toBe('+15 ακόμη χαμηλά → Απόθεμα')
+      expect(t('{{count}} checklist', { count: 5 })).toBe('5 λίστες ελέγχου')
+      expect(t('{{count}} overdue checklist', { count: 2 })).toBe('2 εκπρόθεσμες λίστες ελέγχου')
+    } finally {
+      setLocale('en')
+    }
   })
 })
