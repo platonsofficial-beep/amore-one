@@ -13,18 +13,47 @@ function mapVenueRow(row) {
     graceStartedAt: row.grace_started_at,
     graceReason: row.grace_reason,
     freeForever: row.free_forever === true,
-    hasStripeCustomer: Boolean(stripeCustomerId(row)),
+    // Boolean only: Stripe ids never travel to the client. The nested
+    // fallback shape only exists pre-migration (see below).
+    hasStripeCustomer: row.has_stripe_customer === true
+      || Boolean(`${row.billing_accounts?.stripe_customer_id ?? ''}`.trim()),
   }
 }
 
-function stripeCustomerId(row) {
-  const account = Array.isArray(row?.billing_accounts) ? row.billing_accounts[0] : row?.billing_accounts
-  return `${account?.stripe_customer_id ?? ''}`.trim()
+function isMissingRpcError(error) {
+  const code = `${error?.code ?? ''}`
+  const message = `${error?.message ?? ''}`.toLowerCase()
+  return code === 'PGRST202'
+    || code === '42883'
+    || message.includes('could not find the function')
+    || message.includes('does not exist')
 }
 
+/**
+ * Plan/status for the workspace. Preferred path is the gated RPC in
+ * supabase/billing_access.sql (members see plan/status; only owner/GM get
+ * the has-stripe boolean; nobody gets Stripe ids). Before that SQL is
+ * applied the RPC is missing and we fall back to today's direct select.
+ * Deploy order: client first, then SQL.
+ */
 export async function loadWorkspaceSubscription(workspaceId) {
   const id = `${workspaceId ?? ''}`.trim()
   if (!id) return null
+
+  if (typeof supabase.rpc === 'function') {
+    const { data, error } = await supabase.rpc('get_workspace_billing_summary', {
+      p_workspace_id: id,
+    })
+    if (!error) {
+      const row = Array.isArray(data) ? data[0] : data
+      return row ? mapVenueRow(row) : null
+    }
+    if (!isMissingRpcError(error)) {
+      console.warn('[billingService] billing summary error:', error)
+      return null
+    }
+  }
+
   const { data, error } = await supabase
     .from('billing_account_venues')
     .select('plan, billing_interval, status, trial_ends_at, current_period_end, grace_started_at, grace_reason, free_forever, billing_accounts(stripe_customer_id)')

@@ -433,7 +433,7 @@ import {
   prunePendingEmployeePositionDeletionsForSelection,
   queuePendingEmployeePositionDeletion,
 } from './lib/employeeCustomPositionDeletionUtils'
-import { resolveEmployeeSalaryForSave } from './lib/employeeSalaryFormUtils'
+import { resolveEmployeeSalaryForSave, resolvePrivateTextForSave } from './lib/employeeSalaryFormUtils'
 import { isValidAnnualLeaveDaysInput } from './lib/leave/leaveBalance'
 import {
   findDepartment,
@@ -20819,9 +20819,17 @@ function App() {
         canViewSalary: canAssignManagerInviteRoleFlag,
         formSalary: employeeForm.annualLeaveDays,
       }),
-      emergencyContact: employeeForm.emergencyContact.trim() || t("Not provided"),
+      emergencyContact: resolvePrivateTextForSave({
+        formValue: employeeForm.emergencyContact,
+        loadedValue: editingEmployee?.emergencyContact ?? '',
+        isEditing: Boolean(editingEmployee),
+      }),
       weeklyHours: normalizeNumericValue(employeeForm.weeklyHours),
-      notes: employeeForm.notes.trim() || t("No notes yet."),
+      notes: resolvePrivateTextForSave({
+        formValue: employeeForm.notes,
+        loadedValue: editingEmployee?.notes ?? '',
+        isEditing: Boolean(editingEmployee),
+      }),
       shift: employeeForm.shift,
       status: statusPlan.payloadStatus,
       department: employeeForm.department,

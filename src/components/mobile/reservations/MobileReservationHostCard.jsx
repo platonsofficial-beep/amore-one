@@ -190,6 +190,7 @@ export function MobileReservationHostCard({
   const partySize = Number(reservation?.guests) || 0
   const seatingName = reservationListSeatingName(reservation, seatings)
   const phone = `${reservation?.phone ?? ''}`.trim()
+  const guestEmail = `${reservation?.guestEmail ?? ''}`.trim()
   const tableLabel = formatHostListTableLabel(reservation)
   const tableSection = tableLabel !== '—' ? tableLabel : t("Unassigned")
   const timeLabel = formatHostReservationListTime(reservation, todayKey)
@@ -293,6 +294,7 @@ export function MobileReservationHostCard({
             <p className="mobile-host-reservation-meta">
               {t('{{count}} guest', { count: partySize })}
               {phone ? ` · ${phone}` : ''}
+              {guestEmail ? ` · ${guestEmail}` : ''}
             </p>
             <p className="mobile-host-reservation-table">
               <span>{tableSection}</span>

@@ -153,7 +153,7 @@ export async function createEmployeeInvite({
   const { data, error } = await supabase
     .from(WORKSPACE_INVITES_TABLE)
     .insert([payload])
-    .select('*')
+    .select(INVITE_MANAGER_SELECT)
     .single()
 
   if (error) {
@@ -407,7 +407,7 @@ export async function revokeInvite(inviteId) {
     .eq('id', normalizedInviteId)
     .is('accepted_at', null)
     .is('revoked_at', null)
-    .select('*')
+    .select(INVITE_STATUS_SELECT)
     .maybeSingle()
 
   if (error) {

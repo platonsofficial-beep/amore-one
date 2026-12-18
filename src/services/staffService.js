@@ -160,12 +160,18 @@ const serializeEmployee = (employee) => {
     phone: employee.phone ?? '',
     email: employee.email ?? '',
     hire_date: toDateOrNull(employee.hireDate ?? employee.hire_date),
-    emergency_contact: employee.emergencyContact ?? employee.emergency_contact ?? '',
     weekly_hours: normalizeNumericValue(employee.weeklyHours ?? employee.weekly_hours),
-    notes: employee.notes ?? '',
     shift: employee.shift ?? 'Evening',
     status: employee.status ?? 'Working',
     department: employee.department ?? 'Service',
+  }
+
+  // Private text: undefined = editor could not see it, preserve stored value.
+  if (employee.emergencyContact !== undefined || employee.emergency_contact !== undefined) {
+    payload.emergency_contact = employee.emergencyContact ?? employee.emergency_contact ?? ''
+  }
+  if (employee.notes !== undefined) {
+    payload.notes = employee.notes ?? ''
   }
 
   if (employee.salary !== undefined) {

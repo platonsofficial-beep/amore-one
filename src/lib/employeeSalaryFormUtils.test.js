@@ -52,3 +52,23 @@ describe('employee salary form privacy', () => {
     })).toBeUndefined()
   })
 })
+
+import { resolvePrivateTextForSave } from './employeeSalaryFormUtils'
+
+describe('private text (emergency contact / notes) save protection', () => {
+  it('omits when editing and the value was hidden/empty, preserving stored data', () => {
+    expect(resolvePrivateTextForSave({ formValue: '', loadedValue: '', isEditing: true })).toBeUndefined()
+    expect(resolvePrivateTextForSave({ formValue: 'Not provided', loadedValue: '', isEditing: true })).toBeUndefined()
+    expect(resolvePrivateTextForSave({ formValue: '', loadedValue: 'No notes yet.', isEditing: true })).toBeUndefined()
+  })
+
+  it('allows a deliberate clear when the loaded value was visible', () => {
+    expect(resolvePrivateTextForSave({ formValue: '', loadedValue: 'Maria 99123456', isEditing: true })).toBe('')
+  })
+
+  it('saves real values and never stores sentinels on create', () => {
+    expect(resolvePrivateTextForSave({ formValue: ' Maria ', loadedValue: '', isEditing: true })).toBe('Maria')
+    expect(resolvePrivateTextForSave({ formValue: 'Not provided', loadedValue: '', isEditing: false })).toBe('')
+    expect(resolvePrivateTextForSave({ formValue: 'Note', loadedValue: '', isEditing: false })).toBe('Note')
+  })
+})

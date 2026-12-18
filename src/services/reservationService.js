@@ -24,6 +24,24 @@ import {
   stripPurposeFromNotes,
 } from '../lib/reservationPurpose'
 import { getReservationEditableNotesText } from '../lib/hostQueueNoteBadges'
+import { fetchReservationContacts } from './reservationContactAccess'
+
+// Explicit columns only: phone/guest_email come via the gated contacts RPC
+// (reservationContactAccess.js); confirm_token never reaches any client.
+const RESERVATION_COLUMNS = [
+  'id', 'workspace_id', 'guest_name', 'reservation_date', 'reservation_time',
+  'guests', 'party_size', 'table_number', 'area', 'status', 'notes',
+  'created_at', 'created_by', 'updated_at', 'seating_id', 'auto_closed_at',
+  'auto_closed_from_status', 'seated_at', 'seated_guests', 'source',
+  'confirmation_method', 'email_confirm_hours', 'online_area_id',
+  'guest_consent_at', 'guest_locale', 'booking_email_sent_at',
+  'email_reminder_sent_at',
+].join(', ')
+
+function withContacts(record, contacts) {
+  const contact = contacts?.get(String(record.id))
+  return contact ? { ...record, phone: contact.phone, guest_email: contact.guestEmail } : record
+}
 
 function readSeatedGuests(record) {
   if (record && Object.hasOwn(record, 'seated_guests')) return normalizeSeatedGuests(record.seated_guests)
@@ -50,6 +68,7 @@ function mapReservation(record) {
     workspaceId: record.workspace_id ?? record.workspaceId ?? '',
     guestName: record.guest_name ?? record.guestName ?? '',
     phone: record.phone ?? '',
+    guestEmail: record.guest_email ?? record.guestEmail ?? '',
     date: record.reservation_date ?? record.date ?? '',
     time: record.reservation_time ?? record.time ?? '',
     guests: record.party_size ?? record.guests ?? 0,
@@ -67,8 +86,6 @@ function mapReservation(record) {
     seatedGuests: readSeatedGuests(record),
     source: `${record.source ?? 'staff'}`.trim().toLowerCase() === 'online' ? 'online' : 'staff',
     confirmationMethod: record.confirmation_method ?? record.confirmationMethod ?? null,
-    confirmToken: record.confirm_token ?? record.confirmToken ?? null,
-    confirmTokenExpiresAt: record.confirm_token_expires_at ?? record.confirmTokenExpiresAt ?? null,
     emailConfirmHours: record.email_confirm_hours ?? record.emailConfirmHours ?? null,
   }
 
@@ -161,12 +178,8 @@ function serializeReservation(reservation) {
     ...(reservation.confirmationMethod || reservation.confirmation_method
       ? { confirmation_method: reservation.confirmationMethod ?? reservation.confirmation_method }
       : {}),
-    ...(reservation.confirmToken || reservation.confirm_token
-      ? { confirm_token: reservation.confirmToken ?? reservation.confirm_token }
-      : {}),
-    ...(reservation.confirmTokenExpiresAt || reservation.confirm_token_expires_at
-      ? { confirm_token_expires_at: reservation.confirmTokenExpiresAt ?? reservation.confirm_token_expires_at }
-      : {}),
+    // confirm_token is server-only: never sent back by the client, so an
+    // edit can neither leak nor overwrite a guest's confirmation link.
     ...(reservation.emailConfirmHours || reservation.email_confirm_hours
       ? { email_confirm_hours: reservation.emailConfirmHours ?? reservation.email_confirm_hours }
       : {}),
@@ -338,7 +351,7 @@ export async function getReservations(workspaceId) {
 
   const { data, error } = await supabase
     .from('reservations')
-    .select('*')
+    .select(RESERVATION_COLUMNS)
     .eq('workspace_id', normalizedWorkspaceId)
     .order('reservation_date', { ascending: true })
     .order('reservation_time', { ascending: true })
@@ -353,7 +366,8 @@ export async function getReservations(workspaceId) {
     throw new Error(error.message || 'Unable to load reservations right now.')
   }
 
-  return (data ?? []).map(mapReservation)
+  const contacts = await fetchReservationContacts(normalizedWorkspaceId)
+  return (data ?? []).map((record) => mapReservation(withContacts(record, contacts)))
 }
 
 export async function createReservation(workspaceId, reservation, createdBy = null) {
@@ -367,7 +381,7 @@ export async function createReservation(workspaceId, reservation, createdBy = nu
   const { data, error } = await supabase
     .from('reservations')
     .insert([payload])
-    .select('*')
+    .select(RESERVATION_COLUMNS)
     .single()
 
   if (error) {
@@ -380,7 +394,12 @@ export async function createReservation(workspaceId, reservation, createdBy = nu
     throw new Error(error.message || 'Unable to create reservation right now.')
   }
 
-  return mapReservation(data)
+  const contacts = await fetchReservationContacts(normalizedWorkspaceId)
+  // The form's own phone wins if the contacts read is unavailable (staff
+  // without reservation access never reach these writes anyway).
+  const merged = withContacts(data, contacts)
+  if (!merged.phone && reservation?.phone) merged.phone = reservation.phone
+  return mapReservation(merged)
 }
 
 export async function updateReservation(workspaceId, id, reservation) {
@@ -396,7 +415,7 @@ export async function updateReservation(workspaceId, id, reservation) {
     .update(body)
     .eq('workspace_id', normalizedWorkspaceId)
     .eq('id', normalizedId)
-    .select('*')
+    .select(RESERVATION_COLUMNS)
     .single()
 
   let { data, error } = await runUpdate(payload)
@@ -418,7 +437,12 @@ export async function updateReservation(workspaceId, id, reservation) {
     throw new Error(error.message || 'Unable to update reservation right now.')
   }
 
-  return mapReservation(data)
+  const contacts = await fetchReservationContacts(normalizedWorkspaceId)
+  // The form's own phone wins if the contacts read is unavailable (staff
+  // without reservation access never reach these writes anyway).
+  const merged = withContacts(data, contacts)
+  if (!merged.phone && reservation?.phone) merged.phone = reservation.phone
+  return mapReservation(merged)
 }
 
 export async function undoAutoClosedReservation(workspaceId, reservation) {
@@ -433,7 +457,7 @@ export async function undoAutoClosedReservation(workspaceId, reservation) {
     .update(buildUndoAutoClosePayload(reservation))
     .eq('workspace_id', normalizedWorkspaceId)
     .eq('id', normalizedId)
-    .select('*')
+    .select(RESERVATION_COLUMNS)
     .single()
 
   if (error) {
@@ -450,7 +474,12 @@ export async function undoAutoClosedReservation(workspaceId, reservation) {
     throw new Error(error.message || 'Unable to undo the auto-close right now.')
   }
 
-  return mapReservation(data)
+  const contacts = await fetchReservationContacts(normalizedWorkspaceId)
+  // The form's own phone wins if the contacts read is unavailable (staff
+  // without reservation access never reach these writes anyway).
+  const merged = withContacts(data, contacts)
+  if (!merged.phone && reservation?.phone) merged.phone = reservation.phone
+  return mapReservation(merged)
 }
 
 export async function deleteReservation(workspaceId, id) {
