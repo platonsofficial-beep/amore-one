@@ -5512,5 +5512,10 @@
   "{{price}} / month · {{saving}}": "{{price}} / μήνα · {{saving}}",
   "Extra venue {{price}} for this period.": "Επιπλέον κατάστημα {{price}} για αυτή την περίοδο.",
   "Continue with {{plan}}": "Συνέχεια με {{plan}}",
-  "{{venue}} is paused": "Το {{venue}} είναι σε παύση"
+  "{{venue}} is paused": "Το {{venue}} είναι σε παύση",
+  "A team member": "Ένα μέλος της ομάδας",
+  "{{name}} worked {{from}}–{{to}} without a scheduled shift. Tap to accept or decline.": "Ο/Η {{name}} δούλεψε {{from}}–{{to}} χωρίς προγραμματισμένη βάρδια. Πάτα για αποδοχή ή απόρριψη.",
+  "{{count}} entries for {{day}} ({{unscheduled}} unscheduled)": "{{count}} εγγραφές για {{day}} ({{unscheduled}} χωρίς πρόγραμμα)",
+  "{{count}} entries for {{day}} ({{unscheduled}} unscheduled)_one": "{{count}} εγγραφή για {{day}} ({{unscheduled}} χωρίς πρόγραμμα)",
+  "{{count}} entries for {{day}} ({{unscheduled}} unscheduled)_other": "{{count}} εγγραφές για {{day}} ({{unscheduled}} χωρίς πρόγραμμα)"
 }

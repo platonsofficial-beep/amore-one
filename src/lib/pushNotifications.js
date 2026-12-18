@@ -1,4 +1,5 @@
-import { t } from '../i18n/i18n'
+import { liveLabels, t, uiLocale } from '../i18n/i18n'
+import { translateKnownLabel } from './areaLabels'
 export const NOTIFICATION_NOT_NOW_MS = 7 * 24 * 60 * 60 * 1000
 
 export const QUIET_HOUR_DEFAULTS = {
@@ -9,88 +10,88 @@ export const QUIET_HOUR_DEFAULTS = {
   timezone: 'Europe/Nicosia',
 }
 
-export const NOTIFICATION_GROUPS = [
+export const NOTIFICATION_GROUPS = liveLabels(() => ([
   {
     id: 'clockin',
-    label: 'Clock-in reminders',
-    detail: 'A nudge if you have not clocked in.',
+    label: t('Clock-in reminders'),
+    detail: t('A nudge if you have not clocked in.'),
     icon: '⏰',
     types: ['clockin_reminder_10', 'clockin_reminder_20'],
     managerOnly: false,
   },
   {
     id: 'hours_review',
-    label: 'Hours to review',
-    detail: 'When clocked hours are waiting for approval.',
+    label: t('Hours to review'),
+    detail: t('When clocked hours are waiting for approval.'),
     icon: '◷',
     types: ['hours_review_unscheduled', 'hours_review_digest'],
     managerOnly: true,
   },
   {
     id: 'timeclock_request',
-    label: 'Time clock requests',
-    detail: 'When someone asks to fix a clock-in or clock-out.',
+    label: t('Time clock requests'),
+    detail: t('When someone asks to fix a clock-in or clock-out.'),
     icon: '📋',
     types: ['timeclock_request'],
     managerOnly: true,
   },
   {
     id: 'late_team',
-    label: 'Late team members',
-    detail: 'When someone is still not clocked in 20 minutes after the shift starts.',
+    label: t('Late team members'),
+    detail: t('When someone is still not clocked in 20 minutes after the shift starts.'),
     icon: '⏱️',
     types: ['clockin_reminder_20_manager'],
     managerOnly: true,
   },
   {
     id: 'schedule',
-    label: 'Schedule published',
-    detail: 'When a new week goes out.',
+    label: t('Schedule published'),
+    detail: t('When a new week goes out.'),
     icon: '📅',
     types: ['schedule_published'],
     managerOnly: false,
   },
   {
     id: 'announcements',
-    label: 'Announcements',
-    detail: 'When a new announcement is posted for you.',
+    label: t('Announcements'),
+    detail: t('When a new announcement is posted for you.'),
     icon: '📣',
     types: ['announcement'],
     managerOnly: false,
   },
   {
     id: 'tasks',
-    label: 'Tasks',
-    detail: 'When a task is assigned to you or added for your department.',
+    label: t('Tasks'),
+    detail: t('When a task is assigned to you or added for your department.'),
     icon: '✓',
     types: ['task_assigned', 'task_new'],
     managerOnly: false,
   },
   {
     id: 'checklists',
-    label: 'Checklists',
-    detail: 'When a checklist starts for today.',
+    label: t('Checklists'),
+    detail: t('When a checklist starts for today.'),
     icon: '☑️',
     types: ['checklist_started'],
     managerOnly: false,
   },
   {
     id: 'chat_message',
-    label: 'Team & group chats',
-    detail: 'Messages in Team and group channels.',
+    label: t('Team & group chats'),
+    detail: t('Messages in Team and group channels.'),
     icon: '💬',
     types: ['chat_message'],
     managerOnly: false,
   },
   {
     id: 'chat_direct',
-    label: 'Direct messages',
-    detail: 'Private messages sent to you.',
+    label: t('Direct messages'),
+    detail: t('Private messages sent to you.'),
     icon: '✉️',
     types: ['chat_direct'],
     managerOnly: false,
   },
-]
+]))
 
 const VIEW_BY_TYPE = {
   clockin_reminder_10: 'clock',
@@ -340,6 +341,8 @@ const NOTIFICATION_TITLE_KEYS = {
   'Time clock request': 'Time clock request',
   'Hours to review': 'Hours to review',
   'Urgent announcement': 'Urgent announcement',
+  'New announcement': 'New announcement',
+  'New task': 'New task',
   'New task for you': 'New task for you',
   'Online reservation': 'Online reservation',
   'Schedule published': 'Schedule published',
@@ -360,13 +363,32 @@ export function localizeNotificationText(item) {
     const checklist = /^Checklist: (.+)$/.exec(title)
     const newTaskDept = /^New task for (.+)$/.exec(title)
     if (checklist) localizedTitle = t('Checklist: {{name}}', { name: checklist[1] })
-    else if (newTaskDept) localizedTitle = t('New task for {{name}}', { name: newTaskDept[1] })
+    else if (newTaskDept) localizedTitle = t('New task for {{name}}', { name: translateKnownLabel(newTaskDept[1]) })
   }
 
   const shiftStarted = /^Shift started at (\d{1,2}:\d{2}), (\d+) min ago\.?$/.exec(body)
   const dueAt = /^(.+) · due (\d{1,2}:\d{2})$/.exec(body)
   const checklistBody = /^For today · (\d+) steps?$/.exec(body)
-  if (shiftStarted) {
+  const hoursUnscheduled = /^(.+) worked (\d{1,2}:\d{2})–(\d{1,2}:\d{2}) without a scheduled shift\. Tap to accept or decline\.$/.exec(body)
+  const hoursDigest = /^(\d+) entries for (\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \((\d+) unscheduled\)$/.exec(body)
+  if (body === 'Announcement') {
+    localizedBody = t('Announcement')
+  } else if (hoursUnscheduled) {
+    localizedBody = t('{{name}} worked {{from}}–{{to}} without a scheduled shift. Tap to accept or decline.', {
+      name: hoursUnscheduled[1] === 'A team member' ? t('A team member') : hoursUnscheduled[1],
+      from: hoursUnscheduled[2],
+      to: hoursUnscheduled[3],
+    })
+  } else if (hoursDigest) {
+    const monthIndex = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].indexOf(hoursDigest[3])
+    const dayLabel = new Date(Date.UTC(2024, monthIndex, Number(hoursDigest[2])))
+      .toLocaleDateString(uiLocale('en-GB'), { day: 'numeric', month: 'short', timeZone: 'UTC' })
+    localizedBody = t('{{count}} entries for {{day}} ({{unscheduled}} unscheduled)', {
+      count: Number(hoursDigest[1]),
+      day: dayLabel,
+      unscheduled: Number(hoursDigest[4]),
+    })
+  } else if (shiftStarted) {
     localizedBody = t('Shift started at {{time}}, {{count}} min ago.', {
       time: shiftStarted[1],
       count: Number(shiftStarted[2]),

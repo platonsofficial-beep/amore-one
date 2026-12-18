@@ -5512,5 +5512,10 @@
   "{{price}} / month · {{saving}}": "{{price}} / month · {{saving}}",
   "Extra venue {{price}} for this period.": "Extra venue {{price}} for this period.",
   "Continue with {{plan}}": "Continue with {{plan}}",
-  "{{venue}} is paused": "{{venue}} is paused"
+  "{{venue}} is paused": "{{venue}} is paused",
+  "A team member": "A team member",
+  "{{name}} worked {{from}}–{{to}} without a scheduled shift. Tap to accept or decline.": "{{name}} worked {{from}}–{{to}} without a scheduled shift. Tap to accept or decline.",
+  "{{count}} entries for {{day}} ({{unscheduled}} unscheduled)": "{{count}} entries for {{day}} ({{unscheduled}} unscheduled)",
+  "{{count}} entries for {{day}} ({{unscheduled}} unscheduled)_one": "{{count}} entry for {{day}} ({{unscheduled}} unscheduled)",
+  "{{count}} entries for {{day}} ({{unscheduled}} unscheduled)_other": "{{count}} entries for {{day}} ({{unscheduled}} unscheduled)"
 }

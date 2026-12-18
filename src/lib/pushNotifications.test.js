@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { setLocale } from '../i18n/i18n'
 import {
   notificationIcon,
   buildNotificationOpenUrl,
@@ -28,6 +29,7 @@ function memoryStorage(initial = {}) {
 }
 
 describe('push notification helpers', () => {
+  afterEach(() => setLocale('en'))
   it('converts a base64url VAPID key into bytes', () => {
     const bytes = urlBase64ToUint8Array('AQIDBA')
     expect(Array.from(bytes)).toEqual([1, 2, 3, 4])
@@ -180,6 +182,26 @@ describe('push notification helpers', () => {
       .toEqual({ title: 'New Time clock request', body: 'Please check my hours' })
     expect(localizeNotificationText({ title: 'Checklist: Opening', body: 'For today · 3 steps' }))
       .toEqual({ title: 'Checklist: Opening', body: 'For today · 3 steps' })
+  })
+
+  it('localizes stored English bodies into Greek and keeps typed titles', () => {
+    setLocale('el')
+    expect(localizeNotificationText({ title: 'New announcement', body: 'Announcement' }))
+      .toEqual({ title: 'Νέα ανακοίνωση', body: 'Ανακοίνωση' })
+    expect(localizeNotificationText({ title: 'New task for Kitchen', body: 'Prep · due 17:00' }))
+      .toEqual({ title: 'Νέα εργασία για Κουζίνα', body: 'Prep · έως 17:00' })
+    expect(localizeNotificationText({
+      title: 'Hours to review',
+      body: 'Maria worked 18:00–02:00 without a scheduled shift. Tap to accept or decline.',
+    }).body).toContain('χωρίς προγραμματισμένη βάρδια')
+    const digest = localizeNotificationText({
+      title: 'Hours to review',
+      body: '3 entries for 18 Dec (1 unscheduled)',
+    })
+    expect(digest.body).toContain('3 εγγραφές')
+    expect(digest.body).not.toContain('Dec')
+    expect(localizeNotificationText({ title: 'Checklist: Opening', body: 'For today · 1 step' }).body)
+      .toBe('Για σήμερα · 1 βήμα')
   })
 
   it('builds the open url and reads the notif id', () => {
