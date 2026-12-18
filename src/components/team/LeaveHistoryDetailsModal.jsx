@@ -38,17 +38,17 @@ function formatDurationLabel(startDate, endDate) {
   if (!validation.ok) return '—'
 
   const days = validation.durationDays
-  return `${days} day${days === 1 ? '' : 's'}`
+  return t('{{count}} day', { count: days })
 }
 
 function formatStatusLabel(status) {
   const normalized = `${status ?? ''}`.trim().toLowerCase()
-  if (!normalized) return 'Unknown'
+  if (!normalized) return t('Unknown')
 
-  if (normalized === LEAVE_STATUS.PENDING) return 'Pending'
-  if (normalized === LEAVE_STATUS.APPROVED) return 'Approved'
-  if (normalized === LEAVE_STATUS.REJECTED) return 'Rejected'
-  if (normalized === LEAVE_STATUS.CANCELLED) return 'Cancelled'
+  if (normalized === LEAVE_STATUS.PENDING) return t('Pending')
+  if (normalized === LEAVE_STATUS.APPROVED) return t('Approved')
+  if (normalized === LEAVE_STATUS.REJECTED) return t('Rejected')
+  if (normalized === LEAVE_STATUS.CANCELLED) return t('Cancelled')
 
   return `${normalized.charAt(0).toUpperCase()}${normalized.slice(1)}`
 }

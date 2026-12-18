@@ -217,7 +217,7 @@ export function HostReservationGuestTypeBadge({ badge = null }) {
   return (
     <span
       className={`host-reservation-guest-type-badge ${badge.className}`}
-      aria-label={`Guest type: ${badge.label}`}
+      aria-label={t('Guest type: {{type}}', { type: badge.label })}
     >
       {badge.label}
     </span>

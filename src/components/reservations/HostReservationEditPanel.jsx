@@ -33,7 +33,7 @@ import { ReservationTimeSelect } from './ReservationTimeSelect'
 import { ReservationSeatingSelect } from './ReservationSeatingSelect'
 import { buildSeatingsById } from '../../lib/reservationSeatings'
 
-import { HOST_RESERVATION_STATUSES } from '../../lib/reservationHostStatus'
+import { HOST_RESERVATION_STATUSES, getHostListStatusLabel } from '../../lib/reservationHostStatus'
 import { GuestPhoneInsight } from './GuestHistory'
 import { guestCallHref, needsVenueCallConfirm } from '../../lib/onlineBooking'
 import { ReservationCallIcon } from './ReservationCallIcon'
@@ -343,7 +343,7 @@ export function HostReservationEditPanel({
               data-testid="host-reservation-edit-purpose"
             >
               {RESERVATION_PURPOSE_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>{option.label}</option>
+                <option key={option.value} value={option.value}>{t(option.label)}</option>
               ))}
             </select>
           </label>
@@ -355,7 +355,7 @@ export function HostReservationEditPanel({
               onChange={(event) => updateField({ customerType: event.target.value })}
             >
               {GUEST_TYPE_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>{option.label}</option>
+                <option key={option.value} value={option.value}>{t(option.label)}</option>
               ))}
             </select>
           </label>
@@ -367,7 +367,7 @@ export function HostReservationEditPanel({
               onChange={(event) => updateField({ status: event.target.value })}
             >
               {RESERVATION_STATUSES.map((status) => (
-                <option key={status} value={status}>{status}</option>
+                <option key={status} value={status}>{getHostListStatusLabel(status)}</option>
               ))}
             </select>
           </label>

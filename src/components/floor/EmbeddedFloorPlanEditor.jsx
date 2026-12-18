@@ -16,6 +16,7 @@ import { validatePublishReturnToHostReadiness } from '../../lib/publishReturnToH
 import { DEFAULT_FLOOR_SIZE, WORKSPACE_EXPAND_STEP } from '../../floor-plan-builder/models/floorWorkspace'
 import { FLOOR_PLAN_OBJECT_TYPES } from '../../floor-plan-builder/models/floorPlanObject'
 import { t } from '../../i18n/i18n'
+import { translateKnownLabel } from '../../lib/areaLabels'
 import '../../floor-plan-builder/floorPlanBuilder.css'
 
 const TABLET_EDITOR_BREAKPOINT = 1180
@@ -71,7 +72,7 @@ function EditorAreaSwitcher({ floors, activeFloorId, onChange }) {
           onChange={(event) => onChange(event.target.value)}
         >
           {floors.map((floor) => (
-            <option key={floor.id} value={floor.id}>{floor.label}</option>
+            <option key={floor.id} value={floor.id}>{translateKnownLabel(floor.label)}</option>
           ))}
         </select>
         <span className="floor-plan-area-select-chevron" aria-hidden="true">▾</span>

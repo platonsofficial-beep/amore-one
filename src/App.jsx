@@ -890,23 +890,23 @@ function formatScheduleCellCoverageDetail(cell) {
 function formatTemplateRequiredCount(minRequired, maxRequired) {
   if (minRequired === null) return null
   if (minRequired === maxRequired) {
-    return `${minRequired} Employee${minRequired === 1 ? '' : 's'}`
+    return t('{{count}} Employee', { count: minRequired })
   }
-  return `${minRequired}–${maxRequired} Employees`
+  return t('{{min}}–{{max}} Employees', { min: minRequired, max: maxRequired })
 }
 
 function getEmployeeWorkloadStatus(scheduledHours, weeklyTarget) {
   const tracker = getEmployeeHoursTrackerState(scheduledHours, weeklyTarget)
 
   if (tracker.status === 'over') {
-    return { label: 'Overtime', tone: 'overtime', icon: '🔴' }
+    return { label: t('Overtime'), tone: 'overtime', icon: '🔴' }
   }
 
   if (tracker.status === 'complete' || (tracker.hasTarget && tracker.barWidth >= 85)) {
     return { label: t("Near Limit"), tone: 'near-limit', icon: '🟡' }
   }
 
-  return { label: 'Available', tone: 'available', icon: '🟢' }
+  return { label: t('Available'), tone: 'available', icon: '🟢' }
 }
 
 function doesShiftMatchScheduleVisualFilter(shift, employeeName, { focusedEmployeeId, searchNeedle }) {
@@ -4309,9 +4309,9 @@ function ScheduleView({
 
   const getShiftIndicator = (shift) => {
     const period = getShiftPeriod(shift)
-    if (period === 'Morning') return { label: 'Morning', className: 'shift-indicator morning' }
-    if (period === 'Evening') return { label: 'Evening', className: 'shift-indicator evening' }
-    return { label: 'Night', className: 'shift-indicator night' }
+    if (period === 'Morning') return { label: t('Morning'), className: 'shift-indicator morning' }
+    if (period === 'Evening') return { label: t('Evening'), className: 'shift-indicator evening' }
+    return { label: t('Night'), className: 'shift-indicator night' }
   }
 
   const getShiftStatusClass = (status) => {
@@ -5538,7 +5538,7 @@ function ScheduleView({
     const employeeId = `${employee?.id ?? ''}`.trim()
     if (!employeeId || !canEditSchedule) return
 
-    const employeeName = employee.full_name || employee.name || 'Staff'
+    const employeeName = employee.full_name || employee.name || t('Staff')
     setAvailabilityEditor({
       employeeId,
       employeeName,
@@ -6157,7 +6157,7 @@ function ScheduleView({
                       </p>
                     ) : (
                       visibleStaffMembers.map((employee) => {
-                        const employeeName = employee.full_name || employee.name || 'Staff'
+                        const employeeName = employee.full_name || employee.name || t('Staff')
                         const employeeKey = String(employee.id)
                         const displayNameLabel = staffAvailabilityDisplayLabels.get(employeeKey) || employeeName
                         const positionLabel = getEmployeePrimaryPosition(employee)
@@ -6175,7 +6175,7 @@ function ScheduleView({
                             loadFailed: scheduleAvailabilityOverlay.loadFailed,
                           },
                         )
-                        const chipStatusLabel = workloadStatus.label === 'Available'
+                        const chipStatusLabel = workloadStatus.tone === 'available'
                           ? availabilityLabel
                           : `${availabilityLabel} · ${workloadStatus.label}`
 
@@ -6194,7 +6194,7 @@ function ScheduleView({
                                 event.stopPropagation()
                                 handleEmployeeChipFocusToggle(employee.id)
                               }}
-                              aria-label={`${isEmployeeFocused ? t("Clear focus for") : 'Focus'} ${employeeName}, ${chipStatusLabel}, ${hoursTracker.primaryLabel}${hoursTracker.status === 'over' ? ', over weekly hours' : ''}, ${positionLabel}`}
+                              aria-label={`${isEmployeeFocused ? t("Clear focus for") : t('Focus')} ${employeeName}, ${chipStatusLabel}, ${hoursTracker.primaryLabel}${hoursTracker.status === 'over' ? t(', over weekly hours') : ''}, ${positionLabel}`}
                               aria-pressed={isEmployeeFocused}
                             >
                               <span className="schedule-staff-chip-identity">
@@ -7015,10 +7015,10 @@ function ScheduleView({
                         </div>
                         <div className="roster-shift-meta">
                           <span>{formatTimeRange24(shift.startTime, shift.endTime, ' – ')}</span>
-                          <span>{shift.area || t("Guest floor")}</span>
+                          <span>{shift.area ? translateKnownLabel(shift.area) : t("Guest floor")}</span>
                         </div>
                         <div className="roster-shift-footer">
-                          <span className={`status-pill ${getShiftStatusClass(shift.status)}`}>{shift.status || 'Scheduled'}</span>
+                          <span className={`status-pill ${getShiftStatusClass(shift.status)}`}>{translateKnownLabel(shift.status || 'Scheduled')}</span>
                           <span className={indicator.className}>{indicator.label}</span>
                         </div>
                       </button>
@@ -14285,7 +14285,7 @@ function ReservationArrivalCard({
   const priority = getReservationPriority(reservation, allReservations)
   const notesPreview = getReservationNotesPreview(reservation)
   const tableLabel = `${reservation.tableNumber ?? ''}`.trim() || '—'
-  const areaLabel = `${reservation.area ?? ''}`.trim() || '—'
+  const areaLabel = translateKnownLabel(reservation.area) || '—'
   const guestCount = Number(reservation.guests) || 0
   const statusAccent = getReservationDisplayStatusTone(displayStatus)
   const arrivalClock = formatTime24(reservation.time) || '—'

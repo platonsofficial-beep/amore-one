@@ -382,7 +382,7 @@ function HostReservationQuickCreateFields({
               data-testid="host-quick-create-status"
             >
               {EDIT_RESERVATION_STATUSES.map((status) => (
-                <option key={status} value={status}>{getHostStatusMeta(status).label}</option>
+                <option key={status} value={status}>{t(getHostStatusMeta(status).label)}</option>
               ))}
             </select>
           </label>
@@ -412,7 +412,7 @@ function HostReservationQuickCreateFields({
           data-testid="host-walk-in-more"
           onClick={() => setShowWalkInDetails((current) => !current)}
         >
-          {showWalkInDetails ? 'Less' : 'More'}
+          {showWalkInDetails ? t('Less') : t('More')}
         </button>
       ) : null}
 

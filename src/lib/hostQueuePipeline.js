@@ -23,6 +23,7 @@ import { isReservationInHouseStatus } from './reservationHostStatus'
 import { isAutoClosedReservation } from './reservationAutoClose'
 import { reservationDateKey } from './reservationServiceIntelligence'
 import { t, liveLabels } from '../i18n/i18n'
+import { translateKnownLabel } from './areaLabels'
 
 export const HOST_QUEUE_ALL_AREAS = '__all__'
 export const HOST_QUEUE_UNASSIGNED_AREA = '__unassigned__'
@@ -173,10 +174,10 @@ export function getReservationExplicitAreaLabel(reservation, layout = null) {
     const zone = layout.zones.find((entry) => (
       `${entry.label ?? ''}`.trim().toLowerCase() === areaLabel.toLowerCase()
     ))
-    if (zone?.label) return zone.label
+    if (zone?.label) return translateKnownLabel(zone.label)
   }
 
-  return areaLabel
+  return translateKnownLabel(areaLabel)
 }
 
 export function reservationMatchesHostQueueArea(

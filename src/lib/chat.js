@@ -155,8 +155,8 @@ export function seenByText(participants, message, membersById = {}, aliases = {}
   const names = readers.map((participant) => (
     membersById[participant.member_id]?.name || aliases[participant.member_id] || ''
   )).filter((name) => name && name !== 'Someone')
-  if (names.length === readers.length && names.length <= 2) return `Seen by ${names.join(', ')}`
-  return `Seen by ${readers.length}`
+  if (names.length === readers.length && names.length <= 2) return t('Seen by {{names}}', { names: names.join(', ') })
+  return t('Seen by {{count}}', { count: readers.length })
 }
 
 export function groupReactions(rows, memberId) {
