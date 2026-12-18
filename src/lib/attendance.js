@@ -488,7 +488,7 @@ export function exceptionKindLabel(kind) {
   if (kind === 'outside_clock_out') return t("Outside clock out")
   if (kind === 'missed_clock_out') return t("Missed clock out")
   if (kind === 'edit_request') return t("Time change")
-  return 'Request'
+  return t('Request')
 }
 
 export function validateVenueSettings({ lat, lng, radiusM, lateGraceMinutes }) {

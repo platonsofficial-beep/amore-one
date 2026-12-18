@@ -343,9 +343,11 @@ import {
   deleteTaskTemplate,
   generateTasksFromTemplates,
   getTaskTemplates,
+  recordTemplateSkip,
   updateTaskTemplate,
 } from './services/taskTemplateService'
 import { selectTemplatesDueForDate } from './lib/taskTemplateRecurrence'
+import { isReservationConflictNotice } from './lib/reservationConflict'
 import {
   mapTaskFormToOperationsTask,
   presentOperationsTaskForTaskBoard,
@@ -18603,6 +18605,9 @@ function App() {
         activeView === 'today' ? refreshOperationsTasks().catch(() => []) : Promise.resolve([]),
       ])
       if (cancelled) return
+      // Only managers generate template tasks (tasks insert is manager-only
+      // in RLS too); staff opening the board just see what exists.
+      if (!isManagerRole(role)) return
 
       const generationKey = `${activeWorkspaceId}:${currentDateKey}`
       if (templateGenerationKeyRef.current === generationKey) return
@@ -18640,6 +18645,7 @@ function App() {
     refreshTasks,
     refreshTaskTemplates,
     refreshOperationsTasks,
+    role,
   ])
 
   const dashboardNeedsStockSnapshot = shouldLoadOperationalStockSnapshot({
@@ -18995,18 +19001,27 @@ function App() {
 
   useEffect(() => {
     if (!supabase || !activeWorkspaceId) return undefined
+    // Other hosts' creates, edits and deletes refresh this list too,
+    // debounced so a burst of changes refetches once.
+    let timer = null
+    const scheduleRefresh = () => {
+      if (timer) window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        timer = null
+        refreshReservations().catch(() => {})
+      }, 400)
+    }
     const channel = supabase
       .channel(`reservations-online:${activeWorkspaceId}`)
       .on('postgres_changes', {
-        event: 'INSERT',
+        event: '*',
         schema: 'public',
         table: 'reservations',
         filter: `workspace_id=eq.${activeWorkspaceId}`,
-      }, () => {
-        refreshReservations().catch(() => {})
-      })
+      }, scheduleRefresh)
       .subscribe()
     return () => {
+      if (timer) window.clearTimeout(timer)
       supabase.removeChannel(channel)
     }
   }, [activeWorkspaceId, refreshReservations])
@@ -19016,7 +19031,7 @@ function App() {
 
     const timer = window.setTimeout(() => {
       setReservationNotice('')
-    }, 3000)
+    }, isReservationConflictNotice(reservationNotice) ? 10000 : 3000)
 
     return () => window.clearTimeout(timer)
   }, [reservationNotice, reservationsLoadFailed])
@@ -24753,7 +24768,26 @@ function App() {
         await deleteOperationsTask(activeWorkspaceId, taskId)
         await refreshOperationsTaskSurfaces()
       } else {
+        const deletedTask = tasks.find((task) => `${task.id}` === `${taskId}`)
         await deleteTask(taskId)
+        // A deleted generated task stays deleted for that day: record the
+        // tombstone so generation does not resurrect it on the next open.
+        // Legacy generated tasks have no template link yet: match the
+        // template by title+department so the tombstone still records.
+        const deletedTemplateId = deletedTask?.templateId
+          ?? taskTemplates.find((template) => (
+            `${template.title ?? ''}`.trim().toLowerCase()
+              === `${deletedTask?.title ?? ''}`.trim().toLowerCase()
+            && `${template.department ?? ''}`.trim().toLowerCase()
+              === `${deletedTask?.department ?? ''}`.trim().toLowerCase()
+          ))?.id
+        if (deletedTask && deletedTemplateId) {
+          await recordTemplateSkip({
+            workspaceId: activeWorkspaceId,
+            templateId: deletedTemplateId,
+            dueDate: deletedTask.dueDate,
+          }).catch(() => {})
+        }
         await refreshTasks()
       }
       setTasksNotice('Task deleted.')

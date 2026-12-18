@@ -6,13 +6,14 @@ import {
   venueLocationIsSet,
   weekDateKeys,
 } from '../lib/attendance'
+import { getWeekStartDate } from '../lib/weekUtils'
+import { getWeekSchedulePublicationState } from './schedulePublicationService'
 
 const SETTINGS_TABLE = 'workspace_attendance_settings'
 const ENTRIES_TABLE = 'attendance_entries'
 const BREAKS_TABLE = 'attendance_breaks'
 const EXCEPTIONS_TABLE = 'attendance_exceptions'
 const AUDIT_TABLE = 'attendance_audit'
-const SHIFTS_TABLE = 'shifts'
 
 function requireWorkspaceId(workspaceId) {
   const normalized = `${workspaceId ?? ''}`.trim()
@@ -88,7 +89,30 @@ export async function loadAttendanceExceptions(workspaceId, { status = 'pending'
     .eq('workspace_id', id)
   if (status) query = query.eq('status', status)
   if (`${memberId ?? ''}`.trim()) query = query.eq('member_id', `${memberId}`.trim())
-  return unwrap(await query.order('created_at', { ascending: true })) ?? []
+  const exceptions = unwrap(await query.order('created_at', { ascending: true })) ?? []
+  if (exceptions.length === 0) return exceptions
+
+  // Requests used to show as anonymous "Team member": the exception row has
+  // no name, so resolve member display names (and the linked employee)
+  // in one extra read instead of guessing a foreign-key join name.
+  const memberIds = [...new Set(exceptions.map((row) => `${row.member_id ?? ''}`).filter(Boolean))]
+  let membersById = new Map()
+  if (memberIds.length > 0) {
+    const { data: members } = await client
+      .from('workspace_members')
+      .select('id, display_name, employee_id')
+      .eq('workspace_id', id)
+      .in('id', memberIds)
+    membersById = new Map((members ?? []).map((member) => [`${member.id}`, member]))
+  }
+  return exceptions.map((row) => {
+    const member = membersById.get(`${row.member_id ?? ''}`)
+    return {
+      ...row,
+      employee_id: row.employee_id ?? member?.employee_id ?? null,
+      member: member ? { display_name: member.display_name ?? '' } : row.member ?? null,
+    }
+  })
 }
 
 export async function loadAttendanceAudit(entryId) {
@@ -102,15 +126,45 @@ export async function loadAttendanceAudit(entryId) {
     .order('changed_at', { ascending: false })) ?? []
 }
 
+/**
+ * Scheduled shifts for attendance come from the PUBLISHED schedule only.
+ * Draft shifts (the editable `shifts` table) must not mark anyone late or
+ * no-show before the manager publishes the week.
+ */
 export async function loadAttendanceShifts(workspaceId, fromDate, toDate) {
-  const client = requireClient()
   const id = requireWorkspaceId(workspaceId)
-  return unwrap(await client
-    .from(SHIFTS_TABLE)
-    .select('id, workspace_id, employee_id, role, area, shift_date, start_time, end_time')
-    .eq('workspace_id', id)
-    .gte('shift_date', fromDate)
-    .lte('shift_date', toDate)) ?? []
+  const from = `${fromDate ?? ''}`.slice(0, 10)
+  const to = `${toDate ?? ''}`.slice(0, 10)
+  if (!from || !to) return []
+
+  const weekStarts = []
+  let cursor = getWeekStartDate(from)
+  while (cursor <= to) {
+    weekStarts.push(cursor)
+    cursor = addDaysToDateKey(cursor, 7)
+  }
+
+  const snapshots = await Promise.all(
+    weekStarts.map((weekStart) => getWeekSchedulePublicationState(weekStart, id)
+      .catch(() => ({ publication: null, publishedShifts: [] }))),
+  )
+
+  return snapshots.flatMap((snapshot) => {
+    if (snapshot?.publication?.status !== 'published') return []
+    return (snapshot.publishedShifts ?? [])
+      .map((shift) => ({
+        id: shift.id,
+        workspace_id: id,
+        employee_id: shift.employeeId ?? shift.employee_id ?? null,
+        role: shift.role ?? '',
+        area: shift.area ?? '',
+        shift_date: `${shift.date ?? shift.shift_date ?? ''}`.slice(0, 10),
+        start_time: shift.startTime ?? shift.start_time ?? '',
+        end_time: shift.endTime ?? shift.end_time ?? '',
+        status: shift.status ?? 'Scheduled',
+      }))
+      .filter((shift) => shift.shift_date >= from && shift.shift_date <= to)
+  })
 }
 
 export function attendanceRange(now = new Date(), timeZone = '') {

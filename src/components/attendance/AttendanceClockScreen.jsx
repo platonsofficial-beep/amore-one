@@ -51,7 +51,7 @@ import { withDemoAttendance } from '../../lib/demoAttendance'
 
 function formatForgotSince(isoValue, timeZone) {
   const date = new Date(isoValue)
-  if (Number.isNaN(date.getTime())) return 'earlier'
+  if (Number.isNaN(date.getTime())) return t('earlier')
   try {
     return new Intl.DateTimeFormat(uiLocale('en-GB'), {
       weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false,
@@ -436,7 +436,7 @@ export function AttendanceClockScreen({
         <div className="attendance-clock-banner is-alert attendance-clock-forgot" role="alert">
           <strong>{ON_SHIFT_TEXT.forgot}</strong>
           <span>
-            You clocked in {formatForgotSince(openEntry.clock_in_at, timeZone)} and never clocked out.{' '}
+            {t("You clocked in {{when}} and never clocked out.", { when: formatForgotSince(openEntry.clock_in_at, timeZone) })}{' '}
             {isManager
               ? t("Clock out, then correct the hours in Time clock.")
               : t("Clock out, then request a time change so your manager can fix the hours.")}

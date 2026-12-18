@@ -14,6 +14,7 @@ import {
   fromDateTimeLocalValue,
   indexBreaksByEntry,
   isOpenBreak,
+  isForgottenClockIn,
   isOpenEntry,
   lateTodayDetail,
   minutesAfterShiftStart,
@@ -36,7 +37,7 @@ import {
 } from '../../services/attendanceService'
 import { PersonAvatar } from '../identity/PersonAvatar'
 import { HoursReview } from './HoursReview'
-import { t } from '../../i18n/i18n'
+import { t, uiLocale } from '../../i18n/i18n'
 
 function AttendanceFace({ employeeId = '', memberId = '', name = '' }) {
   return (
@@ -63,6 +64,17 @@ export function entryPersonName(entry, employees) {
   return memberName || t("Team member")
 }
 
+function formatEntryDateTime(value, timeZone) {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toLocaleString(uiLocale('en-GB'), {
+    weekday: 'short', day: 'numeric', month: 'short',
+    hour: '2-digit', minute: '2-digit', hour12: false,
+    timeZone: timeZone || 'Europe/Nicosia',
+  })
+}
+
 export function AttendanceBoard({
   workspaceId = '',
   actorMemberId = '',
@@ -71,10 +83,11 @@ export function AttendanceBoard({
   employees = [],
   initialTab = 'today',
   hoursFixture = null,
+  fixture = null,
 }) {
-  const [entries, setEntries] = useState([])
-  const [breaks, setBreaks] = useState([])
-  const [exceptions, setExceptions] = useState([])
+  const [entries, setEntries] = useState(fixture?.entries ?? [])
+  const [breaks, setBreaks] = useState(fixture?.breaks ?? [])
+  const [exceptions, setExceptions] = useState(fixture?.exceptions ?? [])
   const [shifts, setShifts] = useState([])
   const [graceMinutes, setGraceMinutes] = useState(DEFAULT_LATE_GRACE_MINUTES)
   const [settingsRow, setSettingsRow] = useState(null)
@@ -88,7 +101,7 @@ export function AttendanceBoard({
   const [fixClockOut, setFixClockOut] = useState('')
   const [fixNote, setFixNote] = useState('')
   const [audit, setAudit] = useState([])
-  const [now, setNow] = useState(() => new Date())
+  const [now, setNow] = useState(() => fixture?.now ?? new Date())
   const [tab, setTab] = useState(initialTab === 'hours' ? 'hours' : 'today')
   const [pendingHours, setPendingHours] = useState(0)
 
@@ -114,6 +127,7 @@ export function AttendanceBoard({
   }, [timeZone, workspaceId])
 
   useEffect(() => {
+    if (fixture) return undefined
     let cancelled = false
     reload().catch((error) => {
       if (!cancelled) setLoadError(attendanceErrorMessage(error))
@@ -121,7 +135,7 @@ export function AttendanceBoard({
     return () => {
       cancelled = true
     }
-  }, [reload])
+  }, [fixture, reload])
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 30000)
@@ -136,7 +150,8 @@ export function AttendanceBoard({
   const todayKey = dateKeyInZone(now, timeZone)
   const range = attendanceRange(now, timeZone)
 
-  const workingNow = entries.filter((entry) => isOpenEntry(entry))
+  const forgottenEntries = entries.filter((entry) => isForgottenClockIn(entry, now))
+  const workingNow = entries.filter((entry) => isOpenEntry(entry) && !isForgottenClockIn(entry, now))
 
   const lateRows = useMemo(() => {
     const rows = []
@@ -147,7 +162,7 @@ export function AttendanceBoard({
           name: entryPersonName(entry, employees),
           employeeId: entry.employee_id,
           memberId: entry.member_id,
-          detail: `Late by ${entry.late_minutes ?? 0} min`,
+          detail: t('Late by {{count}} min', { count: entry.late_minutes ?? 0 }),
         })
       }
     }
@@ -170,7 +185,7 @@ export function AttendanceBoard({
       if (status !== 'not-clocked-in' && status !== 'no-show') continue
       rows.push({
         id: `shift-${shift.id}`,
-        name: personName(employees, shift.employee_id),
+        name: personName(employees, shift.employee_id, t('Team member')),
         employeeId: shift.employee_id,
         detail: lateTodayDetail(shift, status, minutesAfterShiftStart(shift, now, timeZone)),
       })
@@ -184,7 +199,7 @@ export function AttendanceBoard({
       if (!range.dates.includes(shiftDateKey(shift))) continue
       const key = `${shift.employee_id ?? ''}`
       if (!key) continue
-      keys.set(key, { name: personName(employees, key), employeeId: shift.employee_id, memberId: '' })
+      keys.set(key, { name: personName(employees, key, t('Team member')), employeeId: shift.employee_id, memberId: '' })
     }
     for (const entry of entries) {
       if (!range.dates.includes(`${entry.work_date ?? ''}`.slice(0, 10)) && !isOpenEntry(entry)) continue
@@ -214,11 +229,11 @@ export function AttendanceBoard({
   async function decide(exception, approve) {
     const note = `${notes[exception.id] ?? ''}`.trim()
     if (!note) {
-      setNotice('Add a note before you approve or reject.')
+      setNotice(t('Add a note before you approve or reject.'))
       return
     }
     if (!canDecideOwnAttendance({ isOwner, actorMemberId, targetMemberId: exception.member_id })) {
-      setNotice('You cannot approve your own request. The owner can.')
+      setNotice(t('You cannot approve your own request. The owner can.'))
       return
     }
     setBusyId(exception.id)
@@ -236,12 +251,16 @@ export function AttendanceBoard({
 
   function openFix(entry) {
     if (!canDecideOwnAttendance({ isOwner, actorMemberId, targetMemberId: entry.member_id })) {
-      setNotice('You cannot change your own time. The owner can.')
+      setNotice(t('You cannot change your own time. The owner can.'))
       return
     }
     setFixEntry(entry)
     setFixClockIn(toDateTimeLocalValue(entry.clock_in_at, timeZone))
-    setFixClockOut(toDateTimeLocalValue(entry.clock_out_at, timeZone))
+    // Forgotten clock-out: suggest clock-in + 8h; the manager picks the
+    // real date/time before saving.
+    const suggestedOut = entry.clock_out_at
+      ?? new Date(new Date(entry.clock_in_at).getTime() + 8 * 60 * 60 * 1000).toISOString()
+    setFixClockOut(toDateTimeLocalValue(suggestedOut, timeZone))
     setFixNote('')
     setAudit([])
     loadAttendanceAudit(entry.id).then(setAudit).catch(() => setAudit([]))
@@ -251,7 +270,7 @@ export function AttendanceBoard({
     event.preventDefault()
     const note = fixNote.trim()
     if (!note) {
-      setNotice('Add a note so the change is recorded.')
+      setNotice(t('Add a note so the change is recorded.'))
       return
     }
     setBusyId(fixEntry.id)
@@ -262,7 +281,7 @@ export function AttendanceBoard({
         clockOutAt: fixClockOut ? fromDateTimeLocalValue(fixClockOut, timeZone) : null,
         note,
       })
-      setNotice('Time updated.')
+      setNotice(t('Time updated.'))
       setFixEntry(null)
       await reload()
     } catch (error) {
@@ -296,6 +315,36 @@ export function AttendanceBoard({
         />
       ) : null}
       {tab === 'hours' ? null : (<>
+
+      {forgottenEntries.length > 0 ? (
+        <article className="attendance-panel attendance-forgotten" aria-label={t("Forgotten clock-out")}>
+          <h3>⚠ {t("Forgotten clock-out")}</h3>
+          <ul className="attendance-list">
+            {forgottenEntries.map((entry) => (
+              <li key={entry.id}>
+                <AttendanceFace
+                  employeeId={entry.employee_id}
+                  memberId={entry.member_id}
+                  name={entryPersonName(entry, employees)}
+                />
+                <span className="attendance-pill is-gold">{t("Forgotten clock-out")}</span>
+                <span>
+                  {t("Clocked in {{when}} · still open ({{hours}})", {
+                    when: formatEntryDateTime(entry.clock_in_at, timeZone),
+                    hours: formatHoursMinutes(actualWorkedMinutes(entry, breaksByEntry[entry.id] ?? [], now)),
+                  })}
+                </span>
+                <span>{t("No clock-out recorded. Close it with the real date and time.")}</span>
+                <div className="attendance-row-actions">
+                  <button type="button" className="attendance-choice" onClick={() => openFix(entry)}>
+                    {t("Close with date and time")}
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </article>
+      ) : null}
 
       <div className="attendance-board-grid">
         <article className="attendance-panel" aria-label={t("Working now")}>
@@ -351,6 +400,19 @@ export function AttendanceBoard({
                     name={entryPersonName(exception, employees)}
                   />
                   <span>{exceptionKindLabel(exception.kind)}</span>
+                  <span>{formatEntryDateTime(exception.proposed_clock_in_at ?? exception.created_at, timeZone)}</span>
+                  {exception.proposed_clock_in_at || exception.proposed_clock_out_at ? (
+                    <span>
+                      {t("Clock in")} {exception.proposed_clock_in_at ? formatEntryDateTime(exception.proposed_clock_in_at, timeZone) : '—'}
+                      {' · '}
+                      {t("Clock out")} {exception.proposed_clock_out_at ? formatEntryDateTime(exception.proposed_clock_out_at, timeZone) : t("No clock-out recorded")}
+                    </span>
+                  ) : null}
+                  {exception.kind === 'missed_clock_out'
+                    && !exception.proposed_clock_in_at
+                    && !exception.proposed_clock_out_at ? (
+                    <span>{t("No clock-out recorded")}</span>
+                  ) : null}
                   {exception.distance_m != null ? <span>{t('About {{distance}} m away', { distance: exception.distance_m })}</span> : null}
                   {exception.reason ? <span>{exception.reason}</span> : null}
                   {allowed ? (
@@ -421,7 +483,8 @@ export function AttendanceBoard({
             <ul className="attendance-list">
               {personEntries.map((entry) => (
                 <li key={entry.id}>
-                  <strong>{formatClockTime(entry.clock_in_at, timeZone)}–{entry.clock_out_at ? formatClockTime(entry.clock_out_at, timeZone) : t('now')}</strong>
+                  <strong>{formatEntryDateTime(entry.clock_in_at, timeZone)}–{entry.clock_out_at ? formatClockTime(entry.clock_out_at, timeZone) : t('now')}</strong>
+                  {isForgottenClockIn(entry, now) ? <span className="attendance-pill is-gold">{t("Forgotten clock-out")}</span> : null}
                   <span>{formatHoursMinutes(actualWorkedMinutes(entry, breaksByEntry[entry.id] ?? [], now))}</span>
                   <button type="button" className="attendance-text-btn" onClick={() => openFix(entry)}>
                     ✎ {t('Fix time')}

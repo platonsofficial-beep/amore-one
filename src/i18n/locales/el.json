@@ -5211,5 +5211,22 @@
   "{{count}} storages": "{{count}} αποθήκες",
   "{{count}} storages_one": "{{count}} αποθήκη",
   "{{count}} storages_other": "{{count}} αποθήκες",
-  "Warning: only {{comparable}} of {{total}} products are comparable — this result is not reliable. Compare counts that cover the same storages.": "Προσοχή: μόνο {{comparable}} από {{total}} είδη είναι συγκρίσιμα — το αποτέλεσμα δεν είναι αξιόπιστο. Σύγκρινε καταμετρήσεις που καλύπτουν τις ίδιες αποθήκες."
+  "Warning: only {{comparable}} of {{total}} products are comparable — this result is not reliable. Compare counts that cover the same storages.": "Προσοχή: μόνο {{comparable}} από {{total}} είδη είναι συγκρίσιμα — το αποτέλεσμα δεν είναι αξιόπιστο. Σύγκρινε καταμετρήσεις που καλύπτουν τις ίδιες αποθήκες.",
+  "Table {{table}} is already booked at {{time}} for {{guest}}. Choose another table or time.": "Το τραπέζι {{table}} είναι ήδη κρατημένο στις {{time}} για {{guest}}. Διάλεξε άλλο τραπέζι ή ώρα.",
+  "Table {{table}} is already booked at {{time}}. Choose another table or time.": "Το τραπέζι {{table}} είναι ήδη κρατημένο στις {{time}}. Διάλεξε άλλο τραπέζι ή ώρα.",
+  "Table {{table}} is already booked then. Choose another table or time.": "Το τραπέζι {{table}} είναι ήδη κρατημένο τότε. Διάλεξε άλλο τραπέζι ή ώρα.",
+  "That table": "Αυτό το τραπέζι",
+  "Forgotten clock-out": "Ξεχασμένη λήξη",
+  "Clocked in {{when}} · still open ({{hours}})": "Έναρξη {{when}} · ακόμη ανοιχτή ({{hours}})",
+  "No clock-out recorded. Close it with the real date and time.": "Δεν καταγράφηκε λήξη. Κλείσ' την με την πραγματική ημερομηνία και ώρα.",
+  "No clock-out recorded": "Δεν καταγράφηκε λήξη",
+  "Close with date and time": "Κλείσιμο με ημερομηνία και ώρα",
+  "Add a note before you approve or reject.": "Πρόσθεσε σημείωση πριν εγκρίνεις ή απορρίψεις.",
+  "Time updated.": "Η ώρα ενημερώθηκε.",
+  "You clocked in {{when}} and never clocked out.": "Έκανες έναρξη {{when}} και δεν έκανες ποτέ λήξη.",
+  "earlier": "νωρίτερα",
+  "Does not repeat": "Δεν επαναλαμβάνεται",
+  "Repeat": "Επανάληψη",
+  "When this task is completed, the next copy is created automatically.": "Όταν ολοκληρωθεί αυτή η εργασία, το επόμενο αντίγραφο δημιουργείται αυτόματα.",
+  "Request": "Αίτημα"
 }

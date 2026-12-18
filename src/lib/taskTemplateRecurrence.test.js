@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { selectTemplatesDueForDate } from './taskTemplateRecurrence'
+import { nextRepeatDueDate, selectTemplatesDueForDate } from './taskTemplateRecurrence'
 
 const TODAY = '2026-10-26'
 
@@ -50,5 +50,42 @@ describe('selectTemplatesDueForDate', () => {
     ], [], TODAY)
 
     expect(due).toEqual([])
+  })
+
+  it('dedupes by template and date even after the template is renamed', () => {
+    const due = selectTemplatesDueForDate([
+      { id: 7, title: 'new name', department: 'bar', recurrence: 'daily' },
+    ], [
+      { title: 'old name', department: 'bar', dueDate: TODAY, templateId: 7 },
+    ], TODAY)
+    expect(due).toEqual([])
+  })
+
+  it('does not resurrect a task deleted for today', () => {
+    const due = selectTemplatesDueForDate([
+      { id: 7, title: 'bar opening', department: 'bar', recurrence: 'daily' },
+    ], [], TODAY, [{ templateId: 7, dueDate: TODAY }])
+    expect(due).toEqual([])
+  })
+
+  it('weekly tombstone covers the whole week', () => {
+    const due = selectTemplatesDueForDate([
+      { id: 8, title: 'deep clean', department: 'service', recurrence: 'weekly' },
+    ], [], '2026-10-28', [{ templateId: 8, dueDate: '2026-10-26' }])
+    expect(due).toEqual([])
+  })
+})
+
+describe('nextRepeatDueDate', () => {
+  it('advances daily, weekly and monthly', () => {
+    expect(nextRepeatDueDate('daily', '2026-12-31')).toBe('2027-01-01')
+    expect(nextRepeatDueDate('weekly', '2026-12-24')).toBe('2026-12-31')
+    expect(nextRepeatDueDate('monthly', '2026-01-31')).toBe('2026-02-28')
+    expect(nextRepeatDueDate('monthly', '2026-12-15')).toBe('2027-01-15')
+  })
+
+  it('returns empty for non-repeating tasks', () => {
+    expect(nextRepeatDueDate('', '2026-12-24')).toBe('')
+    expect(nextRepeatDueDate('daily', '')).toBe('')
   })
 })

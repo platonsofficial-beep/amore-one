@@ -204,16 +204,20 @@ export function OperationsTaskFormModal({
             ))}
           </div>
 
-          <label className="form-field full-width operations-repeat-placeholder">
-            <span>{t("Repeat rules")}</span>
-            <input
-              value=""
-              disabled
-              placeholder={t("Coming soon — daily, weekly, and shift-based repeats")}
+          <label className="form-field full-width">
+            <span>{t("Repeat")}</span>
+            <select
+              value={form.repeatRule ?? ''}
+              onChange={(event) => setForm((current) => ({ ...current, repeatRule: event.target.value }))}
               aria-describedby="operations-repeat-help"
-            />
+            >
+              <option value="">{t("Does not repeat")}</option>
+              <option value="daily">{t("Daily")}</option>
+              <option value="weekly">{t("Weekly")}</option>
+              <option value="monthly">{t("Monthly")}</option>
+            </select>
             <span id="operations-repeat-help" className="operations-field-help">
-              {t("Repeat scheduling will be available in a future update.")}
+              {t("When this task is completed, the next copy is created automatically.")}
             </span>
           </label>
 

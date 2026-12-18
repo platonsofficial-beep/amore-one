@@ -5,6 +5,12 @@ const { rpcMock, fromMock } = vi.hoisted(() => ({
   fromMock: vi.fn(),
 }))
 
+const { publicationMock } = vi.hoisted(() => ({ publicationMock: vi.fn() }))
+
+vi.mock('./schedulePublicationService', () => ({
+  getWeekSchedulePublicationState: (...args) => publicationMock(...args),
+}))
+
 vi.mock('../lib/supabaseClient', () => ({
   supabase: {
     rpc: (...args) => rpcMock(...args),
@@ -19,6 +25,8 @@ import {
   editEntry,
   endBreak,
   loadAttendanceEntries,
+  loadAttendanceExceptions,
+  loadAttendanceShifts,
   requestEdit,
   reviewBulkApprove,
   reviewEntry,
@@ -46,6 +54,7 @@ describe('attendance RPCs', () => {
   beforeEach(() => {
     rpcMock.mockReset()
     fromMock.mockReset()
+    publicationMock.mockReset()
     rpcMock.mockResolvedValue({ data: { ok: true }, error: null })
   })
 
@@ -157,5 +166,53 @@ describe('attendance RPCs', () => {
     expect(fromMock).toHaveBeenCalledWith('attendance_entries')
     expect(builder.eq).toHaveBeenCalledWith('workspace_id', 'ws-1')
     expect(builder.eq).toHaveBeenCalledWith('member_id', 'member-1')
+  })
+
+  it('reads scheduled shifts from the published schedule only, never drafts', async () => {
+    publicationMock.mockImplementation(async (weekStart) => (
+      weekStart === '2026-10-26'
+        ? {
+          publication: { status: 'published' },
+          publishedShifts: [{
+            id: 'pub-1', employeeId: 'emp-1', date: '2026-10-27',
+            startTime: '17:00', endTime: '23:00', role: 'Service', area: 'Floor',
+          }],
+        }
+        : {
+          publication: { status: 'draft' },
+          publishedShifts: [{
+            id: 'draft-1', employeeId: 'emp-2', date: '2026-10-25',
+            startTime: '17:00', endTime: '23:00', role: 'Service', area: 'Floor',
+          }],
+        }
+    ))
+
+    const shifts = await loadAttendanceShifts('ws-1', '2026-10-25', '2026-11-01')
+
+    expect(shifts.map((shift) => shift.id)).toEqual(['pub-1'])
+    expect(shifts[0]).toMatchObject({
+      employee_id: 'emp-1', shift_date: '2026-10-27',
+      start_time: '17:00', end_time: '23:00',
+    })
+    expect(fromMock).not.toHaveBeenCalledWith('shifts')
+  })
+
+  it('resolves requester names for pending exceptions', async () => {
+    const exceptionBuilder = query({
+      data: [{ id: 'ex-1', member_id: 'member-1', kind: 'missed_clock_out' }],
+      error: null,
+    })
+    const memberBuilder = query({
+      data: [{ id: 'member-1', display_name: 'Maria Papas', employee_id: 'emp-1' }],
+      error: null,
+    })
+    fromMock.mockImplementation((table) => (
+      table === 'workspace_members' ? memberBuilder : exceptionBuilder
+    ))
+
+    const exceptions = await loadAttendanceExceptions('ws-1', { status: 'pending' })
+
+    expect(exceptions[0].member.display_name).toBe('Maria Papas')
+    expect(exceptions[0].employee_id).toBe('emp-1')
   })
 })

@@ -5211,5 +5211,22 @@
   "{{count}} storages": "{{count}} storages",
   "{{count}} storages_one": "{{count}} storage",
   "{{count}} storages_other": "{{count}} storages",
-  "Warning: only {{comparable}} of {{total}} products are comparable — this result is not reliable. Compare counts that cover the same storages.": "Warning: only {{comparable}} of {{total}} products are comparable — this result is not reliable. Compare counts that cover the same storages."
+  "Warning: only {{comparable}} of {{total}} products are comparable — this result is not reliable. Compare counts that cover the same storages.": "Warning: only {{comparable}} of {{total}} products are comparable — this result is not reliable. Compare counts that cover the same storages.",
+  "Table {{table}} is already booked at {{time}} for {{guest}}. Choose another table or time.": "Table {{table}} is already booked at {{time}} for {{guest}}. Choose another table or time.",
+  "Table {{table}} is already booked at {{time}}. Choose another table or time.": "Table {{table}} is already booked at {{time}}. Choose another table or time.",
+  "Table {{table}} is already booked then. Choose another table or time.": "Table {{table}} is already booked then. Choose another table or time.",
+  "That table": "That table",
+  "Forgotten clock-out": "Forgotten clock-out",
+  "Clocked in {{when}} · still open ({{hours}})": "Clocked in {{when}} · still open ({{hours}})",
+  "No clock-out recorded. Close it with the real date and time.": "No clock-out recorded. Close it with the real date and time.",
+  "No clock-out recorded": "No clock-out recorded",
+  "Close with date and time": "Close with date and time",
+  "Add a note before you approve or reject.": "Add a note before you approve or reject.",
+  "Time updated.": "Time updated.",
+  "You clocked in {{when}} and never clocked out.": "You clocked in {{when}} and never clocked out.",
+  "earlier": "earlier",
+  "Does not repeat": "Does not repeat",
+  "Repeat": "Repeat",
+  "When this task is completed, the next copy is created automatically.": "When this task is completed, the next copy is created automatically.",
+  "Request": "Request"
 }
