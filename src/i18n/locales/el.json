@@ -5598,5 +5598,8 @@
   "{{count}} tables selected_one": "{{count}} τραπέζι επιλεγμένο",
   "{{count}} tables selected_other": "{{count}} τραπέζια επιλεγμένα",
   "{{count}} visit_one": "{{count}} επίσκεψη",
-  "{{count}} visit_other": "{{count}} επισκέψεις"
+  "{{count}} visit_other": "{{count}} επισκέψεις",
+  "{{count}} working now (summary)": "{{count}} δουλεύουν τώρα",
+  "{{count}} working now (summary)_one": "{{count}} δουλεύει τώρα",
+  "{{count}} working now (summary)_other": "{{count}} δουλεύουν τώρα"
 }

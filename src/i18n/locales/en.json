@@ -4325,9 +4325,9 @@
   "Push permission body": "ONE will send notifications for shifts, messages, and tasks. You can turn them off at any time in the device settings.",
   "I agree": "I agree",
   "+ Add Employee": "+ Add Employee",
-  "{{count}} working now": "{{count}} working now",
-  "{{count}} working now_one": "{{count}} working now",
-  "{{count}} working now_other": "{{count}} working now",
+  "{{count}} working now": "{{count}} Working now",
+  "{{count}} working now_one": "{{count}} Working now",
+  "{{count}} working now_other": "{{count}} Working now",
   "{{count}} department": "{{count}} Departments",
   "{{count}} department_one": "{{count}} Department",
   "{{count}} department_other": "{{count}} Departments",
@@ -5598,5 +5598,8 @@
   "{{count}} tables selected_one": "{{count}} table selected",
   "{{count}} tables selected_other": "{{count}} tables selected",
   "{{count}} visit_one": "{{count}} visit",
-  "{{count}} visit_other": "{{count}} visits"
+  "{{count}} visit_other": "{{count}} visits",
+  "{{count}} working now (summary)": "{{count}} working now",
+  "{{count}} working now (summary)_one": "{{count}} working now",
+  "{{count}} working now (summary)_other": "{{count}} working now"
 }

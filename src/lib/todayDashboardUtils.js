@@ -318,7 +318,7 @@ export function formatTeamTodayCollapsedSummary({
   const workingMatch = `${teamStatus.scheduleValue ?? ''}`.match(/(\d+)/)
   const workingCount = workingMatch ? Number(workingMatch[1]) : 0
   const workingLabel = workingCount > 0
-    ? t('{{count}} working now', { count: workingCount })
+    ? t('{{count}} working now (summary)', { count: workingCount })
     : t("No one on shift yet")
 
   const coverageLabel = teamStatus.coverageTone === 'ok'
