@@ -1,8 +1,8 @@
 import { t, uiLocale } from '../i18n/i18n'
 import { selectScheduleIssues } from './operationalSnapshotUtils'
 import {
+  countsTowardBookingsAndCovers,
   getHostStatusGroupId,
-  isOperationalReservation,
   isReservationInHouseStatus,
   normalizeReservationStatus,
 } from './reservationHostStatus'
@@ -110,7 +110,10 @@ export function buildReservationsReport(
       timeZone,
     ))
     : []
-  const operational = scoped.filter((reservation) => isOperationalReservation(reservation))
+  // Bookings/guests: the one definition (countsTowardBookingsAndCovers),
+  // same as Today and Reservations. Checked Out guests did come, so they
+  // stay counted — Insights used to drop them and disagree with Today.
+  const counted = scoped.filter((reservation) => countsTowardBookingsAndCovers(reservation))
 
   let guests = 0
   let inHouse = 0
@@ -118,7 +121,7 @@ export function buildReservationsReport(
   let cancelled = 0
   let noShow = 0
 
-  operational.forEach((reservation) => {
+  counted.forEach((reservation) => {
     const partySize = Number(reservation.guests)
     if (Number.isFinite(partySize) && partySize > 0) {
       guests += partySize
@@ -134,7 +137,7 @@ export function buildReservationsReport(
   })
 
   const metrics = {
-    bookings: operational.length,
+    bookings: counted.length,
     guests,
     inHouse,
     completed,

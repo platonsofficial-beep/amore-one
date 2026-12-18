@@ -6,6 +6,7 @@ import { getReservationOperationalPhase } from './floorTableOperationalState'
 import {
   isReservationInHouseStatus,
   normalizeReservationStatus,
+  reservationOccupiesFloorTables,
 } from './reservationHostStatus'
 import {
   buildHostQueueScopeReservations,
@@ -19,14 +20,14 @@ const EXPECTED_EXCLUDED_STATUS_IDS = new Set([
   'Rejected',
 ])
 
-const RESERVED_DAY_STATUS_IDS = new Set([
-  'Pending',
-  'Confirmed',
-  'Checked In',
-  'Walk In',
-  'Late Booking',
-  'Waiting',
-])
+/**
+ * Free tables definition (Package F): a published table is free when no
+ * reservation that day holds it. A reservation holds its tables while it
+ * occupies the floor (reservationOccupiesFloorTables: Pending, Waiting,
+ * Not Confirmed, Confirmed, Late Booking, Checked In (Partial),
+ * Checked In, Walk In). Checked Out / Cancelled / Not Shown / Rejected
+ * release the table. Every free/reserved table count uses this.
+ */
 
 const SEATED_TABLE_STATUS_IDS = new Set([
   'Checked In',
@@ -42,8 +43,7 @@ export function isReservationExpectedForServiceMetrics(reservation) {
 }
 
 export function isReservationReservedForDayMetrics(reservation) {
-  const status = normalizeReservationStatus(reservation?.status)
-  return RESERVED_DAY_STATUS_IDS.has(status)
+  return reservationOccupiesFloorTables(reservation?.status)
 }
 
 export function isReservationSeatedForTableMetrics(reservation) {

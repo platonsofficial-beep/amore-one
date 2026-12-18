@@ -263,6 +263,25 @@ export function isOperationalReservation(reservation) {
   return isOperationalReservationStatus(reservation?.status)
 }
 
+/**
+ * The one bookings/guests/covers definition (Package F, 2026-12-18 audit).
+ * A booking counts toward the day's bookings, guests and covers unless the
+ * guest is not coming: Cancelled, Not Shown or Rejected. Checked Out
+ * bookings DID come, so they stay in the count all day — Today, the
+ * Reservations screens and Insights must all use this, never a local
+ * status list. (isOperationalReservation above is a different question:
+ * "still to serve", so it also drops Checked Out.)
+ */
+const NOT_COMING_STATUS_IDS = new Set(['Cancelled', 'Not Shown', 'Rejected'])
+
+export function countsTowardBookingsAndCovers(reservation) {
+  return !NOT_COMING_STATUS_IDS.has(normalizeReservationStatus(reservation?.status))
+}
+
+export function isNotComingReservationStatus(status) {
+  return NOT_COMING_STATUS_IDS.has(normalizeReservationStatus(status))
+}
+
 export function isReservationInHouseStatus(status) {
   return IN_HOUSE_STATUS_IDS.has(normalizeReservationStatus(status))
 }

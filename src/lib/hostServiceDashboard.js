@@ -1,4 +1,7 @@
-import { getConflictingUnitIds } from './reservationTableOptions'
+import {
+  getReservationSeatingAssignment,
+  seatingUnitMatchesFloorUnit,
+} from './seatingAssignment'
 import {
   HOST_ALERT_TYPES,
   getHostReservationAlertReasons,
@@ -7,6 +10,7 @@ import {
   WAITING_TOO_LONG_MINUTES,
 } from './reservationServiceIntelligence'
 import {
+  countsTowardBookingsAndCovers,
   getHostListGroupId,
   isReservationInHouse,
   isReservationLate,
@@ -14,6 +18,7 @@ import {
   isTerminalReservationStatus,
   isUpcomingReservationStatus,
   normalizeReservationStatus,
+  reservationOccupiesFloorTables,
 } from './reservationHostStatus'
 import { parseReservationTimeToMinutes } from './timeFormatUtils'
 
@@ -121,11 +126,10 @@ export function buildHostServiceDashboard({
     const status = normalizeReservationStatus(reservation?.status)
     const guests = Math.max(0, Number(reservation?.guests) || 0)
 
-    if (!isTerminalReservationStatus(status) || status === 'Checked Out') {
+    // Bookings/guests: the one definition (countsTowardBookingsAndCovers),
+    // same as Today and Insights — Checked Out stays counted.
+    if (countsTowardBookingsAndCovers(reservation)) {
       totalReservations += 1
-    }
-
-    if (!['Cancelled', 'Not Shown', 'Rejected'].includes(status)) {
       expectedGuests += guests
     }
 
@@ -155,22 +159,28 @@ export function buildHostServiceDashboard({
   })
 
   const remainingGuests = Math.max(0, expectedGuests - arrivedGuests - seatedGuests)
-  const tables = layout?.tables ?? []
+  const tables = layout?.tables ?? layout?.units ?? []
   const totalTables = tables.length
-  let reservedTables = 0
 
-  if (selectedSeating) {
-    const conflicts = getConflictingUnitIds(reservations, todayKey, selectedSeating.startTime, {
-      seatingId: selectedSeating.id,
-      durationMinutes: selectedSeating.durationMinutes,
-      seatingsById,
-      layout,
+  // Free tables: the one definition (see hostQueueServiceMetrics) — a
+  // published table is free when no floor-occupying reservation today
+  // holds it. Not "total minus this seating's conflicts minus occupied",
+  // which double-subtracted seated tables and changed with the seating.
+  void selectedSeating
+  void seatingsById
+  const reservedTableIds = new Set()
+  reservations.forEach((reservation) => {
+    if (!reservationBelongsToDay(reservation, todayKey)) return
+    if (!reservationOccupiesFloorTables(reservation?.status)) return
+    const assignment = getReservationSeatingAssignment(reservation)
+    ;(assignment?.assignedUnits ?? []).forEach((unit) => {
+      const layoutUnit = tables.find((entry) => seatingUnitMatchesFloorUnit(unit, entry))
+      if (layoutUnit?.id) reservedTableIds.add(String(layoutUnit.id))
     })
-    reservedTables = conflicts.size
-  }
-
+  })
+  const reservedTables = reservedTableIds.size
   const occupiedTables = occupiedTableIds.size
-  const availableTables = Math.max(0, totalTables - reservedTables - occupiedTables)
+  const availableTables = Math.max(0, totalTables - reservedTables)
 
   const peakSeating = seatings
     .filter((seating) => seating?.isActive !== false)
@@ -179,8 +189,7 @@ export function buildHostServiceDashboard({
         if (!reservationBelongsToDay(reservation, todayKey)) return total
         const seatingId = reservation.seatingId ?? reservation.seating_id
         if (`${seatingId}` !== `${seating.id}`) return total
-        const reservationStatus = normalizeReservationStatus(reservation?.status)
-        if (['Cancelled', 'Not Shown', 'Rejected'].includes(reservationStatus)) return total
+        if (!countsTowardBookingsAndCovers(reservation)) return total
         return total + Math.max(0, Number(reservation?.guests) || 0)
       }, 0)
 

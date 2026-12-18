@@ -72,7 +72,7 @@ describe('reportsUtils', () => {
     expect(weekReport.metrics.bookings).toBe(2)
   })
 
-  it('counts bookings the same way Today counts operational reservations', () => {
+  it('counts bookings and guests the same way Today does, Checked Out included', () => {
     const report = buildReservationsReport([
       makeReservation({ id: 'pending', status: 'Pending', guests: 2 }),
       makeReservation({ id: 'seated', status: 'Checked In', guests: 4 }),
@@ -85,8 +85,10 @@ describe('reportsUtils', () => {
       connected: true,
     })
 
-    expect(report.metrics.bookings).toBe(2)
-    expect(report.metrics.guests).toBe(6)
+    // Checked Out guests did come: bookings/guests keep them, exactly like
+    // Today's buildTodayReservationsSummary (Package F).
+    expect(report.metrics.bookings).toBe(3)
+    expect(report.metrics.guests).toBe(9)
     expect(report.metrics.inHouse).toBe(1)
     expect(report.metrics.completed).toBe(1)
     expect(report.metrics.cancelled).toBe(1)

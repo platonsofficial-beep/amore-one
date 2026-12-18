@@ -5,6 +5,7 @@ import { getCurrentDateKey } from './currentDateUtils'
 import { getWeekDateKeys } from './weekUtils'
 import { getWorkspaceNowMinutes } from './employeeTodayStatusUtils'
 import {
+  countsTowardBookingsAndCovers,
   isOperationalReservation,
   isReservationInHouseStatus,
   normalizeReservationStatus,
@@ -327,10 +328,10 @@ export function buildTodayCommandTimeline({
   ))
 }
 
-const TODAY_BOOKING_EXCLUDED = new Set(['Cancelled', 'Not Shown', 'Rejected'])
-
+// Bookings/guests definition lives in reservationHostStatus
+// (countsTowardBookingsAndCovers) so Today, Reservations and Insights agree.
 export function countsTowardTodayBookings(reservation) {
-  return !TODAY_BOOKING_EXCLUDED.has(normalizeReservationStatus(reservation?.status))
+  return countsTowardBookingsAndCovers(reservation)
 }
 
 export function buildTodayReservationsSummary(reservations = [], todayKey = getCurrentDateKey()) {
