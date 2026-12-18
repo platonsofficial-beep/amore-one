@@ -78,7 +78,7 @@ function PublicBookingDateStrip({ dates = [], date = '', timeZone, onDate }) {
           type="button"
           className="public-booking-dates-more"
           aria-label={t('More dates')}
-          onClick={() => scrollByDates(1)}
+          onClick={function handleMoreDates() { scrollByDates(1) }}
         >
           <span aria-hidden="true">›</span>
         </button>

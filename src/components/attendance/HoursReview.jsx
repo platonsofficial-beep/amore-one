@@ -372,10 +372,10 @@ export function HoursReview({
               </tbody>
             </table>
           </div>
-          {monthRows.some((row) => row.excluded > 0) ? (
+          {monthRows.some(function hasExcluded(row) { return row.excluded > 0 }) ? (
             <p className="attendance-empty">
               {t('{{count}} entry over 16 hours not counted. Fix the time to include it.', {
-                count: monthRows.reduce((sum, row) => sum + (row.excluded || 0), 0),
+                count: monthRows.reduce(function addExcluded(sum, row) { return sum + (row.excluded || 0) }, 0),
               })}
             </p>
           ) : null}
