@@ -32,7 +32,10 @@ import {
   needsManagerRequest,
   shiftDurationMinutes,
   summarizeHours,
+  clockLocationMode,
   clockNeedsProfileLocation,
+  entryDistance,
+  isNoteRequiredError,
   venueLocationIsSet,
 } from './attendance'
 
@@ -361,5 +364,30 @@ describe('attendance permission gate', () => {
       actorMemberId: 'member-1',
       targetMemberId: 'member-2',
     })).toBe(true)
+  })
+})
+
+describe('clock location mode and distances', () => {
+  it('decides off / no-venue / check from settings', () => {
+    expect(clockLocationMode({ require_location: false, venue_lat: 35, venue_lng: 33 })).toBe('off')
+    expect(clockLocationMode({ require_location: false })).toBe('off')
+    expect(clockLocationMode({ require_location: true })).toBe('no-venue')
+    expect(clockLocationMode(null)).toBe('no-venue')
+    expect(clockLocationMode({ venue_lat: 35, venue_lng: 33 })).toBe('check')
+  })
+
+  it('formats entry distances for the manager board', () => {
+    const entry = { in_inside: true, in_distance_m: 12.4, out_inside: false, out_distance_m: 350 }
+    expect(entryDistance(entry, 'in')).toEqual({ inside: true, metres: 12 })
+    expect(entryDistance(entry, 'out')).toEqual({ inside: false, metres: 350 })
+    expect(entryDistance({}, 'in')).toBeNull()
+    expect(entryDistance(null, 'out')).toBeNull()
+  })
+
+  it('recognises a database note requirement', () => {
+    expect(isNoteRequiredError(new Error('note_required'))).toBe(true)
+    expect(isNoteRequiredError({ reason: 'reason_required' })).toBe(true)
+    expect(isNoteRequiredError(new Error('outside'))).toBe(false)
+    expect(needsManagerRequest({ ok: false, reason: 'note_required' })).toBe(true)
   })
 })

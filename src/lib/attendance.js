@@ -35,7 +35,7 @@ export const DEFAULT_RADIUS_M = 50
 export const DEFAULT_LATE_GRACE_MINUTES = 10
 export const RADIUS_CHOICES_M = [30, 50, 100, 200]
 
-const MANAGER_REQUEST_REASONS = new Set(['outside', 'poor_accuracy', 'no_location'])
+const MANAGER_REQUEST_REASONS = new Set(['outside', 'poor_accuracy', 'no_location', 'note_required'])
 
 export function hasLocationConsent(storage = globalThis.localStorage) {
   try {
@@ -60,6 +60,40 @@ export function venueLocationIsSet(settings) {
   return Number.isFinite(lat) && Number.isFinite(lng)
 }
 
+/**
+ * How a clock in/out must run for these settings:
+ * - 'off': owner turned the location check off — never ask for GPS.
+ * - 'no-venue': check is on but no venue pin — go to the approval
+ *   request (note) path, never send empty coordinates as a normal stamp.
+ * - 'check': read GPS and let the database judge the distance.
+ */
+export function clockLocationMode(settings) {
+  if (settings?.require_location === false) return 'off'
+  if (!venueLocationIsSet(settings)) return 'no-venue'
+  return 'check'
+}
+
+/** True when the database refused a stamp because a note is required. */
+export function isNoteRequiredError(error) {
+  const message = `${error?.message ?? error?.reason ?? ''}`.toLowerCase()
+  return message.includes('note_required') || message.includes('reason_required')
+}
+
+/**
+ * Inside/outside + metres for one stamp of an entry, for the manager
+ * board. Returns null when nothing was recorded (e.g. check was off).
+ */
+export function entryDistance(entry, stamp = 'in') {
+  const inside = stamp === 'out' ? entry?.out_inside : entry?.in_inside
+  const distance = stamp === 'out' ? entry?.out_distance_m : entry?.in_distance_m
+  const metres = distance == null ? null : Number(distance)
+  if (inside == null && (metres == null || !Number.isFinite(metres))) return null
+  return {
+    inside: inside == null ? null : Boolean(inside),
+    metres: metres != null && Number.isFinite(metres) ? Math.round(metres) : null,
+  }
+}
+
 /** The clock geofence is empty, but the business profile already has a pin. */
 export function clockNeedsProfileLocation(settings, profileLat, profileLng) {
   if (venueLocationIsSet(settings)) return false
@@ -73,6 +107,7 @@ export function failureMessage(result) {
     const shown = Number.isFinite(distance) ? distance : '—'
     return t("You're not at the venue (about {{distance}} m away).", { distance: shown })
   }
+  if (reason === 'note_required' || reason === 'reason_required') return t('Add a short note for your manager.')
   if (reason === 'poor_accuracy') return t(POOR_ACCURACY_MESSAGE)
   if (reason === 'no_location') return t(LOCATION_OFF_MESSAGE)
   if (reason === 'already_clocked_in') return t("You are already clocked in.")

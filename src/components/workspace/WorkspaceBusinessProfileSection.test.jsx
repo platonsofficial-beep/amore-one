@@ -321,4 +321,25 @@ describe('WorkspaceBusinessProfileSection save button', () => {
 
     cleanup()
   })
+
+  it('keeps the venue pin when the address is typed by hand', async () => {
+    const onChange = vi.fn()
+    const { container, cleanup } = renderSection({
+      onChange,
+      workspaceProfile: { ...baseProfile, venueAddress: 'Old street 1', venueLat: 35.17, venueLng: 33.36 },
+    })
+    const address = container.querySelector('input[autocomplete="street-address"]')
+    const setValue = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
+    await act(async () => {
+      setValue.call(address, 'New street 2')
+      address.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({
+      venueAddress: 'New street 2',
+      venueLat: 35.17,
+      venueLng: 33.36,
+    }))
+    expect(container.textContent).toContain('Typing the address does not move it')
+    cleanup()
+  })
 })

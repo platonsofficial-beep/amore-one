@@ -5675,5 +5675,21 @@
   "Enter a quantity greater than zero.": "Enter a quantity greater than zero.",
   "Add an email or phone on this supplier to send the order. Print still works.": "Add an email or phone on this supplier to send the order. Print still works.",
   "Add an email on this supplier to send by email.": "Add an email on this supplier to send by email.",
-  "Add a phone on this supplier to send by WhatsApp or Viber.": "Add a phone on this supplier to send by WhatsApp or Viber."
+  "Add a phone on this supplier to send by WhatsApp or Viber.": "Add a phone on this supplier to send by WhatsApp or Viber.",
+  "Add a short note, then send again.": "Add a short note, then send again.",
+  "Inside": "Inside",
+  "Outside": "Outside",
+  "No pin yet. Use the button above while at the venue, or place the pin on the map in Settings, Venue setup.": "No pin yet. Use the button above while at the venue, or place the pin on the map in Settings, Venue setup.",
+  "No problem. Send a note to your manager instead, and your hours will wait for approval.": "No problem. Send a note to your manager instead, and your hours will wait for approval.",
+  "Off: no location is asked at all. Staff clock in and out from anywhere.": "Off: no location is asked at all. Staff clock in and out from anywhere.",
+  "On: staff must be inside the circle to clock in and out. Outside it, they send a note for approval.": "On: staff must be inside the circle to clock in and out. Outside it, they send a note for approval.",
+  "Pin moved. Save to keep it as the venue.": "Pin moved. Save to keep it as the venue.",
+  "Profile saved, but the clock location was not updated. Only the owner can set the clock pin, in Settings, Venue setup.": "Profile saved, but the clock location was not updated. Only the owner can set the clock pin, in Settings, Venue setup.",
+  "Tap the map to move the pin. The circle is the area where staff can clock in.": "Tap the map to move the pin. The circle is the area where staff can clock in.",
+  "Tap the map to place the pin on your venue.": "Tap the map to place the pin on your venue.",
+  "The clock location was saved, but the business profile pin could not be updated. Save the profile again to sync them.": "The clock location was saved, but the business profile pin could not be updated. Save the profile again to sync them.",
+  "The map could not load. You can still tap to place the pin, or type the coordinates below.": "The map could not load. You can still tap to place the pin, or type the coordinates below.",
+  "The profile pin could not be copied to the clock. Set the venue location in Settings, Venue setup.": "The profile pin could not be copied to the clock. Set the venue location in Settings, Venue setup.",
+  "This pin is the same point staff must be at to clock in and out. Typing the address does not move it — move it on the map in Settings, Venue setup.": "This pin is the same point staff must be at to clock in and out. Typing the address does not move it — move it on the map in Settings, Venue setup.",
+  "Venue location map": "Venue location map"
 }

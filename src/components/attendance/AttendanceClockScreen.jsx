@@ -7,7 +7,9 @@ import {
   actualWorkedMinutes,
   attendanceErrorMessage,
   clockInMessage,
+  clockLocationMode,
   clockNeedsProfileLocation,
+  isNoteRequiredError,
   entryReviewStatus,
   clockOutMessage,
   dateKeyInZone,
@@ -165,6 +167,7 @@ export function AttendanceClockScreen({
         }
       } catch (syncError) {
         console.error('[AttendanceClockScreen] profile location sync error:', syncError)
+        setMessage(t('The profile pin could not be copied to the clock. Set the venue location in Settings, Venue setup.'))
       }
     }
     const [entries, shifts] = await Promise.all([
@@ -193,11 +196,12 @@ export function AttendanceClockScreen({
   useEffect(() => {
     if (!previewMode) return undefined
     const today = dateKeyInZone(new Date(), timeZone)
+    const fixture = typeof previewMode === 'object' ? previewMode : {}
     setSnapshot({
-      settings: { venue_lat: 35.185, venue_lng: 33.382 },
-      entries: [],
+      settings: fixture.settings ?? { venue_lat: 35.185, venue_lng: 33.382, require_location: true },
+      entries: fixture.entries ?? [],
       breaks: [],
-      shifts: [{
+      shifts: fixture.shifts ?? [{
         employee_id: employeeId || 'preview-staff',
         shift_date: today,
         start_time: '18:00',
@@ -207,6 +211,8 @@ export function AttendanceClockScreen({
     })
     setSettingsLoaded(true)
     setLoadError('')
+    if (fixture.request) setRequest(fixture.request)
+    if (fixture.message) setMessage(fixture.message)
     return undefined
   }, [employeeId, previewMode, timeZone])
 
@@ -303,15 +309,29 @@ export function AttendanceClockScreen({
     await reload()
   }
 
+  // No venue pin (or consent declined): the stamp goes through the
+  // approval-request note form, never as a silent normal stamp.
+  function offerRequestForm(action, message) {
+    setRequest({ action, coords: null, message })
+    setNote('')
+    setStripExpanded(true)
+  }
+
   async function performClock(action) {
     if (isOffline()) {
       setMessage(OFFLINE_MESSAGE)
       return
     }
+    const mode = clockLocationMode(snapshot.settings)
+    if (settingsLoaded && mode === 'no-venue') {
+      offerRequestForm(action, missingLocation.message)
+      return
+    }
     setBusy(true)
     setMessage('')
     try {
-      if (settingsLoaded && !venueLocationIsSet(snapshot.settings)) {
+      if (mode === 'off') {
+        // Owner turned the check off: no GPS request at all.
         await runClock(action, null, null)
         return
       }
@@ -327,15 +347,24 @@ export function AttendanceClockScreen({
 
   function beginClock(action) {
     setPendingAction(action)
-    if (settingsLoaded && !venueLocationIsSet(snapshot.settings)) {
-      performClock(action)
+    const mode = clockLocationMode(snapshot.settings)
+    if (settingsLoaded && mode === 'no-venue') {
+      offerRequestForm(action, missingLocation.message)
       return
     }
-    if (!hasLocationConsent()) {
+    if (mode === 'check' && !hasLocationConsent()) {
       setShowConsent(true)
       return
     }
     performClock(action)
+  }
+
+  function declineConsent() {
+    setShowConsent(false)
+    offerRequestForm(
+      pendingAction || 'in',
+      t('No problem. Send a note to your manager instead, and your hours will wait for approval.'),
+    )
   }
 
   function agreeToLocation() {
@@ -361,7 +390,11 @@ export function AttendanceClockScreen({
     try {
       await runClock(request?.action || 'in', request?.coords ?? null, trimmed || null)
     } catch (error) {
-      setMessage(attendanceErrorMessage(error))
+      // The database may require a note even from owners/managers:
+      // keep the form open and ask for one instead of a dead error.
+      setMessage(isNoteRequiredError(error)
+        ? t('Add a short note, then send again.')
+        : attendanceErrorMessage(error))
     } finally {
       setBusy(false)
     }
@@ -605,7 +638,7 @@ export function AttendanceClockScreen({
         </p>
       ) : null}
 
-      {settingsLoaded && !venueReady && !loadError ? (
+      {settingsLoaded && !venueReady && clockLocationMode(snapshot.settings) === 'no-venue' && !loadError ? (
         <div className="attendance-clock-banner" role="status">
           <p>{missingLocation.message}</p>
           {missingLocation.action ? (
@@ -743,7 +776,7 @@ export function AttendanceClockScreen({
               <button type="button" className="attendance-action attendance-action-in" onClick={agreeToLocation}>
                 {t("I agree")}
               </button>
-              <button type="button" className="attendance-action attendance-action-break" onClick={() => setShowConsent(false)}>
+              <button type="button" className="attendance-action attendance-action-break" onClick={declineConsent}>
                 {t("Not now")}
               </button>
             </div>

@@ -277,4 +277,45 @@ describe('AttendanceClockScreen', () => {
     expect(settingsMock.mock.calls.length).toBe(calls + 1)
     view.unmount()
   })
+
+  it('routes clock-in to the note request when no venue pin is set', async () => {
+    settingsMock.mockResolvedValue({ venue_lat: null, venue_lng: null, radius_m: 50, require_location: true })
+    const view = renderClock()
+    await view.flush()
+    await act(async () => { view.container.querySelector('.attendance-action-in').click() })
+    // No silent stamp with empty coordinates: the note form opens instead.
+    expect(clockInMock).not.toHaveBeenCalled()
+    expect(view.container.querySelector('textarea')).not.toBeNull()
+    expect(view.container.textContent).toContain('Send to manager')
+    view.unmount()
+  })
+
+  it('clocks in directly with no GPS when the location check is off', async () => {
+    settingsMock.mockResolvedValue({ venue_lat: 35, venue_lng: 33, radius_m: 50, require_location: false })
+    clockInMock.mockResolvedValue({ ok: true, is_late: false, pending_approval: false })
+    const getCurrentPosition = vi.fn()
+    navigator.geolocation = { getCurrentPosition }
+    const view = renderClock()
+    await view.flush()
+    await act(async () => { view.container.querySelector('.attendance-action-in').click() })
+    await view.flush()
+    expect(getCurrentPosition).not.toHaveBeenCalled()
+    expect(view.container.textContent).not.toContain('I agree')
+    expect(clockInMock).toHaveBeenCalledWith(expect.objectContaining({ lat: null, lng: null, note: null }))
+    view.unmount()
+  })
+
+  it('sends consent "Not now" to the note form instead of a dead end', async () => {
+    settingsMock.mockResolvedValue({ venue_lat: 35, venue_lng: 33, radius_m: 50, require_location: true })
+    const view = renderClock()
+    await view.flush()
+    await act(async () => { view.container.querySelector('.attendance-action-in').click() })
+    const notNow = [...view.container.querySelectorAll('button')].find((b) => b.textContent.includes('Not now'))
+    expect(notNow).toBeTruthy()
+    await act(async () => { notNow.click() })
+    expect(clockInMock).not.toHaveBeenCalled()
+    expect(view.container.querySelector('textarea')).not.toBeNull()
+    expect(view.container.textContent).toContain('Send a note to your manager instead')
+    view.unmount()
+  })
 })

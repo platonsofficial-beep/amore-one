@@ -8,11 +8,16 @@ import {
 } from '../../lib/attendance'
 import { readCurrentPositionWithNotice } from '../../lib/attendanceLocation'
 import { loadAttendanceSettings, setAttendanceSettings } from '../../services/attendanceService'
+import { VenueLocationMap } from './VenueLocationMap'
 import { t } from '../../i18n/i18n'
 
 export function VenueClockSettings({
   workspaceId = '',
   timeZone = 'Europe/Nicosia',
+  // Keeps the business-profile pin identical to this one (one venue point).
+  onLocationSaved,
+  // Preview/mock only: seed the form without reading the database.
+  initialSettings = null,
 }) {
   const [lat, setLat] = useState('')
   const [lng, setLng] = useState('')
@@ -25,6 +30,14 @@ export function VenueClockSettings({
 
   useEffect(() => {
     let cancelled = false
+    if (initialSettings) {
+      setLat(initialSettings.venue_lat == null ? '' : String(initialSettings.venue_lat))
+      setLng(initialSettings.venue_lng == null ? '' : String(initialSettings.venue_lng))
+      setRadiusM(String(initialSettings.radius_m ?? DEFAULT_RADIUS_M))
+      setLateGraceMinutes(String(initialSettings.late_grace_minutes ?? DEFAULT_LATE_GRACE_MINUTES))
+      setRequireLocation(initialSettings.require_location !== false)
+      return undefined
+    }
     if (!`${workspaceId ?? ''}`.trim()) return undefined
     loadAttendanceSettings(workspaceId)
       .then((settings) => {
@@ -41,7 +54,7 @@ export function VenueClockSettings({
     return () => {
       cancelled = true
     }
-  }, [workspaceId])
+  }, [workspaceId, initialSettings])
 
   async function useMyLocation() {
     setBusy(true)
@@ -93,6 +106,13 @@ export function VenueClockSettings({
       setMessage(validation.lat == null
         ? t("Saved. Venue location is still not set.")
         : t("Venue location saved."))
+      // One venue point everywhere: mirror the pin into the business
+      // profile, and say so plainly if that second save fails.
+      try {
+        await onLocationSaved?.(validation.lat, validation.lng)
+      } catch {
+        setError(t('The clock location was saved, but the business profile pin could not be updated. Save the profile again to sync them.'))
+      }
     } catch (saveError) {
       setError(attendanceErrorMessage(saveError))
     } finally {
@@ -114,6 +134,17 @@ export function VenueClockSettings({
           📍 {t('Use my current location')}
         </button>
       </div>
+      <VenueLocationMap
+        lat={lat}
+        lng={lng}
+        radiusM={Number(radiusM) || DEFAULT_RADIUS_M}
+        disabled={busy}
+        onChange={(nextLat, nextLng) => {
+          setLat(String(nextLat))
+          setLng(String(nextLng))
+          setMessage(t('Pin moved. Save to keep it as the venue.'))
+        }}
+      />
       <div className="attendance-venue-grid">
         <label className="attendance-field">
           {t("Latitude")}
@@ -159,9 +190,16 @@ export function VenueClockSettings({
         <input
           type="checkbox"
           checked={requireLocation}
-          onChange={(event) => setRequireLocation(event.target.checked)}
+          onChange={function toggleRequireLocation(event) { setRequireLocation(event.target.checked) }}
         />
-        {t("Require location for clock in")}
+        <span className="attendance-toggle-copy">
+          {t("Require location for clock in")}
+          <small>
+            {requireLocation
+              ? t('On: staff must be inside the circle to clock in and out. Outside it, they send a note for approval.')
+              : t('Off: no location is asked at all. Staff clock in and out from anywhere.')}
+          </small>
+        </span>
       </label>
       {message ? <p className="attendance-clock-message" role="status">{message}</p> : null}
       {error ? <p className="attendance-clock-banner is-alert" role="alert">{error}</p> : null}

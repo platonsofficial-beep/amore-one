@@ -212,8 +212,8 @@ export function WorkspaceBusinessProfileSection({
                 onChange={(event) => onChange({
                   ...workspaceProfile,
                   venueAddress: event.target.value,
-                  venueLat: null,
-                  venueLng: null,
+                  // Typing the address text must not erase the venue pin:
+                  // the same point is used for clock in/out.
                 })}
                 placeholder={t("Street and number")}
                 disabled={isLoading || isSavePending}
@@ -235,6 +235,11 @@ export function WorkspaceBusinessProfileSection({
               </button>
               {locationSaved ? <small className="workspace-location-note">{t("Location saved")}</small> : null}
             </div>
+            <small className="workspace-location-hint">
+              {locationSaved
+                ? t('This pin is the same point staff must be at to clock in and out. Typing the address does not move it — move it on the map in Settings, Venue setup.')
+                : t('No pin yet. Use the button above while at the venue, or place the pin on the map in Settings, Venue setup.')}
+            </small>
             {locationError ? <small className="workspace-field-error">{t(locationError)}</small> : null}
             <label className="form-field full-width">
               <span>{t("Contact email")}</span>

@@ -7,6 +7,7 @@ import {
   classifyUnclockedShift,
   countsForLateToday,
   dateKeyInZone,
+  entryDistance,
   exceptionKindLabel,
   formatClockTime,
   formatHoursMinutes,
@@ -46,6 +47,21 @@ function AttendanceFace({ employeeId = '', memberId = '', name = '' }) {
         <PersonAvatar employeeId={employeeId} memberId={memberId} name={name} />
       </span>
       <strong>{name}</strong>
+    </span>
+  )
+}
+
+// Manager-only distance proof for a stamp: inside/outside + metres.
+function DistanceChip({ entry, stamp }) {
+  const distance = entryDistance(entry, stamp)
+  if (!distance) return null
+  const label = stamp === 'out' ? t('Clock out') : t('Clock in')
+  const where = distance.inside == null
+    ? null
+    : distance.inside ? t('Inside') : t('Outside')
+  return (
+    <span className={`attendance-distance${distance.inside ? ' is-inside' : distance.inside === false ? ' is-outside' : ''}`}>
+      {`${label}:`} {[where, distance.metres != null ? t('{{count}} m', { count: distance.metres }) : null].filter(Boolean).join(' · ')}
     </span>
   )
 }
@@ -365,6 +381,7 @@ export function AttendanceBoard({
                   />
                   <span>{t("Since {{time}}", { time: formatClockTime(entry.clock_in_at, timeZone) })}</span>
                   {onBreak ? <span className="attendance-pill">☕ {t("On break")}</span> : null}
+                  <span className="attendance-distance-row"><DistanceChip entry={entry} stamp="in" /></span>
                   <span>{formatHoursMinutes(actualWorkedMinutes(entry, breaksByEntry[entry.id] ?? [], now))}</span>
                 </li>
               )
@@ -494,6 +511,10 @@ export function AttendanceBoard({
                   <strong>{formatEntryDateTime(entry.clock_in_at, timeZone)}–{entry.clock_out_at ? formatClockTime(entry.clock_out_at, timeZone) : t('now')}</strong>
                   {isForgottenClockIn(entry, now) ? <span className="attendance-pill is-gold">{t("Forgotten clock-out")}</span> : null}
                   <span>{formatHoursMinutes(actualWorkedMinutes(entry, breaksByEntry[entry.id] ?? [], now))}</span>
+                  <span className="attendance-distance-row">
+                    <DistanceChip entry={entry} stamp="in" />
+                    <DistanceChip entry={entry} stamp="out" />
+                  </span>
                   <button type="button" className="attendance-text-btn" onClick={() => openFix(entry)}>
                     ✎ {t('Fix time')}
                   </button>

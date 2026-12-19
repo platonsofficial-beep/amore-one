@@ -18286,7 +18286,8 @@ function App() {
 
     try {
       const savedProfile = await saveWorkspaceProfile(workspaceProfileDraft, workspace?.id)
-      if (!savedProfile.venueLocationPending) {
+      let clockSyncFailed = false
+      if (!savedProfile.venueLocationPending && savedProfile.venueLat != null && savedProfile.venueLng != null) {
         try {
           await syncProfileLocationToClock({
             workspaceId: workspace?.id,
@@ -18296,11 +18297,14 @@ function App() {
           })
         } catch (syncError) {
           console.error('[App] clock location sync error:', syncError)
+          clockSyncFailed = true
         }
       }
       setWorkspaceProfile(savedProfile)
       setWorkspaceProfileDraft(savedProfile)
-      setWorkspaceProfileNotice(savedProfile.venueLocationPending
+      setWorkspaceProfileNotice(clockSyncFailed
+        ? t('Profile saved, but the clock location was not updated. Only the owner can set the clock pin, in Settings, Venue setup.')
+        : savedProfile.venueLocationPending
         ? t("Workspace profile saved. The venue location applies after the database update is approved.")
         : savedProfile.venueContactPending
           ? t("Workspace profile saved. Venue contact details apply after the database update is approved.")
@@ -18312,6 +18316,15 @@ function App() {
     } finally {
       setIsSavingWorkspaceProfile(false)
     }
+  }
+
+  // One venue point: a pin saved in Venue setup is mirrored into the
+  // business profile. Throws so the settings form can warn visibly.
+  const handleVenueClockLocationSaved = async (lat, lng) => {
+    const nextProfile = { ...workspaceProfile, venueLat: lat, venueLng: lng }
+    const savedProfile = await saveWorkspaceProfile(nextProfile, workspace?.id)
+    setWorkspaceProfile(savedProfile)
+    setWorkspaceProfileDraft((current) => ({ ...current, venueLat: lat, venueLng: lng }))
   }
 
   const handleWorkspaceLogoFileChange = (event) => {
@@ -27198,6 +27211,7 @@ function App() {
                 <VenueClockSettings
                   workspaceId={activeWorkspaceId}
                   timeZone={workspaceTimeZone}
+                  onLocationSaved={handleVenueClockLocationSaved}
                 />
               ) : null,
             }}
