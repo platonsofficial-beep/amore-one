@@ -5663,5 +5663,15 @@
   "Your tasks": "Οι εργασίες σου",
   "Tasks done": "Ολοκληρωμένες",
   "Tasks open": "Ανοιχτές",
-  "Tasks complete": "Ποσοστό ολοκλήρωσης"
+  "Tasks complete": "Ποσοστό ολοκλήρωσης",
+  "Add an item": "Προσθήκη είδους",
+  "From this supplier": "Από αυτόν τον προμηθευτή",
+  "Other products": "Άλλα είδη",
+  "Already in this order — its quantity will increase.": "Υπάρχει ήδη στην παραγγελία — θα αυξηθεί η ποσότητά του.",
+  "Item added to the order.": "Το είδος προστέθηκε στην παραγγελία.",
+  "Couldn't add the item. Check your connection and try again.": "Δεν προστέθηκε το είδος. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.",
+  "Enter a quantity greater than zero.": "Βάλε ποσότητα μεγαλύτερη από το μηδέν.",
+  "Add an email or phone on this supplier to send the order. Print still works.": "Βάλε email ή τηλέφωνο σε αυτόν τον προμηθευτή για να στείλεις την παραγγελία. Η εκτύπωση δουλεύει κανονικά.",
+  "Add an email on this supplier to send by email.": "Βάλε email σε αυτόν τον προμηθευτή για αποστολή με email.",
+  "Add a phone on this supplier to send by WhatsApp or Viber.": "Βάλε τηλέφωνο σε αυτόν τον προμηθευτή για αποστολή με WhatsApp ή Viber."
 }

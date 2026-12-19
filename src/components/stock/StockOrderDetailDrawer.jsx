@@ -25,6 +25,8 @@ import {
   normalizeStockOrderStatus,
   formatDisplayedLineCostLabel,
   formatMissingCostLineNote,
+  addDraftOrderItem,
+  buildDraftAddItemOptions,
   replaceDraftOrderLineProduct,
   resolveDisplayedLineCost,
   resolveDisplayedOrderTotal,
@@ -44,6 +46,7 @@ import {
   resolveStockOrderSupplierContact,
 } from '../../lib/stockOrderSend'
 import { formatStockPurchasePrice, formatStockQuantity, formatInventoryUnitLabelForQuantity } from '../../lib/stockUtils'
+import { formatPackQuantity, resolveItemPack } from '../../lib/stockPackUnits'
 import { listReceiveDestinationStorages } from '../../services/workspaceStorageService'
 import { LoadingButton } from '../LoadingButton'
 import { OverlayPortal } from './OverlayPortal'
@@ -465,6 +468,12 @@ export function StockOrderDetailDrawer({
   const [error, setError] = useState('')
   const [sendMenuOpen, setSendMenuOpen] = useState(false)
   const [orderMoreOpen, setOrderMoreOpen] = useState(false)
+  const [addItemOpen, setAddItemOpen] = useState(false)
+  const [addItemSearch, setAddItemSearch] = useState('')
+  const [addItemSelectedId, setAddItemSelectedId] = useState(null)
+  const [addItemQuantity, setAddItemQuantity] = useState('1')
+  const [addItemPrice, setAddItemPrice] = useState('')
+  const [addItemNotice, setAddItemNotice] = useState('')
 
   useEffect(() => {
     setDraftItems(order.items ?? [])
@@ -476,6 +485,9 @@ export function StockOrderDetailDrawer({
     setError('')
     setSendMenuOpen(false)
     setOrderMoreOpen(false)
+    setAddItemOpen(false)
+    setAddItemSearch('')
+    setAddItemSelectedId(null)
   }, [order])
 
   useEffect(() => {
@@ -580,6 +592,89 @@ export function StockOrderDetailDrawer({
         : item
     )))
     setReplacingItemId(null)
+  }
+
+  const addItemOptions = useMemo(
+    () => buildDraftAddItemOptions(stockItems, order),
+    [stockItems, order],
+  )
+  const addItemQuery = addItemSearch.trim().toLowerCase()
+  const filterAddOptions = (items) => (addItemQuery
+    ? items.filter((item) => `${item.name ?? ''}`.toLowerCase().includes(addItemQuery))
+    : items)
+  const addItemSupplierOptions = filterAddOptions(addItemOptions.supplierItems)
+  const addItemOtherOptions = filterAddOptions(addItemOptions.otherItems)
+  const addItemSelected = (stockItems ?? []).find(
+    (item) => `${item.id}` === `${addItemSelectedId}`,
+  ) ?? null
+  const addItemAlreadyInOrder = Boolean(addItemSelected) && draftItems.some(
+    (line) => `${line.stockItemId ?? line.stock_item_id ?? ''}` === `${addItemSelected.id}`,
+  )
+
+  const handleSelectAddItem = (catalogItem) => {
+    setAddItemSelectedId(catalogItem.id)
+    setAddItemQuantity('1')
+    const cost = Number(catalogItem.costPrice ?? catalogItem.cost_price) || 0
+    setAddItemPrice(cost > 0 ? `${cost}` : '')
+    setError('')
+  }
+
+  const handleConfirmAddItem = async () => {
+    if (isSaving || !addItemSelected) return
+    const quantity = Number(`${addItemQuantity}`.replace(',', '.')) || 0
+    if (!(quantity > 0)) {
+      setError(t('Enter a quantity greater than zero.'))
+      return
+    }
+    const previousItems = draftItems
+    const nextItems = addDraftOrderItem(draftItems, addItemSelected, quantity, addItemPrice)
+    // Optimistic: show the line and the new total immediately, then save
+    // through the same draft save the quantity edits use. On failure the
+    // previous lines come back and a localized error explains it.
+    setDraftItems(nextItems)
+    setAddItemOpen(false)
+    setAddItemSelectedId(null)
+    setAddItemSearch('')
+    setError('')
+    try {
+      await onSaveDraft({
+        notes,
+        expectedDeliveryDate: expectedDeliveryDate || null,
+        items: nextItems.filter((item) => item.quantity > 0),
+      })
+      setAddItemNotice(t('Item added to the order.'))
+    } catch {
+      setDraftItems(previousItems)
+      setAddItemNotice('')
+      setError(t("Couldn't add the item. Check your connection and try again."))
+    }
+  }
+
+  const renderAddItemOption = (catalogItem) => {
+    const cost = Number(catalogItem.costPrice ?? catalogItem.cost_price) || 0
+    const pack = resolveItemPack(catalogItem)
+    return (
+      <button
+        key={catalogItem.id}
+        type="button"
+        className={`stock-order-add-item-option${`${addItemSelectedId}` === `${catalogItem.id}` ? ' is-selected' : ''}`}
+        onClick={() => handleSelectAddItem(catalogItem)}
+        aria-pressed={`${addItemSelectedId}` === `${catalogItem.id}`}
+      >
+        <span className="stock-order-add-item-option-copy">
+          <strong>{resolveListedProductName(catalogItem, catalogItem) || catalogItem.name}</strong>
+          <span>
+            {formatInventoryUnitLabelForQuantity(1, catalogItem.unit) || t('units')}
+            {pack ? ` · ${formatPackQuantity(pack.unitsPerPack, catalogItem.unit, pack)}` : ''}
+          </span>
+        </span>
+        {canManage ? (
+          <span className="stock-order-add-item-option-price">
+            {cost > 0 ? formatStockPurchasePrice(cost) : t('No cost')}
+          </span>
+        ) : null}
+      </button>
+    )
   }
 
   const handleReceiveNowChange = (itemId, rawValue, maxRemaining) => {
@@ -730,11 +825,11 @@ export function StockOrderDetailDrawer({
   const canMessageSupplier = Boolean(formatSupplierPhoneDigits(supplierPhone))
   let missingContactHint = ''
   if (!canEmailSupplier && !canMessageSupplier) {
-    missingContactHint = 'Add an email or phone on this supplier to send the order. Print still works.'
+    missingContactHint = t('Add an email or phone on this supplier to send the order. Print still works.')
   } else if (!canEmailSupplier) {
-    missingContactHint = 'Add an email on this supplier to send by email.'
+    missingContactHint = t('Add an email on this supplier to send by email.')
   } else if (!canMessageSupplier) {
-    missingContactHint = 'Add a phone on this supplier to send by WhatsApp or Viber.'
+    missingContactHint = t('Add a phone on this supplier to send by WhatsApp or Viber.')
   }
 
   const handleSendEmail = () => {
@@ -1032,6 +1127,126 @@ export function StockOrderDetailDrawer({
                   <CompletedOrderItem key={item.id} item={item} presentation={presentOrderLine(item, stockItems)} showCost={canManage} />
                 )) : null}
               </div>
+
+              {isEditable ? (
+                <div className="stock-order-add-item">
+                  {addItemNotice ? (
+                    <p className="stock-order-add-item-notice" role="status">{addItemNotice}</p>
+                  ) : null}
+                  {!addItemOpen ? (
+                    <button
+                      type="button"
+                      className="ghost-btn stock-order-add-item-btn"
+                      onClick={() => { setAddItemOpen(true); setAddItemNotice('') }}
+                      disabled={isSaving}
+                    >
+                      {`+ ${t('Add an item')}`}
+                    </button>
+                  ) : (
+                    <div className="stock-order-add-item-picker">
+                      <input
+                        type="search"
+                        className="stock-order-add-item-search"
+                        value={addItemSearch}
+                        onChange={(event) => setAddItemSearch(event.target.value)}
+                        placeholder={t('Search products')}
+                        aria-label={t('Search products')}
+                      />
+                      <div className="stock-order-add-item-list">
+                        {addItemSupplierOptions.length > 0 ? (
+                          <>
+                            <p className="stock-order-add-item-group">{t('From this supplier')}</p>
+                            {addItemSupplierOptions.map(renderAddItemOption)}
+                          </>
+                        ) : null}
+                        {addItemOtherOptions.length > 0 ? (
+                          <>
+                            <p className="stock-order-add-item-group">{t('Other products')}</p>
+                            {addItemOtherOptions.map(renderAddItemOption)}
+                          </>
+                        ) : null}
+                        {addItemSupplierOptions.length === 0 && addItemOtherOptions.length === 0 ? (
+                          <p className="stock-order-add-item-empty">{t('No products found')}</p>
+                        ) : null}
+                      </div>
+                      {addItemSelected ? (
+                        <div className="stock-order-add-item-confirm">
+                          <strong>{resolveListedProductName(addItemSelected, addItemSelected) || addItemSelected.name}</strong>
+                          {addItemAlreadyInOrder ? (
+                            <p>{t('Already in this order — its quantity will increase.')}</p>
+                          ) : null}
+                          <div className="stock-order-add-item-fields">
+                            <label>
+                              <span>{t('Quantity')}</span>
+                              <input
+                                type="number"
+                                min="0"
+                                step="any"
+                                inputMode="decimal"
+                                value={addItemQuantity}
+                                onChange={(event) => setAddItemQuantity(event.target.value)}
+                                aria-label={t('Quantity')}
+                              />
+                            </label>
+                            {canManage ? (
+                              <label>
+                                <span>{t('Unit price')}</span>
+                                <input
+                                  type="number"
+                                  min="0"
+                                  step="any"
+                                  inputMode="decimal"
+                                  value={addItemPrice}
+                                  onChange={(event) => setAddItemPrice(event.target.value)}
+                                  aria-label={t('Unit price')}
+                                />
+                              </label>
+                            ) : null}
+                          </div>
+                          {resolveItemPack(addItemSelected) ? (
+                            <p>
+                              {formatPackQuantity(
+                                Number(`${addItemQuantity}`.replace(',', '.')) || 0,
+                                addItemSelected.unit,
+                                resolveItemPack(addItemSelected),
+                              )}
+                            </p>
+                          ) : null}
+                          <div className="stock-order-add-item-actions">
+                            <button
+                              type="button"
+                              className="ghost-btn"
+                              onClick={() => { setAddItemOpen(false); setAddItemSelectedId(null) }}
+                              disabled={isSaving}
+                            >
+                              {t('Cancel')}
+                            </button>
+                            <button
+                              type="button"
+                              className="primary-btn"
+                              onClick={handleConfirmAddItem}
+                              disabled={isSaving}
+                            >
+                              {t('Add to order')}
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="stock-order-add-item-actions">
+                          <button
+                            type="button"
+                            className="ghost-btn"
+                            onClick={() => setAddItemOpen(false)}
+                            disabled={isSaving}
+                          >
+                            {t('Cancel')}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ) : null}
             </section>
 
             <section className="stock-product-history-section" aria-label={t("Notes")}>

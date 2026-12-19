@@ -5663,5 +5663,15 @@
   "Your tasks": "Your tasks",
   "Tasks done": "Tasks done",
   "Tasks open": "Tasks open",
-  "Tasks complete": "Tasks complete"
+  "Tasks complete": "Tasks complete",
+  "Add an item": "Add an item",
+  "From this supplier": "From this supplier",
+  "Other products": "Other products",
+  "Already in this order — its quantity will increase.": "Already in this order — its quantity will increase.",
+  "Item added to the order.": "Item added to the order.",
+  "Couldn't add the item. Check your connection and try again.": "Couldn't add the item. Check your connection and try again.",
+  "Enter a quantity greater than zero.": "Enter a quantity greater than zero.",
+  "Add an email or phone on this supplier to send the order. Print still works.": "Add an email or phone on this supplier to send the order. Print still works.",
+  "Add an email on this supplier to send by email.": "Add an email on this supplier to send by email.",
+  "Add a phone on this supplier to send by WhatsApp or Viber.": "Add a phone on this supplier to send by WhatsApp or Viber."
 }

@@ -56959,3 +56959,123 @@ html.one-phone-landscape .stock-meta-segments > span {
 .today-page-redesign .attendance-clock-strip {
   max-width: none;
 }
+
+/* Today desktop-shell correction: the real workspace shell (desktop,
+   tablet, phone-landscape manager) must match the approved composition —
+   full available width, four cards filling the row, stock detail and the
+   reminder opt-in below Needs-you/timeline instead of above it. */
+.main-panel-dashboard .today-page-redesign {
+  width: 100%;
+  max-width: none;
+}
+.today-page-redesign .today-layout-redesign,
+.today-page-redesign .stock-live-card {
+  width: 100%;
+  box-sizing: border-box;
+}
+@media (min-width: 1025px) {
+  .today-page-redesign .today-status-premium-grid.today-status-count-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .today-page-redesign .today-status-premium-grid.today-status-count-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.today-command-date {
+  color: var(--one-gold-light);
+  font-weight: 600;
+}
+
+/* Order detail on phones (Platon's iPhone screenshot, order #0042):
+   the three footer pills squeezed the gold button's Greek text, the
+   More menu floated over the timeline, and the item name wrapped into
+   a narrow column. Footer becomes two rows (Send / More, then the
+   gold action full width), menus become a clean sheet above the
+   footer, and editable lines stack name over controls. */
+.stock-order-add-item { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+.stock-order-add-item-btn {
+  min-height: 48px; width: 100%; justify-content: center; background: transparent;
+  border: 1px dashed var(--one-gold-a40, rgba(212, 175, 55, 0.4));
+  color: var(--one-gold-light, #f6dca2); font-weight: 600;
+}
+.stock-order-add-item-notice { margin: 0; color: var(--one-status-success, #7bd88a); font-size: 0.9rem; }
+.stock-order-add-item-picker {
+  display: flex; flex-direction: column; gap: 10px; padding: 12px;
+  border: 1px solid var(--one-overlay-10); border-radius: 14px;
+  background: var(--one-overlay-03);
+}
+.stock-order-add-item-search {
+  min-height: 48px; width: 100%; padding: 0 14px; border-radius: 12px;
+  border: 1px solid var(--one-overlay-12); background: var(--one-overlay-04);
+  color: var(--one-text); font: inherit;
+}
+.stock-order-add-item-list { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow-y: auto; }
+.stock-order-add-item-group {
+  margin: 8px 2px 2px; color: var(--one-text-muted);
+  font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+}
+.stock-order-add-item-option {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 52px; width: 100%; padding: 10px 12px; text-align: left;
+  border: 1px solid var(--one-overlay-08); border-radius: 12px;
+  background: var(--one-overlay-03); color: var(--one-text); font: inherit; cursor: pointer;
+}
+.stock-order-add-item-option.is-selected { border-color: var(--one-gold-a40, rgba(212, 175, 55, 0.4)); background: var(--one-gold-a04); }
+.stock-order-add-item-option-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.stock-order-add-item-option-copy strong { overflow-wrap: anywhere; }
+.stock-order-add-item-option-copy span { color: var(--one-text-muted); font-size: 0.84rem; }
+.stock-order-add-item-option-price { color: #f6dca2; font-weight: 600; white-space: nowrap; }
+.stock-order-add-item-empty { margin: 8px 2px; color: var(--one-text-muted); }
+.stock-order-add-item-confirm { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--one-overlay-08); padding-top: 12px; }
+.stock-order-add-item-confirm p { margin: 0; color: var(--one-text-muted); font-size: 0.88rem; }
+.stock-order-add-item-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.stock-order-add-item-fields label { display: flex; flex-direction: column; gap: 6px; color: var(--one-text-muted); font-size: 0.84rem; }
+.stock-order-add-item-fields input {
+  min-height: 48px; width: 100%; padding: 0 12px; border-radius: 12px;
+  border: 1px solid var(--one-overlay-12); background: var(--one-overlay-04);
+  color: var(--one-text); font: inherit;
+}
+.stock-order-add-item-actions { display: flex; gap: 10px; }
+.stock-order-add-item-actions .ghost-btn,
+.stock-order-add-item-actions .primary-btn { flex: 1 1 0; min-height: 48px; justify-content: center; }
+
+/* The drawer is at most 420px wide on every device, so the stacked
+   line and two-row footer apply everywhere, not only on phones. */
+.stock-order-detail-line.is-editable { grid-template-columns: minmax(0, 1fr); }
+.stock-order-detail-line-controls {
+  justify-content: space-between; flex-wrap: wrap; margin-left: 0; width: 100%;
+}
+.stock-order-detail-line-controls .stock-create-order-qty-input { width: 88px; min-height: 48px; }
+.stock-order-detail-line-cost, .stock-order-detail-line-total { white-space: nowrap; }
+.stock-product-history-footer.stock-order-detail-footer.has-send-actions {
+  padding: 10px 12px calc(10px + var(--one-safe-area-bottom, env(safe-area-inset-bottom, 0px)));
+}
+.stock-order-action-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stock-order-action-menu > .stock-product-history-action-btn { width: 100%; }
+.stock-order-primary-action { grid-column: 1 / -1; width: 100%; }
+.stock-order-action-menu > .stock-product-history-action-btn,
+.stock-order-primary-action {
+  height: auto; min-height: 48px; padding: 10px 12px;
+  white-space: normal; line-height: 1.25; text-align: center; justify-content: center;
+}
+
+@media (max-width: 640px) {
+  /* Menus: a clean sheet pinned above the two-row footer, full width,
+     instead of a floating box over the timeline text. */
+  .stock-order-detail-drawer .stock-order-action-popover {
+    position: fixed; left: 12px; right: 12px;
+    bottom: calc(128px + var(--one-safe-area-bottom, env(safe-area-inset-bottom, 0px)));
+    min-width: 0; padding: 8px; border-radius: 16px;
+  }
+  .stock-order-action-popover .stock-product-history-action-btn {
+    height: auto; min-height: 52px; padding: 12px 14px; white-space: normal;
+  }
+}
+
+/* Phone landscape: the drawer is wide, so one footer row fits and
+   leaves the short screen to the order itself. */
+@media (min-width: 641px) and (max-height: 500px) {
+  .stock-order-action-bar { display: flex; }
+  .stock-order-action-menu { flex: 0 0 auto; }
+  .stock-order-primary-action { flex: 1 1 auto; }
+}

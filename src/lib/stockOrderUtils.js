@@ -628,4 +628,76 @@ export function serializeDraftOrderItems(items = []) {
     .filter((item) => item.item_name && item.quantity > 0)
 }
 
+
+/**
+ * Add a catalog product to a draft order's lines. If the product is
+ * already on the order, its quantity grows instead of a duplicate line.
+ * Price: explicit override, else the catalog cost price (the supplier
+ * price on file), else 0 (shown as "No cost" until edited).
+ */
+export function addDraftOrderItem(items = [], catalogItem, quantity = 1, priceOverride = null) {
+  const list = Array.isArray(items) ? items : []
+  if (!catalogItem || catalogItem.active === false) return list
+  const addQuantity = Math.max(0, Number(quantity) || 0)
+  if (!(addQuantity > 0)) return list
+  const override = priceOverride === null || priceOverride === undefined || `${priceOverride}`.trim() === ''
+    ? null
+    : Math.max(0, Number(`${priceOverride}`.replace(',', '.')) || 0)
+  const catalogCost = Math.max(0, Number(catalogItem.costPrice ?? catalogItem.cost_price) || 0)
+
+  const existingIndex = list.findIndex((line) => (
+    line && `${line.stockItemId ?? line.stock_item_id ?? ''}` === `${catalogItem.id}`
+  ))
+  if (existingIndex >= 0) {
+    return list.map((line, index) => {
+      if (index !== existingIndex) return line
+      const nextQuantity = Math.round(((Number(line.quantity) || 0) + addQuantity) * 1000) / 1000
+      const lineCost = Math.max(0, Number(line.costPrice ?? line.cost_price) || 0)
+      const costPrice = override ?? (lineCost || catalogCost)
+      return {
+        ...line,
+        quantity: nextQuantity,
+        costPrice,
+        totalPrice: computeOrderLineTotal(nextQuantity, costPrice),
+      }
+    })
+  }
+
+  const costPrice = override ?? catalogCost
+  return [
+    ...list,
+    {
+      id: `draft-add-${catalogItem.id}`,
+      stockItemId: catalogItem.id,
+      itemName: resolveListedProductName(catalogItem, catalogItem) || catalogItem.name || '',
+      quantity: addQuantity,
+      unit: catalogItem.unit ?? '',
+      costPrice,
+      totalPrice: computeOrderLineTotal(addQuantity, costPrice),
+      receivedQuantity: 0,
+    },
+  ]
+}
+
+/**
+ * Picker options for adding to a draft order: this supplier's active
+ * products first, then every other active product, each group A–Z.
+ */
+export function buildDraftAddItemOptions(stockItems = [], order = {}) {
+  const orderSupplierId = normalizeSupplierId(order?.supplierId ?? order?.supplier_id)
+  const orderSupplierName = `${order?.supplier ?? ''}`.trim().toLowerCase()
+  const active = (stockItems ?? []).filter((item) => item && item.active !== false)
+  const isSuppliers = (item) => {
+    const itemSupplierId = normalizeSupplierId(item.supplierId ?? item.supplier_id)
+    if (orderSupplierId != null && itemSupplierId != null) return itemSupplierId === orderSupplierId
+    const itemSupplierName = `${item.supplier ?? ''}`.trim().toLowerCase()
+    return Boolean(orderSupplierName) && itemSupplierName === orderSupplierName
+  }
+  const byName = (a, b) => `${a.name ?? ''}`.localeCompare(`${b.name ?? ''}`)
+  return {
+    supplierItems: active.filter(isSuppliers).sort(byName),
+    otherItems: active.filter((item) => !isSuppliers(item)).sort(byName),
+  }
+}
+
 export { UNASSIGNED_SUPPLIER }
