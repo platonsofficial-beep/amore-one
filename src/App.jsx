@@ -273,6 +273,7 @@ import {
 } from './lib/hostServiceDashboard'
 import {
   buildSeatingsById,
+  findDuplicateReservationSeating,
   formatSeatingChipLabel,
   getActiveSeatingsForDate,
   matchReservationTimeToSeating,
@@ -15645,6 +15646,7 @@ function App() {
   const [reservationSeatingsNotice, setReservationSeatingsNotice] = useState('')
   const [isReservationSeatingsLoading, setIsReservationSeatingsLoading] = useState(true)
   const [isSavingReservationSeating, setIsSavingReservationSeating] = useState(false)
+  const savingReservationSeatingRef = useRef(false)
   const [editingReservationSeatingId, setEditingReservationSeatingId] = useState(null)
   const [reservationSeatingForm, setReservationSeatingForm] = useState(createDefaultSeatingForm)
   const [reservationSeatingPendingDelete, setReservationSeatingPendingDelete] = useState(null)
@@ -19230,6 +19232,11 @@ function App() {
   const handleReservationSeatingSubmit = async (event) => {
     event.preventDefault()
 
+    // Synchronous in-flight guard: the disabled button only applies after a
+    // re-render, so a fast double tap could insert the same seating twice
+    // (the duplicate «Dinner 1» Platon found, 2026-12-19).
+    if (savingReservationSeatingRef.current) return
+
     if (!activeWorkspaceId) {
       setReservationSeatingsNotice(t("Workspace is not ready yet."))
       return
@@ -19246,6 +19253,20 @@ function App() {
       return
     }
 
+    const duplicateSeating = findDuplicateReservationSeating(
+      reservationSeatings,
+      validation.seating,
+      { excludeId: editingReservationSeatingId },
+    )
+    if (duplicateSeating) {
+      setReservationSeatingsNotice(t(
+        "A seating named {{name}} at {{time}} already exists. Edit that one instead of adding it again.",
+        { name: duplicateSeating.name, time: duplicateSeating.startTime },
+      ))
+      return
+    }
+
+    savingReservationSeatingRef.current = true
     setIsSavingReservationSeating(true)
     setReservationSeatingsNotice('')
 
@@ -19271,13 +19292,20 @@ function App() {
         setReservationSeatingsNotice(t("Seating added."))
       }
 
-      await refreshReservationSeatings()
+      // Reset before refreshing: if the refresh fails after a successful
+      // save, the form must not invite adding the same seating again.
       setEditingReservationSeatingId(null)
       setReservationSeatingForm(createDefaultSeatingForm())
+      try {
+        await refreshReservationSeatings()
+      } catch (refreshError) {
+        console.warn('[App] seating refresh after save failed:', refreshError)
+      }
     } catch (error) {
       console.error('[App] handleReservationSeatingSubmit error:', error)
       setReservationSeatingsNotice(error.message || t("Unable to save seating right now."))
     } finally {
+      savingReservationSeatingRef.current = false
       setIsSavingReservationSeating(false)
     }
   }

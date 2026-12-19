@@ -4,7 +4,6 @@ import { getReservationDateKey } from '../../lib/floorAssignmentMapping'
 import { listPortraitSeatingLeftovers } from '../../lib/managerPortrait'
 import { filterReservationsBySelectedSeating, reservationMatchesHostQueueOperationalFilter } from '../../lib/hostQueuePipeline'
 import { getActiveSeatingsForDate } from '../../lib/reservationSeatings'
-import { dedupeSeatingChips, seatingChipKey } from '../../lib/seatingChips'
 import { HostLoadNotice } from '../reservations/HostLoadNotice'
 import { isHostLoadFailureMessage } from '../../lib/hostLoadNotice'
 import { sortMobileHostReservations } from '../../lib/mobileHostReservationUtils'
@@ -155,29 +154,20 @@ export function MobileManagerReservationsView({
     [seatings, selectedDate],
   )
   const selectedSeating = activeSeatings.find((seating) => seating.id === selectedSeatingId) ?? null
-  // One chip per name+time; duplicates stay in the data (Package F).
-  const seatingChips = useMemo(() => dedupeSeatingChips(activeSeatings), [activeSeatings])
-  const selectedSeatingGroup = useMemo(() => (
-    selectedSeating
-      ? activeSeatings.filter((seating) => seatingChipKey(seating) === seatingChipKey(selectedSeating))
-      : []
-  ), [activeSeatings, selectedSeating])
+  // Platon 2026-12-19: no hiding filter — show exactly the seatings that
+  // exist in the data, even if two share a name. Duplicates are fixed at
+  // the source (creation guard), never hidden here.
   useEffect(() => {
     if (selectedSeatingId && activeSeatings.length > 0 && !selectedSeating) setSelectedSeatingId(null)
   }, [activeSeatings.length, selectedSeating, selectedSeatingId])
   const visibleReservations = useMemo(() => {
     const query = searchTerm.trim().toLowerCase()
-    // A deduped chip matches bookings tied to any duplicate record.
-    const bySeating = selectedSeatingGroup.length > 1
-      ? dayReservations.filter((reservation) => selectedSeatingGroup.some((seating) => (
-        filterReservationsBySelectedSeating([reservation], seating, activeSeatings, selectedDate).length > 0
-      )))
-      : filterReservationsBySelectedSeating(
-        dayReservations,
-        selectedSeating,
-        activeSeatings,
-        selectedDate,
-      )
+    const bySeating = filterReservationsBySelectedSeating(
+      dayReservations,
+      selectedSeating,
+      activeSeatings,
+      selectedDate,
+    )
     return bySeating.filter((reservation) => {
       if (query && !`${reservation.guestName ?? ''}`.toLowerCase().includes(query)) return false
       if (!problemsOnly) return true
@@ -186,7 +176,7 @@ export function MobileManagerReservationsView({
         todayKey: selectedDate,
       })
     })
-  }, [activeSeatings, dayReservations, nowMinutes, problemsOnly, searchTerm, selectedDate, selectedSeating, selectedSeatingGroup])
+  }, [activeSeatings, dayReservations, nowMinutes, problemsOnly, searchTerm, selectedDate, selectedSeating])
   const loadFailed = isHostLoadFailureMessage(noticeMessage)
   const summaryUnavailable = loadFailed && dayReservations.length === 0
   const daySummary = useMemo(() => (
@@ -371,12 +361,12 @@ export function MobileManagerReservationsView({
           >
             {t("All")}
           </button>
-          {seatingChips.map((seating) => (
+          {activeSeatings.map((seating) => (
             <button
               key={seating.id}
               type="button"
-              className={selectedSeating && seatingChipKey(selectedSeating) === seatingChipKey(seating) ? 'is-active' : ''}
-              aria-pressed={Boolean(selectedSeating) && seatingChipKey(selectedSeating) === seatingChipKey(seating)}
+              className={selectedSeating?.id === seating.id ? 'is-active' : ''}
+              aria-pressed={selectedSeating?.id === seating.id}
               onClick={() => setSelectedSeatingId(seating.id)}
             >
               <span>{seating.name}</span>

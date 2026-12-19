@@ -126,6 +126,27 @@ export function serializeReservationSeatingRow(seating, workspaceId) {
   }
 }
 
+/**
+ * Platon 2026-12-19: a second «Dinner 1 19:00» appeared although he created
+ * one. Nothing seeds seatings; the duplicate came from creation with no
+ * guard. Screens must show exactly the seatings that exist (no hiding
+ * filter), so duplicates are prevented here, at creation/edit time:
+ * same name (trimmed, case-insensitive) + same start time in the same
+ * workspace is refused with a clear message. Same name at a different
+ * time, or a different name at the same time, stays allowed.
+ */
+export function findDuplicateReservationSeating(seatings = [], candidate, { excludeId = null } = {}) {
+  const name = `${candidate?.name ?? ''}`.trim().toLowerCase()
+  const startTime = normalizeReservationTimeValue(candidate?.startTime ?? candidate?.start_time ?? '')
+  if (!name || !startTime) return null
+  return (seatings ?? []).find((seating) => {
+    if (excludeId && seating?.id === excludeId) return false
+    const otherName = `${seating?.name ?? ''}`.trim().toLowerCase()
+    const otherStart = normalizeReservationTimeValue(seating?.startTime ?? seating?.start_time ?? '')
+    return otherName === name && otherStart === startTime
+  }) ?? null
+}
+
 export function normalizeReservationSeating(record) {
   if (!record) return null
 

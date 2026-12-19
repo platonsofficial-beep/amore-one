@@ -5320,6 +5320,7 @@
   "Reservation marked {{status}}.": "Reservation marked {{status}}.",
   "Reservation removed.": "Reservation removed.",
   "Schedule returned to draft. Employees can no longer see it.": "Schedule returned to draft. Employees can no longer see it.",
+  "A seating named {{name}} at {{time}} already exists. Edit that one instead of adding it again.": "A seating named {{name}} at {{time}} already exists. Edit that one instead of adding it again.",
   "Seating added.": "Seating added.",
   "Seating deleted.": "Seating deleted.",
   "Seating order updated.": "Seating order updated.",

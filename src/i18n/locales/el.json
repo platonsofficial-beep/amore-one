@@ -5320,6 +5320,7 @@
   "Reservation marked {{status}}.": "Η κράτηση σημειώθηκε ως {{status}}.",
   "Reservation removed.": "Η κράτηση αφαιρέθηκε.",
   "Schedule returned to draft. Employees can no longer see it.": "Το πρόγραμμα επέστρεψε σε πρόχειρο. Το προσωπικό δεν το βλέπει πια.",
+  "A seating named {{name}} at {{time}} already exists. Edit that one instead of adding it again.": "Υπάρχει ήδη σερβίρισμα με όνομα {{name}} στις {{time}}. Επεξεργάσου εκείνο αντί να το προσθέσεις ξανά.",
   "Seating added.": "Το σερβίρισμα προστέθηκε.",
   "Seating deleted.": "Το σερβίρισμα διαγράφηκε.",
   "Seating order updated.": "Η σειρά σερβιρισμάτων ενημερώθηκε.",
