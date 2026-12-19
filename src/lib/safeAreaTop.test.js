@@ -11,11 +11,27 @@ function rule(css, selector) {
 }
 
 const indexCss = readFileSync(new URL('../index.css', import.meta.url), 'utf8')
+const indexHtml = readFileSync(new URL('../../index.html', import.meta.url), 'utf8')
+const appCss = readFileSync(new URL('../App.css', import.meta.url), 'utf8')
 
 describe('top safe area', () => {
-  it('starts chrome at the real top inset, with no extra gap past it', () => {
-    expect(indexCss).toContain('--one-safe-top-gap: 0px')
+  it('viewport-fit=cover so the safe-area insets are real', () => {
+    expect(indexHtml).toContain('viewport-fit=cover')
+  })
+
+  it('starts chrome below the island plus a blur buffer, zero with no inset', () => {
+    // Platon 2026-12-19: below the Dynamic Island/cutout, plus a little
+    // lower for the blurred top effect. min() keeps desktop/no-cutout
+    // screens (inset 0) free of a pointless empty band.
+    expect(indexCss).toContain('--one-safe-top-gap: min(10px, var(--one-safe-area-top))')
     expect(indexCss).toContain('--one-safe-top-chrome: calc(var(--one-safe-area-top) + var(--one-safe-top-gap))')
+    expect(indexCss).toContain('--one-safe-top-gap: min(6px, var(--one-safe-area-top))')
+  })
+
+  it('non-mobile shell also pads top by inset plus the blur buffer', () => {
+    expect(appCss).toMatch(
+      /\.app-shell:not\(\.is-mobile-shell\):not\(\.is-host-station-shell\):not\(\.stock-focus-mode\)\s*\{[^}]*padding-top:\s*calc\(var\(--one-safe-area-top[^}]*var\(--one-safe-top-gap/s,
+    )
   })
 
   it('fills the status bar plus the header gap with a solid app background', () => {

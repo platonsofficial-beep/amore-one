@@ -21,9 +21,18 @@ function TodayStatusCard({ card, status = 'ready', onSelect, onRetry, selectable
         {isReady ? (
           <>
             <p className="today-status-premium-primary">{card.primary}</p>
-            {card.secondary ? (
-              <p className="today-status-premium-secondary">{card.secondary}</p>
-            ) : null}
+            {Array.isArray(card.lines) && card.lines.length > 0
+              ? card.lines.map((line, index) => (
+                <p
+                  key={line}
+                  className={`today-status-premium-secondary${card.id === 'reservations' && index === card.lines.length - 1 && card.lines.length > 1 ? ' today-peak-line' : ''}`}
+                >
+                  {line}
+                </p>
+              ))
+              : (card.secondary ? (
+                <p className="today-status-premium-secondary">{card.secondary}</p>
+              ) : null)}
           </>
         ) : (
           <div className="today-status-premium-primary">

@@ -24,7 +24,8 @@
 /* iPad and other coarse full-window shells. The phone shell, host station,
    and active inventory count already pad top and bottom themselves. */
 .app-shell:not(.is-mobile-shell):not(.is-host-station-shell):not(.stock-focus-mode) {
-  padding-top: var(--one-safe-area-top, env(safe-area-inset-top, 0px));
+  /* Below the island/cutout plus the blur buffer (gap is 0 with no inset). */
+  padding-top: calc(var(--one-safe-area-top, env(safe-area-inset-top, 0px)) + var(--one-safe-top-gap, 0px));
   padding-bottom: var(--one-safe-area-bottom, env(safe-area-inset-bottom, 0px));
 }
 
@@ -698,6 +699,11 @@
   line-height: 1.35;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+.today-status-premium-secondary.today-peak-line {
+  color: var(--one-gold-light);
+  font-weight: 600;
 }
 
 .today-status-card {

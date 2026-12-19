@@ -770,6 +770,7 @@ import {
   buildHostServiceHourPressureSlots,
   reservationMatchesServiceHourBucket,
 } from './lib/hostReservationServiceHour'
+import { buildReservationPeak } from './lib/reservationPeakUtils'
 import {
   formatCurrentDateLabel,
   getCurrentDateKey,
@@ -17063,6 +17064,18 @@ function App() {
     [reservations, dashboardDayKey, localNow, workspaceTimeZone],
   )
 
+  // Next arrival + busiest ±15-minute window for the Today reservations
+  // card and the host strip, on the service-day clock (00:30 after
+  // midnight belongs to the service evening).
+  const todayReservationsPeak = useMemo(
+    () => buildReservationPeak(reservations, {
+      serviceDayKey: dashboardDayKey,
+      nowMinutes: hostNowMinutes,
+      isNightService: todayServiceDay.isNightService,
+    }),
+    [reservations, dashboardDayKey, hostNowMinutes, todayServiceDay.isNightService],
+  )
+
   const managerMobileStockSummary = useMemo(
     () => buildStockDashboardSummary(stockItems),
     [stockItems],
@@ -17121,6 +17134,7 @@ function App() {
     reservationsSummary: todayReservationsSummary,
     reservationsConnected: isReservationsModuleConnected,
     reservationsFooter: dashboardReservationsFooter,
+    reservationsPeak: todayReservationsPeak,
     serviceSnapshot: dashboardServiceSnapshot,
     tasksOverview: sharedTaskOverview,
     tasksConnected: isTasksModuleConnected,
@@ -17139,6 +17153,7 @@ function App() {
     todayReservationsSummary,
     isReservationsModuleConnected,
     dashboardReservationsFooter,
+    todayReservationsPeak,
     dashboardServiceSnapshot,
     sharedTaskOverview,
     operationsOpenCount,
@@ -17261,32 +17276,21 @@ function App() {
     return Math.max(0, started.size - (Number(clockedInNowCount) || 0))
   }, [clockedInNowCount, dashboardPublishedShifts, dashboardDayKey, currentDateKey, hostNowMinutes])
 
-  // Host strip on Today: next arrival, seated, waiting, bookings (service day).
+  // Host strip on Today: next arrival, seated, waiting, bookings and the
+  // arrival peak (service day; next/peak from the shared peak helper, so
+  // after midnight the next booking is the 02:30 one, not tonight's 19:30).
   const hostTodayReservationsSummary = useMemo(() => {
     if (!isReservationsModuleConnected) return null
-    const dayReservations = (reservations ?? [])
-      .filter((reservation) => `${reservation?.date ?? reservation?.reservation_date ?? ''}`.slice(0, 10) === dashboardDayKey)
-      .sort((left, right) => `${left?.time ?? left?.reservation_time ?? ''}`.localeCompare(`${right?.time ?? right?.reservation_time ?? ''}`))
-    const terminal = new Set(['checked out', 'cancelled', 'canceled', 'no show', 'no-show', 'completed'])
-    const inHouse = new Set(['seated', 'checked in', 'in house', 'walk in', 'arrived'])
-    const next = todayServiceDay.isNightService
-      ? null
-      : dayReservations.find((reservation) => {
-        const status = `${reservation?.status ?? ''}`.trim().toLowerCase()
-        if (terminal.has(status) || inHouse.has(status) || status === 'waiting') return false
-        const time = `${reservation?.time ?? reservation?.reservation_time ?? ''}`.slice(0, 5)
-        const [hours, minutes] = time.split(':').map(Number)
-        if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return false
-        return hours * 60 + minutes >= hostNowMinutes
-      }) ?? null
+    const next = todayReservationsPeak?.nextReservation ?? null
     return {
       nextName: next ? `${next.guestName ?? next.name ?? next.customerName ?? ''}`.trim() : '',
-      nextTime: next ? `${next.time ?? next.reservation_time ?? ''}`.slice(0, 5) : '',
+      nextTime: todayReservationsPeak?.nextTime ?? '',
+      peak: todayReservationsPeak,
       seated: Number(dashboardServiceSnapshot?.seatedTables) || 0,
       waiting: Number(dashboardServiceSnapshot?.waitingCount) || 0,
       bookings: Number(todayReservationsSummary?.bookings) || 0,
     }
-  }, [isReservationsModuleConnected, reservations, dashboardDayKey, todayServiceDay.isNightService, hostNowMinutes, dashboardServiceSnapshot, todayReservationsSummary])
+  }, [isReservationsModuleConnected, todayReservationsPeak, dashboardServiceSnapshot, todayReservationsSummary])
 
   const todayAttentionOperationsTasks = useMemo(() => (
     sharedOperationalTasks.filter((task) => task.taskSource === 'operations')

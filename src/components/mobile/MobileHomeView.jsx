@@ -2,6 +2,7 @@ import { TodayAnnouncementsPanel } from '../today/TodayAnnouncementsPanel'
 import { TodayQuickActions } from '../today/TodayQuickActions'
 import { TodayVenueControl } from '../workspace/VenueManager'
 import { t } from '../../i18n/i18n'
+import { formatReservationPeakLine } from '../../lib/reservationPeakUtils'
 
 export function MobileHomeView({
   venueName = '',
@@ -96,6 +97,11 @@ export function MobileHomeView({
               t('{{count}} booking', { count: Number(reservationsSummary.bookings) || 0 }),
             ].join(' · ')}
           </p>
+          {formatReservationPeakLine(reservationsSummary.peak ?? null) ? (
+            <p className="mobile-card-detail mobile-host-peak-line">
+              {formatReservationPeakLine(reservationsSummary.peak ?? null)}
+            </p>
+          ) : null}
           <span className="mobile-card-chevron" aria-hidden="true">›</span>
         </button>
       ) : null}

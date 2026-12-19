@@ -11116,6 +11116,29 @@ body:not(:has(.inventory-count-session)) :is(
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
+/* Reservations card: main line + next booking + peak, half-width on phone.
+   Slightly smaller type so all three lines fit at 360px without clipping;
+   the row grows evenly with the neighbouring Tasks card. */
+.today-redesign .today-area-card.has-detail-lines {
+  height: auto;
+  min-height: 84px;
+}
+.today-redesign .today-area-card.has-detail-lines .today-area-primary {
+  font-size: 0.94rem;
+  line-height: 1.18;
+}
+.today-area-detail-line {
+  font-size: 0.74rem;
+  line-height: 1.28;
+}
+.today-area-detail-line.is-peak {
+  color: var(--one-gold-light);
+  font-weight: 600;
+}
+.mobile-host-peak-line {
+  color: var(--one-gold-light);
+  font-weight: 600;
+}
 .today-redesign .today-area-card.tone-live {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--one-success) 26%, transparent);
 }

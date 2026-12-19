@@ -87,7 +87,7 @@ describe('todayViewUtils', () => {
     expect(items.some((item) => item.key === 'schedule-issues')).toBe(false)
   })
 
-  it('builds a richer status summary with covers, open tasks, and stock', () => {
+  it('builds a richer status summary with guests, open tasks, and stock', () => {
     const summary = buildTodayStatusSummary({
       liveFloor: { state: 'live', onShiftCount: 3 },
       snapshot: { scheduledStaff: 8 },
@@ -104,10 +104,39 @@ describe('todayViewUtils', () => {
 
     expect(summary.onShiftSummary).toBe('3 on shift')
     expect(summary.reservationsSummaryLine).toContain('4 bookings')
-    expect(summary.reservationsSummaryLine).toContain('18 covers')
+    expect(summary.reservationsSummaryLine).toContain('18 guests')
     expect(summary.tasksSummary).toContain('5 open tasks')
     expect(summary.tasksSummary).toContain('2 overdue')
     expect(summary.stockSummaryLine).toBe('1 out · 2 low')
+  })
+
+  it('reservations card: bookings and guests together, next booking, peak line', () => {
+    const summary = buildTodayStatusSummary({
+      reservationsSummary: { bookings: 14, guests: 46 },
+      reservationsConnected: true,
+      reservationsPeak: {
+        startTime: '20:45', endTime: '21:10', bookings: 9, guests: 28, nextTime: '19:30',
+      },
+    })
+
+    expect(summary.reservationsCard.primary).toBe('14 bookings · 46 guests')
+    expect(summary.reservationsCard.lines).toEqual([
+      'Next booking 19:30',
+      'Peak 20:45–21:10 · 9 bookings · 28 guests',
+    ])
+    expect(summary.reservationNextTime).toBe('19:30')
+  })
+
+  it('reservations card: no fake next time and no empty peak when nothing is expected', () => {
+    const summary = buildTodayStatusSummary({
+      reservationsSummary: { bookings: 3, guests: 8 },
+      reservationsConnected: true,
+      reservationsPeak: null,
+      reservationsFooter: { type: 'next', time: '19:30' },
+    })
+
+    expect(summary.reservationsCard.primary).toBe('3 bookings · 8 guests')
+    expect(summary.reservationsCard.lines).toEqual(['No upcoming reservations'])
   })
 
   it('uses the shared out and low counts even when a shelf below-par count exists', () => {

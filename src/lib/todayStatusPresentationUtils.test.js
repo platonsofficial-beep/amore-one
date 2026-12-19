@@ -28,8 +28,8 @@ describe('buildTodayStatusCardsFromSummary', () => {
     })
     expect(cards[1]).toMatchObject({
       id: 'reservations',
-      primary: '7 bookings',
-      secondary: '37 covers',
+      primary: '7 bookings · 37 guests',
+      secondary: 'No upcoming reservations',
     })
     expect(cards[2]).toMatchObject({
       id: 'tasks',

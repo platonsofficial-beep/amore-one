@@ -1,4 +1,5 @@
 import { t } from '../i18n/i18n'
+import { formatNextBookingLine, formatReservationPeakLine } from './reservationPeakUtils'
 
 function asCount(value, fallback = 0) {
   const number = Number(value)
@@ -52,21 +53,29 @@ function buildReservationsCard(statusSummary = {}) {
       title: t("Reservations"),
       primary: card.primary,
       secondary: card.secondary ?? '',
+      lines: Array.isArray(card.lines) ? card.lines : [],
       tone: card.tone ?? 'default',
     }
   }
   const bookings = asCount(statusSummary.reservationBookings)
   const covers = asCount(statusSummary.reservationCovers)
   const nextTime = `${statusSummary.reservationNextTime ?? ''}`.trim()
+  const lines = bookings > 0
+    ? [
+      nextTime ? formatNextBookingLine(nextTime) : t("No upcoming reservations"),
+      statusSummary.reservationPeakLine || formatReservationPeakLine(statusSummary.reservationPeak ?? null),
+    ].filter(Boolean)
+    : []
   return {
     id: 'reservations',
     icon: '🍽',
     title: t("Reservations"),
-    primary: t('{{count}} booking', { count: bookings }),
-    secondary: [
-      covers > 0 ? t('{{count}} cover', { count: covers }) : '',
-      nextTime ? t("Next {{time}}", { time: nextTime }) : '',
+    primary: [
+      t('{{count}} booking', { count: bookings }),
+      covers > 0 ? t('{{count}} guest', { count: covers }) : '',
     ].filter(Boolean).join(' · '),
+    secondary: lines.join(' · '),
+    lines,
     tone: 'default',
   }
 }

@@ -33,10 +33,13 @@
   --one-safe-area-right: env(safe-area-inset-right, 0px);
   --one-safe-area-bottom: env(safe-area-inset-bottom, 0px);
   --one-safe-area-left: env(safe-area-inset-left, 0px);
-  /* No extra band past the real top inset. Chrome starts at the island
-     or status bar. A zero inset still gets the 8px floor from
-     --one-top-buttons-top. */
-  --one-safe-top-gap: 0px;
+  /* Platon 2026-12-19: content starts below the Dynamic Island / camera
+     cutout, plus a little lower still, because iPhone and some Android
+     phones paint a blurred translucent effect at the very top of the
+     screen. The extra band is 10px, but never more than the inset
+     itself: a zero inset (desktop, no cutout) gets no gap at all, so
+     those screens gain no pointless empty space. */
+  --one-safe-top-gap: min(10px, var(--one-safe-area-top));
   /* Where readable chrome may start: status bar + gap. Opaque above this. */
   --one-safe-top-chrome: calc(var(--one-safe-area-top) + var(--one-safe-top-gap));
   /* Shared top for the fixed bell and Help buttons so they sit on one line. */
@@ -54,7 +57,10 @@
 
 @media (orientation: landscape) and (max-height: 500px) {
   :root {
-    --one-safe-top-gap: 0px;
+    /* Landscape: the island is on the side (side insets handle it), the
+       top inset is usually 0, so this stays 0; a small buffer remains
+       only where a real top inset exists. */
+    --one-safe-top-gap: min(6px, var(--one-safe-area-top));
   }
 }
 

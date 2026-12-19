@@ -15,6 +15,7 @@ import {
 } from './operationsAnnouncementUtils'
 import { t } from '../i18n/i18n'
 import { selectServiceDayShifts } from './shiftActiveUtils'
+import { formatNextBookingLine, formatReservationPeakLine } from './reservationPeakUtils'
 
 const DUE_TODAY_TASK_LIMIT = 3
 const RESERVATION_ALERT_LIMIT = 3
@@ -201,6 +202,7 @@ export function buildTodayStatusSummary({
   reservationsSummary = {},
   reservationsConnected = false,
   reservationsFooter = {},
+  reservationsPeak = undefined,
   serviceSnapshot = null,
   tasksOverview = {},
   tasksConnected = false,
@@ -237,20 +239,28 @@ export function buildTodayStatusSummary({
       : scheduledLabel
   }
 
+  // Next arrival + peak come from the service-day-aware peak helper when
+  // the caller computed it (undefined = not computed, fall back to the
+  // footer; null = computed, nothing still expected).
+  const nextBookingTime = reservationsPeak !== undefined
+    ? `${reservationsPeak?.nextTime ?? ''}`.trim()
+    : (reservationsFooter?.type === 'next' ? `${reservationsFooter.time ?? ''}`.trim() : '')
+  const reservationPeakLine = formatReservationPeakLine(reservationsPeak ?? null)
+
   let reservationsSummaryLine = reservationsConnected ? t("No reservations today") : t("Reservations not connected")
   if (reservationsConnected) {
     const bookings = Number(reservationsSummary.bookings) || 0
     const guests = Number(serviceSnapshot?.totalCovers ?? reservationsSummary.guests) || 0
     if (bookings > 0) {
-      const coverLabel = guests > 0
-        ? t('{{count}} cover', { count: guests })
+      const guestLabel = guests > 0
+        ? t('{{count}} guest', { count: guests })
         : ''
-      reservationsSummaryLine = coverLabel
-        ? `${t('{{count}} booking', { count: bookings })} · ${coverLabel}`
+      reservationsSummaryLine = guestLabel
+        ? `${t('{{count}} booking', { count: bookings })} · ${guestLabel}`
         : t('{{count}} booking today', { count: bookings })
     }
-    if (reservationsFooter?.type === 'next' && reservationsFooter.time) {
-      reservationsSummaryLine = `${reservationsSummaryLine} · ${t("Next {{time}}", { time: reservationsFooter.time })}`
+    if (nextBookingTime) {
+      reservationsSummaryLine = `${reservationsSummaryLine} · ${formatNextBookingLine(nextBookingTime)}`
     }
   }
 
@@ -366,20 +376,28 @@ export function buildTodayStatusSummary({
   const cardCovers = reservationsConnected
     ? (Number(serviceSnapshot?.totalCovers ?? reservationsSummary.guests) || 0)
     : 0
+  // Platon's card (2026-12-19): «14 κρατήσεις · 46 άτομα» together on the
+  // main line, then «Επόμενη κράτηση 19:30», then the peak line. No fake
+  // next time and no empty peak when nothing is still expected.
+  const reservationsCardLines = cardBookings > 0
+    ? [
+      nextBookingTime ? formatNextBookingLine(nextBookingTime) : t("No upcoming reservations"),
+      reservationPeakLine,
+    ].filter(Boolean)
+    : []
   const reservationsCard = !reservationsConnected
-    ? { primary: '—', secondary: t("Reservations not connected"), tone: 'muted' }
+    ? { primary: '—', secondary: t("Reservations not connected"), lines: [], tone: 'muted' }
     : cardBookings > 0
       ? {
-        primary: t('{{count}} booking', { count: cardBookings }),
-        secondary: [
-          cardCovers > 0 ? t('{{count}} cover', { count: cardCovers }) : '',
-          reservationsFooter?.type === 'next' && reservationsFooter.time
-            ? t("Next {{time}}", { time: reservationsFooter.time })
-            : '',
+        primary: [
+          t('{{count}} booking', { count: cardBookings }),
+          cardCovers > 0 ? t('{{count}} guest', { count: cardCovers }) : '',
         ].filter(Boolean).join(' · '),
+        secondary: reservationsCardLines.join(' · '),
+        lines: reservationsCardLines,
         tone: 'default',
       }
-      : { primary: t("No reservations today"), secondary: '', tone: 'muted' }
+      : { primary: t("No reservations today"), secondary: '', lines: [], tone: 'muted' }
 
   const cardActive = (tasksOverview.showEmptyToday && operationsOpen <= 0)
     ? 0
@@ -478,7 +496,9 @@ export function buildTodayStatusSummary({
     reservationCovers: reservationsConnected
       ? (Number(serviceSnapshot?.totalCovers ?? reservationsSummary.guests) || 0)
       : 0,
-    reservationNextTime: reservationsFooter?.type === 'next' ? `${reservationsFooter.time ?? ''}`.trim() : '',
+    reservationNextTime: nextBookingTime,
+    reservationPeak: reservationsPeak ?? null,
+    reservationPeakLine,
     tasksConnected,
     tasksOpen: (tasksOverview.showEmptyToday && operationsOpen <= 0)
       ? 0

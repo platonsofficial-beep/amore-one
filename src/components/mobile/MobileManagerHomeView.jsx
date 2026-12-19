@@ -36,12 +36,13 @@ function TodayAreaCard({ label, card, fallbackValue, tone, onClick, status = 're
   const Tag = isInteractive ? 'button' : 'div'
   const primary = card?.primary ?? fallbackValue ?? '—'
   const secondary = card?.secondary ?? ''
+  const lines = Array.isArray(card?.lines) ? card.lines.filter(Boolean) : []
   const resolvedTone = tone ?? card?.tone ?? 'default'
 
   return (
     <Tag
       type={isInteractive ? 'button' : undefined}
-      className={`mobile-manager-status-card today-area-card tone-${isReady ? resolvedTone : 'default'}${wide ? ' is-wide' : ''}${isInteractive ? ' is-tappable' : ''}${isReady ? '' : ` is-${status}`}`}
+      className={`mobile-manager-status-card today-area-card tone-${isReady ? resolvedTone : 'default'}${wide ? ' is-wide' : ''}${lines.length > 0 ? ' has-detail-lines' : ''}${isInteractive ? ' is-tappable' : ''}${isReady ? '' : ` is-${status}`}`}
       aria-busy={status === 'loading' ? 'true' : undefined}
       onClick={handleClick}
     >
@@ -49,7 +50,16 @@ function TodayAreaCard({ label, card, fallbackValue, tone, onClick, status = 're
       <strong className="mobile-manager-status-value today-area-primary">
         <PendingValue status={status} lines={1} insideButton={isInteractive}>{primary}</PendingValue>
       </strong>
-      {secondary ? <span className="today-area-secondary">{secondary}</span> : null}
+      {lines.length > 0
+        ? lines.map((line, index) => (
+          <span
+            key={line}
+            className={`today-area-secondary today-area-detail-line${lines.length > 1 && index === lines.length - 1 ? ' is-peak' : ''}`}
+          >
+            {line}
+          </span>
+        ))
+        : (secondary ? <span className="today-area-secondary">{secondary}</span> : null)}
       {isInteractive ? <span className="mobile-manager-status-chevron" aria-hidden="true">›</span> : null}
     </Tag>
   )

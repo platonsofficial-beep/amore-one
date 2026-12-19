@@ -17,7 +17,7 @@ describe('safe area insets', () => {
     expect(appCss).toMatch(/\.app-shell\s*\{[^}]*padding-left:\s*var\(--one-safe-area-left/s)
     expect(appCss).toMatch(/\.app-shell\s*\{[^}]*padding-right:\s*var\(--one-safe-area-right/s)
     expect(appCss).toMatch(
-      /\.app-shell:not\(\.is-mobile-shell\):not\(\.is-host-station-shell\):not\(\.stock-focus-mode\)\s*\{[^}]*padding-top:\s*var\(--one-safe-area-top/s,
+      /\.app-shell:not\(\.is-mobile-shell\):not\(\.is-host-station-shell\):not\(\.stock-focus-mode\)\s*\{[^}]*padding-top:\s*calc\(var\(--one-safe-area-top/s,
     )
     expect(appCss).toMatch(
       /\.app-shell\.stock-focus-mode\s+\.main-panel-stock\s*\{[^}]*max\(16px,\s*env\(safe-area-inset-bottom/s,
