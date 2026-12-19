@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import './mobileShell.css'
+// mobileShell.css is imported by main.jsx (entry bundle) — see note there.
 import './uiScale.css'
 import { KeyboardInset } from './lib/KeyboardInset.jsx'
 import { AuthProvider } from './context/AuthContext'

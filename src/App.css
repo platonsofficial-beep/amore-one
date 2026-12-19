@@ -1563,7 +1563,9 @@
   padding: 12px 10px;
   border-radius: 16px;
   border: 1px solid rgba(212, 175, 55, 0.2);
-  background: var(--one-gold-a04);
+  background:
+    linear-gradient(165deg, var(--one-gold-a04), var(--one-gold-a04)),
+    var(--one-surface-card);
   color: var(--one-text);
   cursor: pointer;
   font-size: 0.95rem;
@@ -32412,6 +32414,9 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
   flex-direction: column;
   gap: 8px;
   padding: 14px 16px;
+  /* Self-contained contrast: never rely on .panel or the surface behind. */
+  color: var(--one-text);
+  background: var(--one-surface-card);
 }
 
 .stock-live-card-title {
@@ -32449,7 +32454,15 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
 }
 
 .stock-live-card-row.tone-warning {
-  background: rgba(201, 146, 62, 0.16);
+  background:
+    linear-gradient(165deg, var(--one-warning-bg), var(--one-warning-bg)),
+    var(--one-navy-600);
+}
+
+.stock-live-card-row.tone-danger {
+  background:
+    linear-gradient(165deg, var(--one-danger-bg), var(--one-danger-bg)),
+    var(--one-navy-600);
 }
 
 .stock-live-card-chevron {

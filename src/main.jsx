@@ -2,6 +2,11 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import './App.css'
+// Mobile shell styles live in the entry bundle, not a lazy chunk:
+// if that chunk's CSS is delayed or served stale by the service
+// worker after a deploy, mobile cards fall back to default white buttons
+// with near-white text (white-on-white Today cards, 2026-12-19).
+import './mobileShell.css'
 import { DeploySetupError } from './components/DeploySetupError.jsx'
 import { getSupabaseSetupError } from './lib/supabaseEnv.js'
 import { bindIslandSide } from './lib/islandInsets.js'
