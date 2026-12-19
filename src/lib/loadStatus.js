@@ -8,7 +8,9 @@ import { useCallback, useState } from 'react'
 export function nextLoadStatus(previous, event) {
   if (event === 'start') return previous === 'ready' ? 'ready' : 'loading'
   if (event === 'success') return 'ready'
-  if (event === 'failure') return 'error'
+  // A background refresh failing while good data is already on screen keeps
+  // showing that data — it must not flip the whole day to «couldn't load».
+  if (event === 'failure') return previous === 'ready' ? 'ready' : 'error'
   return previous ?? 'loading'
 }
 
@@ -48,4 +50,16 @@ export function loadAreaForCard(cardId) {
 export function areaStatus(dataStatus, area) {
   if (!dataStatus || !area) return 'ready'
   return dataStatus[area] ?? 'ready'
+}
+
+/**
+ * Bounded automatic recovery for the Today screen: if the first load of the
+ * day fails (a transient network drop right after a reload is the common
+ * case), retry on its own a couple of times before leaving «tap a card to
+ * retry» on screen. Never loops forever against a dead connection.
+ */
+export const TODAY_AUTO_RETRY_LIMIT = 2
+
+export function shouldAutoRetryToday(status, autoRetryCount) {
+  return status === 'error' && (Number(autoRetryCount) || 0) < TODAY_AUTO_RETRY_LIMIT
 }

@@ -446,6 +446,43 @@ export function AttendanceClockScreen({
   const shiftSoon = minutesUntilShift !== null && minutesUntilShift >= 0 && minutesUntilShift <= 60
   const needsFullCard = Boolean(openEntry) || isForgotten || shiftClassification === 'active' || shiftSoon
   const showStrip = variant === 'strip' && settingsLoaded && !needsFullCard && !stripExpanded && !request && !showConsent
+  // While the clock data is still loading (or failed), Today keeps the slim
+  // strip shape instead of flashing the full «Η βάρδιά σου» card; it grows
+  // into the full card only once we know a shift is on/soon/forgotten.
+  const showStripPending = variant === 'strip' && !stripExpanded && !request && !showConsent
+    && (!settingsLoaded || (loadError && !needsFullCard))
+
+  const retryClockLoad = () => {
+    setLoadError('')
+    reload().catch((error) => setLoadError(attendanceErrorMessage(error)))
+  }
+
+  if (showStripPending) {
+    return (
+      <section className="attendance-clock attendance-clock-strip" aria-label={t("Clock in and out")} aria-busy={!loadError ? 'true' : undefined}>
+        <span className="attendance-avatar" aria-hidden="true">
+          <PersonAvatar employeeId={employeeId} memberId={memberId} name={employeeName} />
+        </span>
+        <div className="attendance-clock-strip-copy">
+          <strong className="attendance-clock-strip-name">{employeeName || t("Your shift")}</strong>
+          <span className="attendance-clock-strip-shift">
+            {loadError
+              ? <LoadFailed message={loadError} onRetry={retryClockLoad} />
+              : <LoadingLines label={t("Loading your shift")} />}
+          </span>
+        </div>
+        <button
+          type="button"
+          className="attendance-clock-strip-expand"
+          aria-label={t("My hours")}
+          aria-expanded={stripExpanded}
+          onClick={() => setStripExpanded(true)}
+        >
+          ›
+        </button>
+      </section>
+    )
+  }
 
   if (showStrip) {
     return (
@@ -523,7 +560,7 @@ export function AttendanceClockScreen({
       ) : null}
       {loadError ? (
         <div className="attendance-clock-banner is-alert" role="alert">
-          <LoadFailed message={loadError} onRetry={() => { setLoadError(''); reload().catch((error) => setLoadError(attendanceErrorMessage(error))) }} />
+          <LoadFailed message={loadError} onRetry={retryClockLoad} />
         </div>
       ) : null}
       {message ? <p className="attendance-clock-message" role="status">{message === OFFLINE_MESSAGE ? t(OFFLINE_MESSAGE) : message}</p> : null}

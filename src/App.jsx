@@ -4,7 +4,7 @@ import { getLocale, subscribeLocale, t, uiLocale, upper, useLocale, liveLabels }
 import { resolveDemoDisplayName } from './lib/demoAttendance'
 import { applyDemoProfile } from './lib/demoMediaDataset'
 import { startVisibleInterval } from './lib/visibleInterval'
-import { combineLoadStatus, stockLiveLoadStatus, useLoadStatuses } from './lib/loadStatus'
+import { combineLoadStatus, shouldAutoRetryToday, stockLiveLoadStatus, useLoadStatuses } from './lib/loadStatus'
 import { LoadFailed, PendingValue } from './components/common/DataPending'
 import { dismissEmployeeFormOverlayPickers, useEmployeeFormPickerDismiss } from './lib/employeeFormPickerDismiss'
 import { FloorEdgeScrollbars } from './components/floor/FloorEdgeScrollbars.jsx'
@@ -1308,23 +1308,32 @@ function CommandCenterView({
   const showScheduleAttention = Boolean(onViewSchedule) && attentionItems.some((item) => item.key === 'schedule-issues')
   const showReservationAttention = Boolean(onViewReservations) && attentionItems.some((item) => item.key.startsWith('reservation:'))
   const showStockStatus = Boolean(statusSummary.stockSummaryLine)
+  // Desktop/tablet follows the approved Today composition: clock strip,
+  // four number-first cards (stock included), then Needs you beside the
+  // timeline. Stock detail rows and the push-reminder opt-in carry real
+  // actions, so they stay — below that first picture, not pushing it down.
+  const stockHasProblem = Boolean(stockLive) && (
+    (Number(stockLive.stockSummary?.outOfStock) || 0) > 0
+    || (Number(stockLive.stockSummary?.lowStock) || 0) > 0
+    || (Number(stockLive.belowParCount) || 0) > 0
+    || (Number(stockLive.pendingCountSessions) || 0) > 0
+    || (Number(stockLive.pausedCountSessions) || 0) > 0
+    || stockLive.loadStatus === 'error'
+  )
 
   return (
     <div className="today-page today-page-redesign" aria-label={t("Today")}>
       {trialNotice}
       {setupGuide ? <SetupGuideTodaySlot {...setupGuide} /> : null}
-      {reminderCard}
       {clockCard ? <div className="today-attendance-clock">{clockCard}</div> : null}
       <TodayStatusCards
         statusSummary={statusSummary}
-        showStock={showStockStatus && !stockLive}
+        showStock={showStockStatus}
         onSelect={onStatusCardSelect}
         canSelectCard={canSelectCard}
         dataStatus={dataStatus}
         onRetryData={onRetryData}
       />
-
-      {stockLive ? <StockLiveCard {...stockLive} /> : null}
 
       <div className="today-layout today-layout-redesign">
         <aside className="today-aside">
@@ -1406,6 +1415,10 @@ function CommandCenterView({
         </div>
 
       </div>
+      {stockHasProblem ? (
+        <StockLiveCard {...stockLive} showHealthRow={false} />
+      ) : null}
+      {reminderCard}
       <TodayQuickActions
         access={quickActionAccess}
         userId={quickActionUserId}
@@ -17584,7 +17597,11 @@ function App() {
         setIsReservationsModuleConnected(true)
         setReservationsLoadFailed(false)
       }
-      markLoad('reservations', requestId === reservationLoadSeqRef.current ? 'success' : 'failure')
+      // A stale read finishing after a newer one must not flip the day to
+      // «couldn't load» — only the current request owns the load status.
+      if (requestId === reservationLoadSeqRef.current) {
+        markLoad('reservations', 'success')
+      }
       return decision.list
     } catch (error) {
       const decision = resolveScopedReservationRead({
@@ -17905,6 +17922,24 @@ function App() {
       setTodayRetryToken((token) => token + 1)
     }
   }, [refreshOperationsAnnouncements, refreshOperationsTasks, refreshReservations, refreshStockItems, refreshStockOrders, refreshTasks])
+
+  // If the day fails to load (e.g. a transient drop right after a reload),
+  // retry automatically a bounded number of times instead of leaving
+  // «Δεν φορτώθηκε η μέρα» sitting there until someone taps a card.
+  const todayAutoRetryCountRef = useRef(0)
+  useEffect(() => {
+    if (todayDataStatus.attention === 'ready') {
+      todayAutoRetryCountRef.current = 0
+      return undefined
+    }
+    if (activeView !== 'today' || !activeWorkspaceId) return undefined
+    if (!shouldAutoRetryToday(todayDataStatus.attention, todayAutoRetryCountRef.current)) return undefined
+    const timer = window.setTimeout(() => {
+      todayAutoRetryCountRef.current += 1
+      retryTodayData('all')
+    }, 4000)
+    return () => window.clearTimeout(timer)
+  }, [activeView, activeWorkspaceId, retryTodayData, todayDataStatus.attention])
 
   const canOpenTodayDestination = useCallback((id) => {
     if (id === 'on-shift') {
@@ -27758,7 +27793,7 @@ function App() {
                     greeting={mobileGreeting}
                     executiveMessage={todayExecutiveMessage}
                     businessName={brandDisplay.businessName || todayWorkspaceBadge}
-                    dateLabel={dashboardHeroDateLabel}
+                    dateLabel={serviceDayLabel ? `${serviceDayLabel} · ${todayPhaseLabel}` : dashboardHeroDateLabel}
                     workspaceBadge={todayWorkspaceBadge}
                     roleLabel={roleLabel}
                     memberships={memberships}

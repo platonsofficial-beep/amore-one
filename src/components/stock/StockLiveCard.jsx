@@ -33,6 +33,7 @@ export function StockLiveCard({
   onOpenBelowPar,
   onOpenDrafts,
   onOpenCounts,
+  showHealthRow = true,
 }) {
   if (loadStatus !== 'ready') {
     return (
@@ -82,11 +83,13 @@ export function StockLiveCard({
     <section className="stock-live-card panel staff-panel" aria-label={t("Stock live")}>
       <h3 className="stock-live-card-title">{t("Stock")}</h3>
       <div className="stock-live-card-rows">
-        <LiveRow
-          label={healthLabel}
-          tone={healthTone}
-          onClick={sharedHealth ? (onOpenHealth || onOpenBelowPar) : onOpenBelowPar}
-        />
+        {showHealthRow ? (
+          <LiveRow
+            label={healthLabel}
+            tone={healthTone}
+            onClick={sharedHealth ? (onOpenHealth || onOpenBelowPar) : onOpenBelowPar}
+          />
+        ) : null}
         <LiveRow label={facts.draftLabel} tone={facts.draftTone} onClick={onOpenDrafts} />
         {facts.pendingCountSessions > 0 ? (
           <LiveRow label={facts.pendingCountLabel} tone="warning" onClick={onOpenCounts} />

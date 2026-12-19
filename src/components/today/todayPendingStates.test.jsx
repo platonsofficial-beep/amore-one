@@ -34,7 +34,9 @@ describe('loadStatus', () => {
     expect(nextLoadStatus(undefined, 'start')).toBe('loading')
     expect(nextLoadStatus('loading', 'success')).toBe('ready')
     expect(nextLoadStatus('ready', 'start')).toBe('ready')
-    expect(nextLoadStatus('ready', 'failure')).toBe('error')
+    // Background refresh failure keeps the good data already on screen.
+    expect(nextLoadStatus('ready', 'failure')).toBe('ready')
+    expect(nextLoadStatus('loading', 'failure')).toBe('error')
     expect(nextLoadStatus('error', 'start')).toBe('loading')
   })
   it('combines statuses and treats never-started as loading', () => {

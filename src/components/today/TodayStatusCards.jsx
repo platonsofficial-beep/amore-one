@@ -51,7 +51,7 @@ export function TodayStatusCards({ statusSummary = {}, showStock = false, onSele
   )
 
   return (
-    <section className="today-status-premium-grid" aria-label={t("Business status")}>
+    <section className={`today-status-premium-grid today-status-count-${cards.length}`} aria-label={t("Business status")}>
       {cards.map((card) => (
         <TodayStatusCard
           key={card.id}
