@@ -9,6 +9,7 @@ import {
 import { readCurrentPositionWithNotice } from '../../lib/attendanceLocation'
 import { loadAttendanceSettings, setAttendanceSettings } from '../../services/attendanceService'
 import { VenueLocationMap } from './VenueLocationMap'
+import { AttendanceIcon } from './AttendanceIcon'
 import { t } from '../../i18n/i18n'
 
 export function VenueClockSettings({
@@ -123,7 +124,7 @@ export function VenueClockSettings({
   return (
     <form className="attendance-venue" onSubmit={save} aria-label={t("Venue location")}>
       <h4 className="workspace-venue-card-title">
-        <span className="workspace-section-icon" aria-hidden="true">📍</span>
+        <AttendanceIcon name="pin" />
         {t("Venue location")}
       </h4>
       <p className="workspace-section-subtitle">
@@ -131,7 +132,7 @@ export function VenueClockSettings({
       </p>
       <div className="attendance-venue-actions">
         <button type="button" className="attendance-action attendance-action-in" onClick={useMyLocation} disabled={busy}>
-          📍 {t('Use my current location')}
+          <AttendanceIcon name="pin" />{t('Use my current location')}
         </button>
       </div>
       <VenueLocationMap

@@ -1,4 +1,5 @@
 import { VenueManager } from './VenueManager'
+import { AttendanceIcon } from '../attendance/AttendanceIcon'
 import { t } from '../../i18n/i18n'
 const PRESET_AREA_LABELS = new Set([
   'Bar', 'Service', 'Kitchen', 'Management', 'Other',
@@ -49,7 +50,7 @@ export function WorkspaceVenueSetupSection({
         <div>
           <p className="eyebrow">{t("Venue")}</p>
           <h3 className="workspace-section-heading">
-            <span className="workspace-section-icon" aria-hidden="true">📍</span>
+            <AttendanceIcon name="pin" />
             {t("Venue Setup")}
           </h3>
           <p className="workspace-section-subtitle">
@@ -63,25 +64,25 @@ export function WorkspaceVenueSetupSection({
       <div className="workspace-venue-grid">
         <WorkspaceVenueCard
           title={t("Departments")}
-          icon="🏷️"
+          icon={<AttendanceIcon name="tag" />}
           items={staffDepartments}
           fallbackNote={t("Add departments in Team → People when creating employees.")}
         />
         <WorkspaceVenueCard
           title={t("Schedule Areas")}
-          icon="🕒"
+          icon={<AttendanceIcon name="clock" />}
           items={scheduleAreas}
           fallbackNote={t("Set schedule areas in Team → Schedule.")}
         />
         <WorkspaceVenueCard
           title={t("Reservation Areas")}
-          icon="🍽️"
+          icon={<AttendanceIcon name="utensils" />}
           items={reservationAreas}
           fallbackNote={t("Configure service seatings in Settings → Reservations.")}
         />
         <WorkspaceVenueCard
           title={t("Task Boards")}
-          icon="✓"
+          icon={<AttendanceIcon name="check" />}
           items={taskBoards.map((item) => t(item))}
           fallbackNote={t("Create task boards in Operations → Tasks.")}
         />

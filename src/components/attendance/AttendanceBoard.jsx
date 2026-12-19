@@ -37,6 +37,7 @@ import {
   loadAttendanceShifts,
 } from '../../services/attendanceService'
 import { PersonAvatar } from '../identity/PersonAvatar'
+import { AttendanceIcon } from './AttendanceIcon'
 import { HoursReview } from './HoursReview'
 import { t, uiLocale } from '../../i18n/i18n'
 
@@ -337,7 +338,7 @@ export function AttendanceBoard({
 
       {forgottenEntries.length > 0 ? (
         <article className="attendance-panel attendance-forgotten" aria-label={t("Forgotten clock-out")}>
-          <h3>⚠ {t("Forgotten clock-out")}</h3>
+          <h3><AttendanceIcon name="warning" />{t("Forgotten clock-out")}</h3>
           <ul className="attendance-list">
             {forgottenEntries.map((entry) => (
               <li key={entry.id}>
@@ -367,7 +368,7 @@ export function AttendanceBoard({
 
       <div className="attendance-board-grid">
         <article className="attendance-panel" aria-label={t("Working now")}>
-          <h3>▶ {t("Working now")}</h3>
+          <h3><AttendanceIcon name="play" />{t("Working now")}</h3>
           {workingNow.length === 0 ? <p className="attendance-empty">{t("Nobody is clocked in.")}</p> : null}
           <ul className="attendance-list">
             {workingNow.map((entry) => {
@@ -380,7 +381,7 @@ export function AttendanceBoard({
                     name={entryPersonName(entry, employees)}
                   />
                   <span>{t("Since {{time}}", { time: formatClockTime(entry.clock_in_at, timeZone) })}</span>
-                  {onBreak ? <span className="attendance-pill">☕ {t("On break")}</span> : null}
+                  {onBreak ? <span className="attendance-pill"><AttendanceIcon name="coffee" />{t("On break")}</span> : null}
                   <span className="attendance-distance-row"><DistanceChip entry={entry} stamp="in" /></span>
                   <span>{formatHoursMinutes(actualWorkedMinutes(entry, breaksByEntry[entry.id] ?? [], now))}</span>
                 </li>
@@ -390,7 +391,7 @@ export function AttendanceBoard({
         </article>
 
         <article className="attendance-panel" aria-label={t("Late today")}>
-          <h3>⏱ {t("Late today")}</h3>
+          <h3><AttendanceIcon name="clock" />{t("Late today")}</h3>
           {lateRows.length === 0 ? <p className="attendance-empty">{t("No late arrivals or no-shows.")}</p> : null}
           <ul className="attendance-list">
             {lateRows.map((row) => (
@@ -403,7 +404,7 @@ export function AttendanceBoard({
         </article>
 
         <article className="attendance-panel" aria-label={t("Requests")}>
-          <h3>✉ {t("Requests")}</h3>
+          <h3><AttendanceIcon name="mail" />{t("Requests")}</h3>
           {exceptions.length === 0 ? <p className="attendance-empty">{t("No requests waiting.")}</p> : null}
           <ul className="attendance-list">
             {exceptions.map((exception) => {
@@ -447,10 +448,10 @@ export function AttendanceBoard({
                       </label>
                       <div className="attendance-row-actions">
                         <button type="button" className="attendance-choice" onClick={() => decide(exception, true)} disabled={busyId === exception.id}>
-                          ✓ {t('Approve')}
+                          <AttendanceIcon name="check" />{t('Approve')}
                         </button>
                         <button type="button" className="attendance-choice" onClick={() => decide(exception, false)} disabled={busyId === exception.id}>
-                          ✕ {t('Reject')}
+                          <AttendanceIcon name="x" />{t('Reject')}
                         </button>
                       </div>
                     </>
@@ -465,7 +466,7 @@ export function AttendanceBoard({
       </div>
 
       <article className="attendance-panel attendance-timesheet" aria-label={t("Weekly timesheet")}>
-        <h3>◷ {t("Hours this week")}</h3>
+        <h3><AttendanceIcon name="clock" />{t("Hours this week")}</h3>
         {people.length === 0 ? <p className="attendance-empty">{t("No shifts or clock times this week.")}</p> : null}
         <div className="attendance-person-row" role="tablist" aria-label={t("People")}>
           {people.map((person) => (
@@ -515,8 +516,8 @@ export function AttendanceBoard({
                     <DistanceChip entry={entry} stamp="in" />
                     <DistanceChip entry={entry} stamp="out" />
                   </span>
-                  <button type="button" className="attendance-text-btn" onClick={() => openFix(entry)}>
-                    ✎ {t('Fix time')}
+                  <button type="button" className="attendance-text-btn" onClick={() => { openFix(entry) }}>
+                    <AttendanceIcon name="pencil" />{t('Fix time')}
                   </button>
                 </li>
               ))}
@@ -529,7 +530,7 @@ export function AttendanceBoard({
       {fixEntry ? (
         <div className="attendance-consent" role="dialog" aria-modal="true" aria-labelledby="attendance-fix-title">
           <form className="attendance-consent-card" onSubmit={saveFix}>
-            <h3 id="attendance-fix-title">✎ {t('Fix time')}</h3>
+            <h3 id="attendance-fix-title"><AttendanceIcon name="pencil" />{t('Fix time')}</h3>
             <label className="attendance-field">
               {t("Clock in")}
               <input type="datetime-local" value={fixClockIn} onChange={(event) => setFixClockIn(event.target.value)} required />

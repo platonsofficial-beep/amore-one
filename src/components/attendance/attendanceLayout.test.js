@@ -3,6 +3,8 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const css = readFileSync(resolve(process.cwd(), 'src/App.css'), 'utf8')
+const board = readFileSync(resolve(process.cwd(), 'src/components/attendance/AttendanceBoard.jsx'), 'utf8')
+const venueSettings = readFileSync(resolve(process.cwd(), 'src/components/attendance/VenueClockSettings.jsx'), 'utf8')
 
 function mediaBlocks(source, query) {
   const blocks = []
@@ -72,6 +74,20 @@ describe('attendance layout', () => {
         expect(block).not.toContain('is-attendance-view')
         expect(block).not.toContain('is-host-account')
       }
+    }
+  })
+
+  it('keeps the long Greek scheduled label whole on narrow phones', () => {
+    expect(css).toContain('.attendance-hours-inline {\n    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr);')
+    const dt = css.slice(css.indexOf('.attendance-hours dt,'), css.indexOf('.attendance-icon {'))
+    expect(dt).toContain('overflow-wrap: normal;')
+    expect(dt).not.toContain('overflow-wrap: anywhere;')
+  })
+
+  it('uses design-system icons, not emoji, on board and venue settings', () => {
+    for (const source of [board, venueSettings]) {
+      expect(source).not.toMatch(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u)
+      expect(source).toContain('AttendanceIcon')
     }
   })
 })

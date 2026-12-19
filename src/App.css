@@ -52352,11 +52352,28 @@ summary:focus-visible {
   color: var(--one-text-muted, rgba(244, 239, 228, 0.72));
   font-size: 0.8rem;
   min-width: 0;
-  overflow-wrap: anywhere;
+  /* Whole words only: long Greek labels must never break mid-word. */
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
   line-height: 1.25;
 }
 
+.attendance-icon {
+  width: 1em;
+  height: 1em;
+  flex: 0 0 auto;
+  vertical-align: -0.12em;
+  margin-right: 0.35em;
+}
+
 @media (max-width: 520px) {
+  /* Give the long first Greek label room to stay whole
+     at 360/390px instead of squeezing three equal columns. */
+  .attendance-hours-inline {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr);
+  }
+
   .attendance-hours-inline dt {
     font-size: 0.72rem;
   }
