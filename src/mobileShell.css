@@ -11420,3 +11420,12 @@ section.attendance-clock.attendance-clock-strip {
   .today-redesign .today-actions-block { grid-row: 4; }
   .today-redesign .mobile-manager-command-announcements { grid-row: 5; }
 }
+/* Phone landscape: «Η μέρα» is usually taller than «Χρειάζεται εσένα», which
+   left a large empty area under the left column before the full-width quick
+   actions. Flow the quick actions under the shorter left column instead and
+   let «Η μέρα» span both rows; announcements stay full width below. Same
+   reading order, less scrolling, nothing cut. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .today-redesign .mobile-manager-command-primary { grid-row: 3 / span 2; }
+  .today-redesign .today-actions-block { grid-column: 1; }
+}
