@@ -173,6 +173,7 @@ export function buildTasksReport(
     connected = true,
     operationsTasks = [],
     announcements = [],
+    nowMinutes = null,
   } = {},
 ) {
   if (!connected) {
@@ -197,6 +198,7 @@ export function buildTasksReport(
     operationsTasks,
     todayKey,
     announcements,
+    nowMinutes,
   })
   // Urgent counts the same combined open set as active/overdue
   // (board + operations + checklist runs), not board tasks alone.
@@ -729,6 +731,7 @@ export function buildReportsBundle({
   operationsTasks = [],
   announcements = [],
   canViewStockValue = true,
+  nowMinutes = null,
 }) {
   const reservationsReport = markReportLoadFailure(buildReservationsReport(reservations, {
     period,
@@ -745,6 +748,7 @@ export function buildReportsBundle({
     connected: connections.tasksConnected,
     operationsTasks,
     announcements,
+    nowMinutes,
   }), connections.tasksLoadFailed)
   const stockReport = markReportLoadFailure(buildInsightsStockReport({
     stockItems,

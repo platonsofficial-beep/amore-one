@@ -181,6 +181,10 @@ describe('task open/overdue definition', () => {
       todayKey: TODAY,
       connected: true,
       operationsTasks,
+      // Same clock as the unified counts above: without it Insights
+      // judges same-day tasks by the real calendar, so this test only
+      // passed on 2026-12-18 itself.
+      nowMinutes: 12 * 60,
     })
     expect(insights.metrics.active).toBe(unified.openCount)
     expect(insights.metrics.overdue).toBe(unified.pastDueCount)
