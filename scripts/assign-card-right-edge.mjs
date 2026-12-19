@@ -101,7 +101,7 @@ async function main() {
   const base = `http://127.0.0.1:${port}/?devRole=owner&scheduleFixture=1`
   const userDataDir = await mkdtemp(join(tmpdir(), 'one-right-edge-chrome-'))
   const debugPort = 9223
-  const chrome = spawn('/usr/bin/google-chrome', ['--headless=new', `--remote-debugging-port=${debugPort}`, `--user-data-dir=${userDataDir}`, '--no-first-run', '--disable-gpu', '--disable-dev-shm-usage', '--no-sandbox', 'about:blank'], { stdio: ['ignore', 'pipe', 'pipe'] })
+  const chrome = spawn(process.env.CHROME_PATH || process.env.GOOGLE_CHROME_BIN || '/usr/bin/google-chrome', ['--headless=new', `--remote-debugging-port=${debugPort}`, `--user-data-dir=${userDataDir}`, '--no-first-run', '--disable-gpu', '--disable-dev-shm-usage', '--no-sandbox', 'about:blank'], { stdio: ['ignore', 'pipe', 'pipe'] })
   chrome.stdout.on('data', () => {})
   chrome.stderr.on('data', () => {})
   const started = Date.now()

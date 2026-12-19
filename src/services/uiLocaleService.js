@@ -12,6 +12,9 @@ let lastSynced = ''
 let started = false
 
 export async function syncUiLocale(locale = getLocale()) {
+  // No database configured (CI viewport/service-worker checks run without
+  // one): nothing to sync, and startup must not crash on a null client.
+  if (!supabase) return
   const next = locale === 'el' ? 'el' : 'en'
   if (next === lastSynced) return
   try {
@@ -27,7 +30,7 @@ export function startUiLocaleSync() {
   started = true
   syncUiLocale()
   subscribeLocale(() => syncUiLocale())
-  supabase.auth?.onAuthStateChange?.((_event, session) => {
+  supabase?.auth?.onAuthStateChange?.((_event, session) => {
     if (session?.user) {
       lastSynced = ''
       syncUiLocale()

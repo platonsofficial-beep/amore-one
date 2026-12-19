@@ -9731,6 +9731,22 @@ body:not(:has(.inventory-count-session)) :is(
   }
 }
 
+/* Very narrow phones (320px): five labels at 11px cannot fit — English
+   «Reservations» needs 66px in a 60px slot and ellipsizes. Give the bar
+   the full width and drop labels to 10px only here; ≥341px keeps the
+   readable 11px floor from Package F. */
+@media (max-width: 340px) {
+  .mobile-manager-app .mobile-bottom-nav {
+    left: max(4px, var(--one-safe-area-left, env(safe-area-inset-left, 0px)));
+    right: max(4px, var(--one-safe-area-right, env(safe-area-inset-right, 0px)));
+    padding: 6px 0;
+  }
+
+  .mobile-manager-app .mobile-bottom-nav-label {
+    font-size: 0.625rem;
+  }
+}
+
 .manager-portrait-banner {
   display: flex;
   align-items: center;
