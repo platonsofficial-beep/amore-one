@@ -15,7 +15,7 @@ describe('full-bleed background on iOS home-screen app', () => {
   })
 
   it('paints the html canvas the app navy', () => {
-    expect(rule(read('./index.css'), 'html')).toMatch(/background-color:\s*var\(--one-bg\)/)
+    expect(rule(read('./index.css'), 'html')).toMatch(/background-color:\s*var\(--one-bg(, #[0-9a-fA-F]+)?\)/)
   })
 
   it('mobile shell uses the same navy as the canvas (no seam)', () => {

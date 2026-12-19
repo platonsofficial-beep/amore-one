@@ -347,7 +347,9 @@ export function AttendanceClockScreen({
 
   async function sendRequest() {
     const trimmed = note.trim()
-    if (!trimmed) {
+    // Owners/managers approve their own hours: no «note to the manager»
+    // is required from them, the note stays optional context.
+    if (!trimmed && !isManager) {
       setMessage(t('Add a short note for your manager.'))
       return
     }
@@ -357,7 +359,7 @@ export function AttendanceClockScreen({
     }
     setBusy(true)
     try {
-      await runClock(request?.action || 'in', request?.coords ?? null, trimmed)
+      await runClock(request?.action || 'in', request?.coords ?? null, trimmed || null)
     } catch (error) {
       setMessage(attendanceErrorMessage(error))
     } finally {
@@ -496,15 +498,6 @@ export function AttendanceClockScreen({
         </div>
         <button
           type="button"
-          className="attendance-action attendance-action-in attendance-clock-strip-btn"
-          data-help="timeclock.clock-in"
-          onClick={() => beginClock('in')}
-          disabled={busy || !settingsLoaded}
-        >
-          {t('Clock in')}
-        </button>
-        <button
-          type="button"
           className="attendance-clock-strip-expand"
           aria-label={t("My hours")}
           aria-expanded={stripExpanded}
@@ -517,15 +510,79 @@ export function AttendanceClockScreen({
     )
   }
 
+  // Expanded from the quiet strip with no shift on/soon: stay compact so
+  // «Χρειάζεται εσένα» is not pushed below the fold. Clock-in is a quiet
+  // secondary action here; location/note UI appears only after an actual
+  // attempt fails (the request form in the full card below).
+  const showCompactExpanded = variant === 'strip' && stripExpanded && !needsFullCard && !request && !showConsent
+  if (showCompactExpanded) {
+    return (
+      <section className="attendance-clock attendance-clock-compact" aria-label={t("Clock in and out")}>
+        <header className="attendance-clock-header">
+          <div className="attendance-clock-identity">
+            <span className="attendance-avatar" aria-hidden="true">
+              <PersonAvatar employeeId={employeeId} memberId={memberId} name={employeeName} />
+            </span>
+            <h2 className="attendance-clock-title">{employeeName || t("Your shift")}</h2>
+            <button
+              type="button"
+              className="attendance-clock-strip-expand attendance-clock-collapse"
+              aria-label={t("Close")}
+              aria-expanded={stripExpanded}
+              onClick={() => setStripExpanded(false)}
+            >
+              {'⌃'}
+            </button>
+          </div>
+          <p className="attendance-clock-shift">{t(shiftSummary.label)}</p>
+        </header>
+        {message ? <p className="attendance-clock-message" role="status">{message === OFFLINE_MESSAGE ? t(OFFLINE_MESSAGE) : message}</p> : null}
+        <div className="attendance-clock-actions">
+          <button type="button" className="attendance-action attendance-action-quiet" data-help="timeclock.clock-in" onClick={() => beginClock('in')} disabled={busy || !settingsLoaded}>
+            {t('Clock in')}
+          </button>
+        </div>
+        <HoursWrapper>
+          <p>{t("This week")}</p>
+          <dl>
+            <div>
+              <dt>{t("Scheduled")}</dt>
+              <dd>{formatHoursMinutes(hours.scheduled)}</dd>
+            </div>
+            <div>
+              <dt>{t("Approved")}</dt>
+              <dd>{formatHoursMinutes(hours.actual)}</dd>
+            </div>
+            <div>
+              <dt>{t("Waiting")}</dt>
+              <dd>{formatHoursMinutes(hours.waiting)}</dd>
+            </div>
+          </dl>
+        </HoursWrapper>
+      </section>
+    )
+  }
+
   return (
     <section className="attendance-clock" aria-label={t("Clock in and out")}>
       <header className="attendance-clock-header">
-        <p className="attendance-clock-kicker">⏱ {t('Clock')}</p>
+        <p className="attendance-clock-kicker">{t('Clock')}</p>
         <div className="attendance-clock-identity">
           <span className="attendance-avatar" aria-hidden="true">
             <PersonAvatar employeeId={employeeId} memberId={memberId} name={employeeName} />
           </span>
           <h2 className="attendance-clock-title">{employeeName || t("Your shift")}</h2>
+          {variant === 'strip' ? (
+            <button
+              type="button"
+              className="attendance-clock-strip-expand attendance-clock-collapse"
+              aria-label={t("Close")}
+              aria-expanded={stripExpanded}
+              onClick={() => { setStripExpanded(false); setRequest(null) }}
+            >
+              {'⌃'}
+            </button>
+          ) : null}
         </div>
         <p className="attendance-clock-shift">
           {settingsLoaded ? t(shiftSummary.label) : (loadError ? null : <LoadingLines label={t("Loading your shift")} />)}
@@ -544,7 +601,7 @@ export function AttendanceClockScreen({
         </div>
       ) : openEntry ? (
         <p className="attendance-clock-timer" aria-live="polite">
-          {openBreak ? '☕ On break' : formatWorkingLabel(worked)}
+          {openBreak ? t('On break') : formatWorkingLabel(worked)}
         </p>
       ) : null}
 
@@ -568,15 +625,15 @@ export function AttendanceClockScreen({
       <div className="attendance-clock-actions">
         {!openEntry ? (
           <button type="button" className="attendance-action attendance-action-in" data-help="timeclock.clock-in" onClick={() => beginClock('in')} disabled={busy || !settingsLoaded}>
-            ▶ {t('Clock in')}
+            {t('Clock in')}
           </button>
         ) : (
           <>
             <button type="button" className="attendance-action attendance-action-break" data-help="timeclock.break" onClick={toggleBreak} disabled={busy || !settingsLoaded}>
-              {openBreak ? `▶ ${t('End break')}` : `☕ ${t('Start break')}`}
+              {openBreak ? t('End break') : t('Start break')}
             </button>
             <button type="button" className="attendance-action attendance-action-out" data-help="timeclock.clock-out" onClick={() => beginClock('out')} disabled={busy || !settingsLoaded}>
-              ■ {t('Clock out')}
+              {t('Clock out')}
             </button>
           </>
         )}
@@ -592,7 +649,7 @@ export function AttendanceClockScreen({
         >
           <p>{request.message}</p>
           <label className="attendance-field">
-            {t("Note for your manager")}
+            {isManager ? t("Note (optional)") : t("Note for your manager")}
             <textarea
               value={note}
               onChange={(event) => setNote(event.target.value)}
@@ -601,7 +658,9 @@ export function AttendanceClockScreen({
             />
           </label>
           <button type="submit" className="attendance-action attendance-action-send" disabled={busy}>
-            ✉ {t('Send to manager')}
+            {isManager
+              ? t(request.action === 'out' ? 'Clock out without location' : 'Clock in without location')
+              : t('Send to manager')}
           </button>
         </form>
       ) : null}
@@ -648,7 +707,7 @@ export function AttendanceClockScreen({
               setShowEdit((open) => !open)
             }}
           >
-            {t('✎ Request a time change')}
+            {t('Request a time change')}
           </button>
         ) : null}
         {showEdit && canRequestChange ? (
@@ -669,7 +728,7 @@ export function AttendanceClockScreen({
               <textarea value={editReason} onChange={(event) => setEditReason(event.target.value)} rows={3} required />
             </label>
             <button type="submit" className="attendance-action attendance-action-send" disabled={busy}>
-              ✉ {t('Send to manager')}
+              {t('Send to manager')}
             </button>
           </form>
         ) : null}
@@ -678,11 +737,11 @@ export function AttendanceClockScreen({
       {showConsent ? (
         <div className="attendance-consent" role="dialog" aria-modal="true" aria-labelledby="attendance-consent-title">
           <div className="attendance-consent-card">
-            <h3 id="attendance-consent-title">📍 {t("Location check")}</h3>
+            <h3 id="attendance-consent-title">{t("Location check")}</h3>
             <p>{t("Clock location consent")}</p>
             <div className="attendance-consent-actions">
               <button type="button" className="attendance-action attendance-action-in" onClick={agreeToLocation}>
-                ✓ {t("I agree")}
+                {t("I agree")}
               </button>
               <button type="button" className="attendance-action attendance-action-break" onClick={() => setShowConsent(false)}>
                 {t("Not now")}

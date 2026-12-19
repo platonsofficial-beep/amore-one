@@ -23,6 +23,13 @@ export function ModuleSectionTabs({
       else nav.removeAttribute('data-overflow')
     }
     update()
+    // Keep the active tab fully visible: at phone widths the row scrolls
+    // and the active tab (e.g. «Παραγγελίες») otherwise sits half-clipped
+    // at the right edge, under the «Περισσότερα» button's shadow.
+    const active = nav.querySelector('.module-section-tab.active')
+    if (active && tabRowOverflows(nav) && typeof active.scrollIntoView === 'function') {
+      active.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    }
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)
     observer?.observe(nav)
     window.addEventListener('resize', update)

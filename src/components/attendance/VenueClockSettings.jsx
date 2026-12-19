@@ -58,7 +58,7 @@ export function VenueClockSettings({
       setMessage(t('Location filled in. Save to keep it as the venue.'))
     } catch (locationError) {
       setError(locationError?.code === 'no_location'
-        ? t('Location is off. Turn it on in Settings > Safari/Chrome > Location, or type the latitude and longitude.')
+        ? t('Location is off. Turn it on in your device settings, or type the latitude and longitude.')
         : t("We could not read this device’s location. Type the latitude and longitude."))
     } finally {
       setBusy(false)

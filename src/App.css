@@ -228,6 +228,14 @@
   padding: 0 24px 16px;
 }
 
+/* Scrollable tab rows fade at the right edge so a half-visible tab reads
+   as «scroll for more», not as clipped/overlapped by the next button. */
+.module-section-tabs[data-overflow='true'] {
+  scroll-padding-inline: 8px;
+  mask-image: linear-gradient(90deg, black calc(100% - 32px), transparent);
+  -webkit-mask-image: linear-gradient(90deg, black calc(100% - 32px), transparent);
+}
+
 .manager-portrait-schedule .module-section-tabs {
   flex-wrap: nowrap;
   overflow-x: auto;
@@ -617,11 +625,10 @@
   border: 1px solid var(--one-overlay-08);
   /* Package F: explicit token surface + text colour (was color: inherit
      over a translucent layer) so card text is always readable. */
-  background:
-    linear-gradient(160deg, var(--one-gold-a04), transparent 58%),
-    var(--one-surface-card);
-  box-shadow: inset 0 1px 0 var(--one-overlay-04);
-  color: var(--one-text);
+  background-color: var(--one-surface-card, #18283d);
+  background-image: linear-gradient(160deg, var(--one-gold-a04), transparent 58%);
+  box-shadow: inset 0 1px 0 var(--one-overlay-04, rgba(255,255,255,0.04));
+  color: var(--one-text, #f7f4ee);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -634,23 +641,20 @@
 
 .today-status-premium-card.tone-live {
   border-color: color-mix(in srgb, var(--one-success) 24%, transparent);
-  background:
-    linear-gradient(160deg, color-mix(in srgb, var(--one-success) 8%, transparent), transparent 58%),
-    var(--one-surface-card);
+  background-color: var(--one-surface-card, #18283d);
+  background-image: linear-gradient(160deg, color-mix(in srgb, var(--one-success) 8%, transparent), transparent 58%);
 }
 
 .today-status-premium-card.tone-warning {
   border-color: rgba(255, 193, 94, 0.22);
-  background:
-    linear-gradient(160deg, rgba(255, 193, 94, 0.07), transparent 58%),
-    var(--one-surface-card);
+  background-color: var(--one-surface-card, #18283d);
+  background-image: linear-gradient(160deg, rgba(255, 193, 94, 0.07), transparent 58%);
 }
 
 .today-status-premium-card.tone-alert {
   border-color: color-mix(in srgb, var(--one-danger) 24%, transparent);
-  background:
-    linear-gradient(160deg, color-mix(in srgb, var(--one-danger) 8%, transparent), transparent 58%),
-    var(--one-surface-card);
+  background-color: var(--one-surface-card, #18283d);
+  background-image: linear-gradient(160deg, color-mix(in srgb, var(--one-danger) 8%, transparent), transparent 58%);
 }
 
 .today-status-premium-card.tone-muted {
@@ -1344,8 +1348,10 @@
   padding: 0;
   border-bottom: 0;
   border-radius: 12px;
-  border: 1px solid var(--one-overlay-08);
-  background: var(--one-overlay-02);
+  border: 1px solid var(--one-overlay-08, rgba(255,255,255,0.08));
+  background-color: var(--one-surface, #122033);
+  background-image: linear-gradient(165deg, var(--one-overlay-02, rgba(255,255,255,0.02)), var(--one-overlay-02, rgba(255,255,255,0.02)));
+  color: var(--one-text, #f7f4ee);
   overflow: hidden;
 }
 
@@ -1569,10 +1575,9 @@
   padding: 12px 10px;
   border-radius: 16px;
   border: 1px solid rgba(212, 175, 55, 0.2);
-  background:
-    linear-gradient(165deg, var(--one-gold-a04), var(--one-gold-a04)),
-    var(--one-surface-card);
-  color: var(--one-text);
+  background-color: var(--one-surface-card, #18283d);
+  background-image: linear-gradient(165deg, var(--one-gold-a04, rgba(212,175,55,0.04)), var(--one-gold-a04, rgba(212,175,55,0.04)));
+  color: var(--one-text, #f7f4ee);
   cursor: pointer;
   font-size: 0.95rem;
   font-weight: 600;
@@ -2653,8 +2658,10 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--one-overlay-04);
-  border: 1px solid var(--one-overlay-08);
+  background-color: var(--one-surface-card, #18283d);
+  background-image: linear-gradient(165deg, var(--one-overlay-04, rgba(255,255,255,0.04)), var(--one-overlay-04, rgba(255,255,255,0.04)));
+  color: var(--one-text, #f7f4ee);
+  border: 1px solid var(--one-overlay-08, rgba(255,255,255,0.08));
 }
 
 .command-kpi-icon {
@@ -6542,8 +6549,10 @@ a.ghost-btn.reservation-call-link {
   min-width: 44px;
   padding: 0 10px;
   border-radius: 999px;
-  border: 1px solid var(--one-overlay-08);
-  background: var(--one-overlay-02);
+  border: 1px solid var(--one-overlay-08, rgba(255,255,255,0.08));
+  background-color: var(--one-surface, #122033);
+  background-image: linear-gradient(165deg, var(--one-overlay-02, rgba(255,255,255,0.02)), var(--one-overlay-02, rgba(255,255,255,0.02)));
+  color: var(--one-text, #f7f4ee);
   color: #a89f92;
   font-size: 0.78rem;
   font-weight: 500;
@@ -7700,8 +7709,10 @@ a.ghost-btn.reservation-call-link {
 
 .host-seating-drawer-advisory.is-neutral {
   color: rgba(255, 255, 255, 0.62);
-  background: var(--one-overlay-04);
-  border: 1px solid var(--one-overlay-08);
+  background-color: var(--one-surface-card, #18283d);
+  background-image: linear-gradient(165deg, var(--one-overlay-04, rgba(255,255,255,0.04)), var(--one-overlay-04, rgba(255,255,255,0.04)));
+  color: var(--one-text, #f7f4ee);
+  border: 1px solid var(--one-overlay-08, rgba(255,255,255,0.08));
 }
 
 .host-seating-drawer-advisory.is-success {
@@ -11122,8 +11133,10 @@ a.ghost-btn.reservation-call-link {
 .host-reservation-edit-seating {
   padding: 8px;
   border-radius: 10px;
-  border: 1px solid var(--one-overlay-08);
-  background: var(--one-overlay-02);
+  border: 1px solid var(--one-overlay-08, rgba(255,255,255,0.08));
+  background-color: var(--one-surface, #122033);
+  background-image: linear-gradient(165deg, var(--one-overlay-02, rgba(255,255,255,0.02)), var(--one-overlay-02, rgba(255,255,255,0.02)));
+  color: var(--one-text, #f7f4ee);
 }
 
 .host-reservation-edit-link {
@@ -19220,8 +19233,10 @@ a.ghost-btn.reservation-call-link {
   padding: 6px 11px;
   font-size: 0.76rem;
   font-weight: 500;
-  border: 1px solid var(--one-overlay-08);
-  background: var(--one-overlay-02);
+  border: 1px solid var(--one-overlay-08, rgba(255,255,255,0.08));
+  background-color: var(--one-surface, #122033);
+  background-image: linear-gradient(165deg, var(--one-overlay-02, rgba(255,255,255,0.02)), var(--one-overlay-02, rgba(255,255,255,0.02)));
+  color: var(--one-text, #f7f4ee);
   color: var(--one-text-muted);
   border-radius: 10px;
   transition: border-color 180ms ease, background 180ms ease, color 180ms ease;
@@ -27238,8 +27253,10 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
   min-height: 44px;
   padding: 8px 6px;
   border-radius: 12px;
-  border: 1px solid var(--one-overlay-08);
-  background: var(--one-overlay-02);
+  border: 1px solid var(--one-overlay-08, rgba(255,255,255,0.08));
+  background-color: var(--one-surface, #122033);
+  background-image: linear-gradient(165deg, var(--one-overlay-02, rgba(255,255,255,0.02)), var(--one-overlay-02, rgba(255,255,255,0.02)));
+  color: var(--one-text, #f7f4ee);
   color: #c8bdb0;
   cursor: pointer;
   transition: border-color 160ms ease, background 160ms ease, color 160ms ease;
@@ -28122,8 +28139,10 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
   min-height: 44px;
   padding: 10px 14px;
   border-radius: 12px;
-  border: 1px solid var(--one-overlay-08);
-  background: var(--one-overlay-02);
+  border: 1px solid var(--one-overlay-08, rgba(255,255,255,0.08));
+  background-color: var(--one-surface, #122033);
+  background-image: linear-gradient(165deg, var(--one-overlay-02, rgba(255,255,255,0.02)), var(--one-overlay-02, rgba(255,255,255,0.02)));
+  color: var(--one-text, #f7f4ee);
   color: #c8bdb0;
   font-size: 0.92rem;
   cursor: pointer;
@@ -32421,8 +32440,8 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
   gap: 8px;
   padding: 14px 16px;
   /* Self-contained contrast: never rely on .panel or the surface behind. */
-  color: var(--one-text);
-  background: var(--one-surface-card);
+  color: var(--one-text, #f7f4ee);
+  background-color: var(--one-surface-card, #18283d);
 }
 
 .stock-live-card-title {
@@ -32451,7 +32470,7 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
   padding: 8px 12px;
   border: 0;
   border-radius: 12px;
-  background: var(--one-navy-600);
+  background-color: var(--one-navy-600, #21344c);
   color: #f7f4ee;
   font: inherit;
   font-size: 0.95rem;
@@ -32460,15 +32479,13 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
 }
 
 .stock-live-card-row.tone-warning {
-  background:
-    linear-gradient(165deg, var(--one-warning-bg), var(--one-warning-bg)),
-    var(--one-navy-600);
+  background-color: var(--one-navy-600, #21344c);
+  background-image: linear-gradient(165deg, var(--one-warning-bg), var(--one-warning-bg));
 }
 
 .stock-live-card-row.tone-danger {
-  background:
-    linear-gradient(165deg, var(--one-danger-bg), var(--one-danger-bg)),
-    var(--one-navy-600);
+  background-color: var(--one-navy-600, #21344c);
+  background-image: linear-gradient(165deg, var(--one-danger-bg), var(--one-danger-bg));
 }
 
 .stock-live-card-chevron {
@@ -35870,7 +35887,7 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
   gap: 8px;
   padding: 12px;
   border-radius: 14px;
-  background: var(--one-navy-600);
+  background-color: var(--one-navy-600, #21344c);
 }
 
 .staff-shelf-count-identity {
@@ -45289,8 +45306,10 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
   box-sizing: border-box;
   padding: 12px 14px;
   border-radius: 14px;
-  background: var(--one-overlay-04);
-  border: 1px solid var(--one-overlay-08);
+  background-color: var(--one-surface-card, #18283d);
+  background-image: linear-gradient(165deg, var(--one-overlay-04, rgba(255,255,255,0.04)), var(--one-overlay-04, rgba(255,255,255,0.04)));
+  color: var(--one-text, #f7f4ee);
+  border: 1px solid var(--one-overlay-08, rgba(255,255,255,0.08));
   box-shadow: inset 0 1px 0 var(--one-overlay-04);
 }
 
@@ -52274,6 +52293,28 @@ summary:focus-visible {
   border: 0;
 }
 
+/* Quiet clock-in for the no-shift expanded strip: secondary outline, not
+   the gold hero button reserved for a shift on/soon or forgotten out. */
+.attendance-action-quiet {
+  min-height: 48px;
+  background-color: var(--one-surface-card, #18283d);
+  color: var(--one-gold-light, #f3d27a);
+  border: 1px solid var(--one-gold-a32, rgba(212, 175, 55, 0.32));
+  font-size: 1rem;
+}
+
+.attendance-clock-compact {
+  gap: 8px;
+}
+
+.attendance-clock-identity .attendance-clock-collapse {
+  margin-left: auto;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+}
+
+
 .attendance-action:disabled,
 .attendance-choice:disabled {
   opacity: 0.55;
@@ -54575,9 +54616,13 @@ summary:focus-visible {
 
 @media (max-height: 460px) {
   .stock-orders-header {
-    flex-wrap: nowrap;
+    /* Wrap instead of nowrap: at 540px landscape the Greek action labels
+       («Ενέργειες παραγγελίας» + «Πρόταση παραγγελίας») overflowed the
+       right edge and the gold button was cut off. */
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
+    min-width: 0;
   }
 
   .stock-orders-title {
@@ -54590,14 +54635,17 @@ summary:focus-visible {
   }
 
   .stock-orders-toolbar-actions {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .stock-orders-toolbar-actions .ghost-btn,
   .stock-orders-toolbar-actions .primary-btn {
-    min-height: 40px;
+    min-height: 44px;
     padding: 0 10px;
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .stock-orders-browse {

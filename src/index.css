@@ -22,8 +22,8 @@
   font-family: Inter, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
   font-weight: 400;
-  color: var(--one-text);
-  background-color: var(--one-bg);
+  color: var(--one-text, #f7f4ee);
+  background-color: var(--one-bg, #0a1628);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -97,7 +97,7 @@
 html {
   color-scheme: dark;
   /* The canvas iOS shows under the home indicator and status bar. */
-  background-color: var(--one-bg);
+  background-color: var(--one-bg, #0a1628);
   /* Landscape iPhone otherwise inflates some text (names jumped to ~22px)
      and the wider line can push the card past the screen. */
   -webkit-text-size-adjust: 100%;
@@ -113,8 +113,8 @@ body,
 }
 
 body {
-  background: var(--one-bg);
-  color: var(--one-text);
+  background-color: var(--one-bg, #0a1628);
+  color: var(--one-text, #f7f4ee);
 }
 
 button {

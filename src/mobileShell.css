@@ -1885,9 +1885,9 @@
 .mobile-manager-priority-panel {
   padding: 10px 10px 11px;
   border-radius: 16px;
-  color: var(--one-text);
-  background: var(--one-surface);
-  box-shadow: inset 0 0 0 1px var(--one-overlay-06);
+  color: var(--one-text, #f7f4ee);
+  background-color: var(--one-surface, #122033);
+  box-shadow: inset 0 0 0 1px var(--one-overlay-06, rgba(255,255,255,0.06));
 }
 
 .mobile-manager-command-announcements {
@@ -2098,16 +2098,14 @@
 
 .mobile-manager-command-center .mobile-manager-status-card.tone-warning {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--one-warning) 18%, transparent);
-  background:
-    linear-gradient(165deg, color-mix(in srgb, var(--one-warning) 8%, transparent), color-mix(in srgb, var(--one-warning) 2%, transparent)),
-    var(--one-surface-card);
+  background-color: var(--one-surface-card, #18283d);
+  background-image: linear-gradient(165deg, color-mix(in srgb, var(--one-warning) 8%, transparent), color-mix(in srgb, var(--one-warning) 2%, transparent));
 }
 
 .mobile-manager-command-center .mobile-manager-status-card.tone-critical {
   box-shadow: inset 0 0 0 1px rgba(212, 140, 90, 0.22);
-  background:
-    linear-gradient(165deg, rgba(212, 140, 90, 0.1), rgba(212, 140, 90, 0.02)),
-    var(--one-surface-card);
+  background-color: var(--one-surface-card, #18283d);
+  background-image: linear-gradient(165deg, rgba(212, 140, 90, 0.1), rgba(212, 140, 90, 0.02));
 }
 
 .mobile-manager-command-center .mobile-manager-status-card.tone-critical .mobile-manager-status-value {
@@ -2148,10 +2146,9 @@
   padding: 8px 9px;
   border-radius: 10px;
   border: 0;
-  color: var(--one-text);
-  background:
-    linear-gradient(165deg, var(--one-overlay-02), var(--one-overlay-02)),
-    var(--one-surface-card);
+  color: var(--one-text, #f7f4ee);
+  background-color: var(--one-surface-card, #18283d);
+  background-image: linear-gradient(165deg, var(--one-overlay-02, rgba(255,255,255,0.02)), var(--one-overlay-02, rgba(255,255,255,0.02)));
   box-shadow: inset 0 0 0 1px var(--one-overlay-04);
 }
 
@@ -2165,10 +2162,9 @@
   gap: 8px;
   padding: 8px 9px;
   border-radius: 10px;
-  color: var(--one-text);
-  background:
-    linear-gradient(165deg, var(--one-overlay-02), var(--one-overlay-02)),
-    var(--one-surface-card);
+  color: var(--one-text, #f7f4ee);
+  background-color: var(--one-surface-card, #18283d);
+  background-image: linear-gradient(165deg, var(--one-overlay-02, rgba(255,255,255,0.02)), var(--one-overlay-02, rgba(255,255,255,0.02)));
   box-shadow: inset 0 0 0 1px var(--one-overlay-04);
 }
 
@@ -2200,9 +2196,8 @@
 .mobile-manager-command-center .mobile-manager-priority-item.is-actionable.tone-critical .mobile-manager-attention-trigger,
 .mobile-manager-command-center .mobile-manager-priority-item.tone-critical .mobile-manager-attention-trigger {
   box-shadow: inset 2px 0 0 rgba(201, 160, 102, 0.7), inset 0 0 0 1px var(--one-overlay-04);
-  background:
-    linear-gradient(165deg, var(--one-overlay-03), var(--one-overlay-03)),
-    var(--one-surface-card);
+  background-color: var(--one-surface-card, #18283d);
+  background-image: linear-gradient(165deg, var(--one-overlay-03), var(--one-overlay-03));
 }
 
 .mobile-manager-command-center .mobile-manager-priority-item.tone-critical strong {
@@ -2287,10 +2282,13 @@
   /* Package F: self-contained readable contrast from brand tokens — the
      card is a <button> when tappable, so never rely on inherited colour
      or a translucent layer over an unknown surface. */
-  color: var(--one-text);
-  background:
-    linear-gradient(165deg, var(--one-overlay-04), var(--one-overlay-02)),
-    var(--one-surface-card);
+  color: var(--one-text, #f7f4ee);
+  /* Separate colour from image: a shorthand carrying an undefined token
+     (stale CSS after a deploy) is invalid as a whole and the card goes
+     transparent/white under near-white text. The literal fallback keeps
+     the surface dark no matter which CSS version mix is served. */
+  background-color: var(--one-surface-card, #18283d);
+  background-image: linear-gradient(165deg, var(--one-overlay-04, rgba(255,255,255,0.04)), var(--one-overlay-02, rgba(255,255,255,0.02)));
   box-shadow: inset 0 0 0 1px var(--one-overlay-06);
   text-align: left;
 }
@@ -2316,7 +2314,7 @@
     0 6px 16px rgba(0, 0, 0, 0.16);
   background:
     linear-gradient(165deg, var(--one-gold-a12), var(--one-overlay-02)),
-    rgba(18, 32, 51, 0.82);
+    #122033;
 }
 
 .mobile-manager-status-chevron {
@@ -2332,16 +2330,14 @@
 
 .mobile-manager-status-card.tone-warning {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--one-warning) 24%, transparent);
-  background:
-    linear-gradient(165deg, color-mix(in srgb, var(--one-warning) 12%, transparent), color-mix(in srgb, var(--one-warning) 3%, transparent)),
-    var(--one-surface-card);
+  background-color: var(--one-surface-card, #18283d);
+  background-image: linear-gradient(165deg, color-mix(in srgb, var(--one-warning) 12%, transparent), color-mix(in srgb, var(--one-warning) 3%, transparent));
 }
 
 .mobile-manager-status-card.tone-critical {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--one-danger) 28%, transparent);
-  background:
-    linear-gradient(165deg, color-mix(in srgb, var(--one-danger) 14%, transparent), color-mix(in srgb, var(--one-danger) 4%, transparent)),
-    var(--one-surface-card);
+  background-color: var(--one-surface-card, #18283d);
+  background-image: linear-gradient(165deg, color-mix(in srgb, var(--one-danger) 14%, transparent), color-mix(in srgb, var(--one-danger) 4%, transparent));
 }
 
 .mobile-manager-status-label {
@@ -2584,11 +2580,12 @@
   padding: 0 14px;
   border-radius: 14px;
   border: 0;
-  background:
-    linear-gradient(165deg, var(--one-overlay-06), var(--one-overlay-06)),
-    var(--one-surface-card);
-  box-shadow: inset 0 0 0 1px var(--one-overlay-08);
-  color: var(--one-text);
+  background-color: var(--one-surface-card, #18283d);
+  background-image: linear-gradient(165deg, var(--one-overlay-06, rgba(255,255,255,0.06)), var(--one-overlay-06, rgba(255,255,255,0.06)));
+  box-shadow: inset 0 0 0 1px var(--one-overlay-08, rgba(255,255,255,0.08));
+  color: var(--one-text, #f7f4ee);
+  appearance: none;
+  -webkit-appearance: none;
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
@@ -2606,9 +2603,8 @@
 
 .mobile-manager-action-btn-primary {
   box-shadow: inset 0 0 0 1px var(--one-gold-a32);
-  background:
-    linear-gradient(180deg, rgba(212, 175, 55, 0.2), var(--one-gold-a12)),
-    var(--one-surface-card);
+  background-color: var(--one-surface-card, #18283d);
+  background-image: linear-gradient(180deg, rgba(212, 175, 55, 0.2), var(--one-gold-a12, rgba(212,175,55,0.12)));
   color: #f6dca2;
 }
 
@@ -3804,10 +3800,9 @@
 .mobile-manager-command-announcements .today-announcements {
   margin-top: 0;
   border: 0;
-  color: var(--one-text);
-  background:
-    linear-gradient(165deg, var(--one-overlay-02), var(--one-overlay-02)),
-    var(--one-surface-card);
+  color: var(--one-text, #f7f4ee);
+  background-color: var(--one-surface-card, #18283d);
+  background-image: linear-gradient(165deg, var(--one-overlay-02, rgba(255,255,255,0.02)), var(--one-overlay-02, rgba(255,255,255,0.02)));
   box-shadow: inset 0 0 0 1px var(--one-overlay-04);
 }
 
@@ -3828,10 +3823,9 @@
 
 .mobile-manager-home .mobile-manager-announcements-wrap .today-announcements {
   border: 0;
-  color: var(--one-text);
-  background:
-    linear-gradient(165deg, var(--one-overlay-02), var(--one-overlay-02)),
-    var(--one-surface-card);
+  color: var(--one-text, #f7f4ee);
+  background-color: var(--one-surface-card, #18283d);
+  background-image: linear-gradient(165deg, var(--one-overlay-02, rgba(255,255,255,0.02)), var(--one-overlay-02, rgba(255,255,255,0.02)));
   box-shadow: inset 0 0 0 1px var(--one-overlay-04);
 }
 
@@ -4313,9 +4307,21 @@
 }
 
 .app-shell.is-mobile-shell.is-mobile-expanded .stock-section-nav .module-section-tabs .module-section-tab {
-  flex: 1 1 auto;
+  /* Never shrink a tab label into «Παρα…»: tabs keep their full width and
+     the row scrolls; the active tab is scrolled into view on mount. */
+  flex: 0 0 auto;
   min-width: max-content;
   padding-inline: 12px;
+  white-space: nowrap;
+}
+
+.app-shell.is-mobile-shell.is-mobile-expanded .stock-section-nav .module-section-tabs {
+  scroll-padding-inline: 8px;
+}
+
+.app-shell.is-mobile-shell.is-mobile-expanded .stock-section-nav .module-section-tabs[data-overflow='true'] {
+  mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
 }
 
 .app-shell.is-mobile-shell .stock-section-more {
@@ -11198,9 +11204,9 @@ body:not(:has(.inventory-count-session)) :is(
   min-height: 64px;
   padding: 8px 10px;
   border-radius: 16px;
-  color: var(--one-text);
-  background: var(--one-surface);
-  box-shadow: inset 0 0 0 1px var(--one-overlay-06);
+  color: var(--one-text, #f7f4ee);
+  background-color: var(--one-surface, #122033);
+  box-shadow: inset 0 0 0 1px var(--one-overlay-06, rgba(255,255,255,0.06));
   flex-wrap: wrap;
 }
 .attendance-clock-strip-copy {

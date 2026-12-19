@@ -26382,7 +26382,7 @@ function App() {
               workspaceId={activeWorkspaceId}
               memberId={membership?.id ?? ''}
               employeeId={billingPreviewActive ? 'preview-staff' : (membership?.employeeId || (isAuthDisabled ? 'emp-elena' : ''))}
-              employeeName={billingPreviewActive ? t("Alex Costa") : (mobileLinkedEmployee?.name || (isAuthDisabled ? resolveDemoDisplayName(workspaceProfile.managerName, getLocale()) : ''))}
+              employeeName={billingPreviewActive ? t("Alex Costa") : (mobileLinkedEmployee?.name || resolvedUserDisplayName || (isAuthDisabled ? resolveDemoDisplayName(workspaceProfile.managerName, getLocale()) : ''))}
               timeZone={workspaceTimeZone}
               isManager={isManagementMobileRole(role)}
               canSetVenueLocation={canOpenWorkspaceProfile}

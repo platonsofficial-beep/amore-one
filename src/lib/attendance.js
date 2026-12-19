@@ -27,7 +27,7 @@ export function venueLocationPrompt({ canEdit = false } = {}) {
   }
 }
 
-export const LOCATION_OFF_MESSAGE = 'Location is off. Turn it on in Settings > Safari/Chrome > Location'
+export const LOCATION_OFF_MESSAGE = 'Location is off. Turn it on in your device settings, then try again.'
 
 export const POOR_ACCURACY_MESSAGE = 'GPS is not accurate enough, move near a window or send a request.'
 

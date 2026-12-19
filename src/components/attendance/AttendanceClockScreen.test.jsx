@@ -93,7 +93,7 @@ describe('AttendanceClockScreen', () => {
     const view = renderClock()
     await view.flush()
 
-    expect(view.container.textContent).toContain('▶ Clock in')
+    expect(view.container.textContent).toContain('Clock in')
     expect(view.container.textContent).toContain('Venue location is not set yet')
     expect(view.container.textContent).not.toContain('Set location')
     expect(view.container.querySelector('.attendance-action-in').textContent).toContain('Clock in')
@@ -160,7 +160,7 @@ describe('AttendanceClockScreen', () => {
     })
 
     const agree = [...view.container.querySelectorAll('button')].find((button) => button.textContent.includes('Συμφωνώ'))
-    expect(agree?.textContent).toContain('✓ Συμφωνώ')
+    expect(agree?.textContent).toContain('Συμφωνώ')
     expect(view.container.textContent).not.toContain('I agree')
     view.unmount()
   })
@@ -183,7 +183,7 @@ describe('AttendanceClockScreen', () => {
       clockIn.click()
     })
 
-    expect(view.container.textContent).toContain('✓ I agree')
+    expect(view.container.textContent).toContain('I agree')
     const agree = [...view.container.querySelectorAll('button')].find((button) => button.textContent.includes('I agree'))
     await act(async () => {
       agree.click()

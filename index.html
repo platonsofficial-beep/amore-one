@@ -10,6 +10,34 @@
     <!-- Dark-only app: stop browsers in light mode from painting form
          controls (the Today cards are buttons) with light surfaces. -->
     <meta name="color-scheme" content="dark" />
+    <!-- Critical Today surfaces, inline with the HTML on purpose: if a
+         service-worker cache mix ever serves stale CSS chunks after a
+         deploy (white-on-white cards in an in-app browser, 2026-12-19),
+         these brand surfaces still paint dark with readable text. The
+         full design system in the CSS bundles refines them. -->
+    <style>
+      html, body { background-color: #0a1628; color: #f7f4ee; }
+      .mobile-manager-status-card,
+      .mobile-manager-action-btn,
+      .today-status-premium-card,
+      .today-quick-action,
+      .stock-live-card {
+        background-color: #18283d;
+        color: #f7f4ee;
+      }
+      .mobile-manager-command-announcements .today-announcements,
+      .mobile-manager-home .mobile-manager-announcements-wrap .today-announcements,
+      .today-announcement-card {
+        background-color: #18283d;
+        color: #f7f4ee;
+      }
+      .attendance-clock-strip,
+      .mobile-manager-command-secondary,
+      .mobile-manager-priority-panel {
+        background-color: #122033;
+        color: #f7f4ee;
+      }
+    </style>
     <meta name="description" content="ONE workforce operations for restaurants and venues" />
     <meta name="mobile-web-app-capable" content="yes" />
     <!--
