@@ -42,13 +42,15 @@ export const TODAY_QUICK_SHORTCUTS = [
   { id: 'chat', group: 'chat', labelKey: 'Chat' },
 ]
 
+// Actions, not navigation duplicates: the bottom bar and cards already
+// open Reservations / Stock / Schedule / Tasks.
 const MANAGER_DEFAULT_IDS = [
-  'reservations',
-  'stock',
-  'schedule',
-  'tasks',
-  'team-today',
-  'operations',
+  'new-reservation',
+  'walk-in',
+  'new-task',
+  'new-order',
+  'inventory-count',
+  'new-announcement',
 ]
 
 const OTHER_DEFAULT_IDS = [
@@ -133,9 +135,20 @@ export function moveTodayShortcut(ids, id, direction) {
   return current
 }
 
+const OLD_MANAGER_DEFAULT_IDS = ['reservations', 'stock', 'schedule', 'tasks', 'team-today', 'operations']
+
 export function resolveTodayShortcutIds(stored, access) {
   const defaults = defaultTodayShortcutIds(access)
   if (!Array.isArray(stored)) return defaults
+  // Anyone still on the old navigation defaults moves to creation actions;
+  // a choice they made themselves is kept.
+  if (
+    isManagerRole(access)
+    && stored.length === OLD_MANAGER_DEFAULT_IDS.length
+    && OLD_MANAGER_DEFAULT_IDS.every((id) => stored.includes(id))
+  ) {
+    return defaults
+  }
   const picked = []
   stored.forEach((id) => {
     if (picked.length >= TODAY_QUICK_ACTION_MAX) return

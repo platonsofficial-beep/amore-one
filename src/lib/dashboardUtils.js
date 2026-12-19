@@ -4,6 +4,7 @@ import { calculateShiftDurationHours, parseTimeToMinutes } from './shiftHoursUti
 import { getCurrentDateKey } from './currentDateUtils'
 import { getWeekDateKeys } from './weekUtils'
 import { getWorkspaceNowMinutes } from './employeeTodayStatusUtils'
+import { classifyShiftObjectNow, selectServiceDayShifts } from './shiftActiveUtils'
 import {
   countsTowardBookingsAndCovers,
   isOperationalReservation,
@@ -17,17 +18,6 @@ function normalizeDate(value) {
   if (!raw) return ''
   if (raw.includes('T')) return raw.split('T')[0]
   return raw.slice(0, 10)
-}
-
-function isTimeWithinShift(nowMinutes, startMinutes, endMinutes) {
-  if (startMinutes === null || endMinutes === null) return false
-  if (startMinutes === endMinutes) return false
-
-  if (endMinutes > startMinutes) {
-    return nowMinutes >= startMinutes && nowMinutes < endMinutes
-  }
-
-  return nowMinutes >= startMinutes || nowMinutes < endMinutes
 }
 
 export function isModuleUnavailableMessage(message) {
@@ -99,47 +89,48 @@ function resolveEmployeeShiftMember(shift, employeesById) {
   }
 }
 
-/** Live floor manager view — published shifts only, never draft assignments. */
+/**
+ * Live floor manager view — published shifts only, never draft assignments.
+ *
+ * todayKey is the SERVICE day shown on Today (before the 05:00 cutoff that
+ * is yesterday's service); calendarDayKey is the real calendar date of now,
+ * used only to decide who is actually working at this moment. Three states
+ * stay distinct: unpublished / published with no shifts / nobody on now.
+ */
 export function buildLiveFloorState({
   publishedShifts = [],
   isWeekPublished = false,
   employees = [],
   todayKey = getCurrentDateKey(),
+  calendarDayKey = '',
   now = new Date(),
   timeZone = '',
 } = {}) {
-  const todayPublishedShifts = (publishedShifts ?? []).filter(
-    (shift) => normalizeDate(shift.date) === todayKey,
-  )
-
-  if (todayPublishedShifts.length === 0) {
-    return {
-      state: 'unpublished',
-      eyebrow: t("Live floor"),
-      heading: t("Staff on shift"),
-      title: t("No published schedule"),
-      message: t("Publish today's schedule to monitor live operations."),
-      onShift: [],
-      onShiftCount: 0,
-      nextShiftStartLabel: null,
-      nextShifts: [],
-    }
-  }
-
+  const calendarKey = calendarDayKey || todayKey
   const nowMinutes = getWorkspaceNowMinutes(now, timeZone).minutes
     ?? (now.getHours() * 60 + now.getMinutes())
+  const serviceDayShifts = selectServiceDayShifts(publishedShifts ?? [], {
+    serviceDayKey: todayKey,
+    todayKey: calendarKey,
+    nowMinutes,
+  })
   const employeesById = new Map(employees.map((employee) => [String(employee.id), employee]))
   const onShift = []
   const seenOnShift = new Set()
+  const scheduledEmployeeIds = new Set()
   let nextStartMinutes = null
+  let nextStartShiftIds = []
 
-  todayPublishedShifts.forEach((shift) => {
+  serviceDayShifts.forEach((shift) => {
     if (!shift.employeeId) return
+    scheduledEmployeeIds.add(String(shift.employeeId))
 
-    const startMinutes = parseTimeToMinutes(shift.startTime)
-    const endMinutes = parseTimeToMinutes(shift.endTime)
+    const classification = classifyShiftObjectNow(shift, {
+      todayKey: calendarKey,
+      nowMinutes,
+    })
 
-    if (isTimeWithinShift(nowMinutes, startMinutes, endMinutes)) {
+    if (classification === 'active') {
       const shiftId = String(shift.id)
       if (seenOnShift.has(shiftId)) return
       seenOnShift.add(shiftId)
@@ -147,9 +138,14 @@ export function buildLiveFloorState({
       return
     }
 
-    if (startMinutes !== null && startMinutes > nowMinutes) {
+    if (classification === 'upcoming') {
+      const startMinutes = parseTimeToMinutes(shift.startTime)
+      if (startMinutes === null) return
       if (nextStartMinutes === null || startMinutes < nextStartMinutes) {
         nextStartMinutes = startMinutes
+        nextStartShiftIds = [String(shift.id)]
+      } else if (startMinutes === nextStartMinutes) {
+        nextStartShiftIds.push(String(shift.id))
       }
     }
   })
@@ -158,33 +154,29 @@ export function buildLiveFloorState({
     (parseTimeToMinutes(left.startTime) ?? 0) - (parseTimeToMinutes(right.startTime) ?? 0)
   ))
 
-  const resolveNextShiftMembers = () => {
-    if (nextStartMinutes === null) return []
+  const nextShiftStartLabel = nextStartMinutes !== null
+    ? formatTime24(`${String(Math.floor(nextStartMinutes / 60)).padStart(2, '0')}:${String(nextStartMinutes % 60).padStart(2, '0')}`)
+    : null
+  const nextShiftIdSet = new Set(nextStartShiftIds)
+  const nextShifts = serviceDayShifts
+    .filter((shift) => shift.employeeId && nextShiftIdSet.has(String(shift.id)))
+    .map((shift) => resolveEmployeeShiftMember(shift, employeesById))
 
-    const seen = new Set()
-    const members = []
-
-    todayPublishedShifts.forEach((shift) => {
-      if (!shift.employeeId) return
-      const startMinutes = parseTimeToMinutes(shift.startTime)
-      if (startMinutes !== nextStartMinutes) return
-
-      const shiftId = String(shift.id)
-      if (seen.has(shiftId)) return
-      seen.add(shiftId)
-      members.push(resolveEmployeeShiftMember(shift, employeesById))
-    })
-
-    return members.sort((left, right) => (
-      (parseTimeToMinutes(left.startTime) ?? 0) - (parseTimeToMinutes(right.startTime) ?? 0)
-    ))
+  const base = {
+    eyebrow: t("Live floor"),
+    heading: t("Staff on shift"),
+    onShift,
+    onShiftCount: onShift.length,
+    nextShiftStartLabel,
+    nextShifts,
+    scheduledTodayCount: scheduledEmployeeIds.size,
+    hasShiftsToday: serviceDayShifts.some((shift) => shift.employeeId),
   }
 
   if (!isWeekPublished && onShift.length === 0) {
     return {
+      ...base,
       state: 'unpublished',
-      eyebrow: t("Live floor"),
-      heading: t("Staff on shift"),
       title: t("No published schedule"),
       message: t("Publish today's schedule to monitor live operations."),
       onShift: [],
@@ -194,39 +186,34 @@ export function buildLiveFloorState({
     }
   }
 
-  const nextShiftStartLabel = nextStartMinutes !== null
-    ? formatTime24(`${String(Math.floor(nextStartMinutes / 60)).padStart(2, '0')}:${String(nextStartMinutes % 60).padStart(2, '0')}`)
-    : null
-  const nextShifts = resolveNextShiftMembers()
-
   if (onShift.length > 0) {
     // Keep the next start while people are working, so Team › Today does not
     // say "No more shifts today" at 16:00 when the evening starts at 16:30.
     return {
+      ...base,
       state: 'live',
       eyebrow: t("LIVE FLOOR"),
-      heading: t("Staff on shift"),
       title: t("LIVE FLOOR"),
       message: '',
-      onShift,
-      onShiftCount: onShift.length,
-      nextShiftStartLabel,
-      nextShifts,
+    }
+  }
+
+  if (!base.hasShiftsToday) {
+    return {
+      ...base,
+      state: 'idle',
+      title: t("No shifts scheduled today"),
+      message: t("No shifts scheduled today."),
     }
   }
 
   return {
+    ...base,
     state: 'idle',
-    eyebrow: t("Live floor"),
-    heading: t("Staff on shift"),
     title: t("No active shift"),
     message: nextShiftStartLabel
       ? t('Next shift starts at {{time}}', { time: nextShiftStartLabel })
       : t("No more shifts scheduled today."),
-    onShift: [],
-    onShiftCount: 0,
-    nextShiftStartLabel,
-    nextShifts,
   }
 }
 
@@ -234,8 +221,14 @@ export function buildTodayTimeline({
   shifts = [],
   employees = [],
   todayKey = getCurrentDateKey(),
+  calendarDayKey = '',
+  nowMinutes = null,
 } = {}) {
-  const todayShifts = shifts.filter((shift) => normalizeDate(shift.date) === todayKey)
+  const todayShifts = selectServiceDayShifts(shifts ?? [], {
+    serviceDayKey: todayKey,
+    todayKey: calendarDayKey || todayKey,
+    nowMinutes,
+  })
   const employeesById = new Map(
     (employees ?? []).map((employee) => [String(employee.id), employee]),
   )
@@ -277,6 +270,7 @@ export function buildTodayTimeline({
       endTimeLabel: formatTime24(endTime),
       area,
       role,
+      date: normalizeDate(shift.date),
       type: 'shift',
     })
   })
@@ -293,9 +287,11 @@ export function buildTodayCommandTimeline({
   employees = [],
   reservations = [],
   todayKey = getCurrentDateKey(),
+  calendarDayKey = '',
+  nowMinutes = null,
   reservationsConnected = false,
 } = {}) {
-  const events = buildTodayTimeline({ shifts, employees, todayKey })
+  const events = buildTodayTimeline({ shifts, employees, todayKey, calendarDayKey, nowMinutes })
 
   if (reservationsConnected) {
     getOperationalTodayReservations(reservations, todayKey).forEach((reservation) => {

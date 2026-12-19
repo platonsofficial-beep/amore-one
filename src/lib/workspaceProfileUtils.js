@@ -1,5 +1,5 @@
 import { resolveUserFirstName } from './operationalSnapshotUtils'
-import { t } from '../i18n/i18n'
+import { getLocale, t } from '../i18n/i18n'
 
 export function getProfileInitials(name) {
   const trimmed = `${name ?? ''}`.trim()
@@ -20,13 +20,50 @@ export function getBrandInitial(name) {
   return trimmed[0]?.toUpperCase() ?? '?'
 }
 
+// Greek vocative for the greeting («Καλησπέρα, Πλάτωνα»), only where the
+// ending rule is safe. Anything unsure stays exactly as the person typed it.
+const LATIN_GREEK_VOCATIVE = {
+  platon: 'Πλάτωνα',
+  nikos: 'Νίκο',
+  giorgos: 'Γιώργο',
+  yiorgos: 'Γιώργο',
+  giannis: 'Γιάννη',
+  yiannis: 'Γιάννη',
+  dimitris: 'Δημήτρη',
+  andreas: 'Ανδρέα',
+  kostas: 'Κώστα',
+  christos: 'Χρήστο',
+  vasilis: 'Βασίλη',
+  michalis: 'Μιχάλη',
+  stelios: 'Στέλιο',
+  maria: 'Μαρία',
+  elena: 'Έλενα',
+  katerina: 'Κατερίνα',
+}
+
+export function greekVocativeFirstName(firstName) {
+  const name = `${firstName ?? ''}`.trim()
+  if (!name) return name
+  const latin = LATIN_GREEK_VOCATIVE[name.toLowerCase()]
+  if (latin) return latin
+  if (!/^[\u0370-\u03FF\u1F00-\u1FFF]+$/.test(name)) return name
+  if (/ων$/u.test(name)) return `${name}α`
+  if (/ης$/u.test(name)) return name.replace(/ης$/u, 'η')
+  if (/ας$/u.test(name)) return name.replace(/ας$/u, 'α')
+  if (/ος$/u.test(name)) return name.replace(/ος$/u, 'ο')
+  return name
+}
+
 export function buildDashboardGreeting(timeGreeting, managerName) {
   const trimmedName = `${managerName ?? ''}`.trim()
   if (!trimmedName) return `${timeGreeting}.`
   const firstName = resolveUserFirstName(trimmedName)
-  const formattedName = firstName
+  let formattedName = firstName
     ? `${firstName.charAt(0).toUpperCase()}${firstName.slice(1).toLowerCase()}`
     : trimmedName
+  if (firstName && getLocale() === 'el') {
+    formattedName = greekVocativeFirstName(formattedName)
+  }
   return `${timeGreeting}, ${formattedName}.`
 }
 

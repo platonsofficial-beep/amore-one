@@ -56867,3 +56867,89 @@ html.one-phone-landscape .stock-meta-segments > span {
   background: var(--one-gold-a12);
   color: var(--one-gold-light);
 }
+
+/* ── Today redesign (desktop/tablet/landscape) ─────────────────────────
+   Needs-you beside the timeline, one number-first card per area, slim
+   clock strip, quick actions as a toolbar below. Tokens only. */
+.today-page-redesign {
+  gap: 16px;
+}
+.today-page-redesign .today-status-premium-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.today-page-redesign .today-status-premium-card {
+  min-height: 84px;
+  height: 100%;
+  box-sizing: border-box;
+}
+.today-layout-redesign {
+  grid-template-columns: minmax(300px, 0.9fr) minmax(0, 1.1fr);
+}
+.today-page-redesign .today-attendance-clock {
+  margin-bottom: 0;
+}
+.today-page-redesign .attendance-clock-strip {
+  width: 100%;
+  max-width: none;
+}
+.today-page-redesign .today-quick-actions .mobile-manager-actions-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (min-width: 1025px) {
+  .today-page-redesign .today-quick-actions .mobile-manager-actions-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+/* Tablet portrait: 2×2 cards, attention above timeline, no orphan. */
+@media (min-width: 700px) and (max-width: 1024px) and (orientation: portrait) {
+  .today-page-redesign .today-status-premium-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .today-layout-redesign {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Tablet landscape / small desktop: keep side-by-side, 4 cards. */
+@media (min-width: 901px) and (max-width: 1280px) {
+  .today-page-redesign .today-status-premium-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+/* Phone landscape (manager keeps the workspace shell so the schedule week
+   grid still works sideways): make Today compact instead of squeezed —
+   slim gaps, 2×2 cards, attention beside timeline. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .main-panel-dashboard {
+    padding: 10px 14px 14px;
+    gap: 10px;
+  }
+  .today-page-redesign {
+    gap: 10px;
+  }
+  .today-page-redesign .today-status-premium-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .today-page-redesign .today-status-premium-card {
+    min-height: 72px;
+    padding: 10px 12px;
+  }
+  .today-layout-redesign {
+    grid-template-columns: minmax(260px, 0.9fr) minmax(0, 1.1fr);
+    gap: 10px;
+  }
+  .today-page-redesign .today-panel {
+    padding: 12px 14px;
+  }
+  .today-page-redesign .today-quick-actions .mobile-manager-actions-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.today-page-redesign .attendance-clock {
+  width: 100%;
+  max-width: 560px;
+  box-sizing: border-box;
+}
+.today-page-redesign .attendance-clock-strip {
+  max-width: none;
+}

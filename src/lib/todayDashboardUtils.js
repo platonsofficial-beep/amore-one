@@ -3,6 +3,9 @@ import { isTerminalReservationStatus } from './reservationHostStatus'
 import { parseTimeToMinutes } from './shiftHoursUtils'
 import { getWorkspaceNowMinutes } from './employeeTodayStatusUtils'
 import { sumAttentionItemCounts } from './todayAttentionPresentationUtils'
+import { classifyShiftNow } from './shiftActiveUtils'
+import { getCurrentDateKey } from './currentDateUtils'
+import { SERVICE_DAY_CUTOFF_MINUTES } from './serviceDayUtils'
 import { t, liveLabels } from '../i18n/i18n'
 
 export function getTimelineNowMinutes(now = new Date(), timeZone = '') {
@@ -37,50 +40,39 @@ function formatTeamTodayCoverageCopy(label = '') {
     .replace(/\b1\s+gap\b/gi, '1 uncovered shift')
 }
 
-function isTimeWithinShift(nowMinutes, startMinutes, endMinutes) {
-  if (startMinutes === null || endMinutes === null) return false
-  if (startMinutes === endMinutes) return false
-
-  if (endMinutes > startMinutes) {
-    return nowMinutes >= startMinutes && nowMinutes < endMinutes
-  }
-
-  return nowMinutes >= startMinutes || nowMinutes < endMinutes
-}
-
-function isShiftActiveNow(event, nowMinutes) {
-  const startMinutes = parseTimeToMinutes(normalizeTimeValue(event?.time ?? event?.startTime))
-  const endMinutes = parseTimeToMinutes(normalizeTimeValue(event?.endTime))
-  return isTimeWithinShift(nowMinutes, startMinutes, endMinutes)
-}
-
-function isShiftFinished(event, nowMinutes) {
-  const startMinutes = parseTimeToMinutes(normalizeTimeValue(event?.time ?? event?.startTime))
-  const endMinutes = parseTimeToMinutes(normalizeTimeValue(event?.endTime))
-  if (startMinutes === null || endMinutes === null) return false
-  if (isShiftActiveNow(event, nowMinutes)) return false
-
-  if (endMinutes > startMinutes) {
-    return nowMinutes >= endMinutes
-  }
-
-  // Overnight shift (end <= start): it finishes the next day, never today.
-  return false
-}
-
-function getShiftTimelineState(event, nowMinutes) {
+function getShiftTimelineState(event, nowMinutes, context = {}) {
   if (!Number.isFinite(nowMinutes)) return 'upcoming'
-  if (isShiftActiveNow(event, nowMinutes)) return 'working'
-
   const startMinutes = parseTimeToMinutes(normalizeTimeValue(event?.time ?? event?.startTime))
-  if (startMinutes !== null && startMinutes > nowMinutes) return 'upcoming'
-  if (isShiftFinished(event, nowMinutes)) return 'finished'
+  const endMinutes = parseTimeToMinutes(normalizeTimeValue(event?.endTime))
+  if (startMinutes === null || endMinutes === null || startMinutes === endMinutes) return 'upcoming'
+
+  // With a real date on the event, classify against the calendar day:
+  // tonight's 18:00–03:00 is upcoming at 02:04, yesterday's is working.
+  if (event?.date && context?.calendarDayKey) {
+    const classification = classifyShiftNow(
+      { dateKey: event.date, startMinutes, endMinutes },
+      { todayKey: context.calendarDayKey, nowMinutes },
+    )
+    if (classification === 'active') return 'working'
+    if (classification === 'finished') return 'finished'
+    return 'upcoming'
+  }
+
+  // No date: the event belongs to the service day being shown. Before the
+  // early-morning cutoff an overnight shift that ends after now is the
+  // night crew still working; later in the day it has not started yet.
+  const overnight = endMinutes <= startMinutes
+  if (overnight && nowMinutes < SERVICE_DAY_CUTOFF_MINUTES) {
+    return nowMinutes < endMinutes ? 'working' : 'finished'
+  }
+  if (nowMinutes >= startMinutes && (overnight || nowMinutes < endMinutes)) return 'working'
+  if (!overnight && nowMinutes >= endMinutes) return 'finished'
   return 'upcoming'
 }
 
-export function getTimelineEventStatus(event, nowMinutes = null) {
+export function getTimelineEventStatus(event, nowMinutes = null, context = {}) {
   if (event?.type === 'shift') {
-    const state = getShiftTimelineState(event, nowMinutes)
+    const state = getShiftTimelineState(event, nowMinutes, context)
     if (state === 'working') {
       return { icon: '🟢', state: 'working', tone: 'live' }
     }
@@ -115,9 +107,9 @@ export function getTimelineEventStatus(event, nowMinutes = null) {
   return { icon: '🟡', state: 'neutral', tone: 'upcoming' }
 }
 
-export function isTimelineEventActiveNow(event, nowMinutes) {
+export function isTimelineEventActiveNow(event, nowMinutes, context = {}) {
   if (event?.type === 'shift') {
-    return getShiftTimelineState(event, nowMinutes) === 'working'
+    return getShiftTimelineState(event, nowMinutes, context) === 'working'
   }
   if (event?.type === 'task') {
     return Boolean(event?.isOverdue || event?.taskStatus === 'overdue')
@@ -131,9 +123,9 @@ function isTimelineReservationFinished(event) {
   return isTerminalReservationStatus(status)
 }
 
-export function isTimelineEventCompleted(event, nowMinutes) {
+export function isTimelineEventCompleted(event, nowMinutes, context = {}) {
   if (event?.type === 'shift') {
-    return getShiftTimelineState(event, nowMinutes) === 'finished'
+    return getShiftTimelineState(event, nowMinutes, context) === 'finished'
   }
   if (event?.type === 'reservation') {
     if (`${event?.reservationStatus ?? ''}`.trim()) {
@@ -147,8 +139,8 @@ export function isTimelineEventCompleted(event, nowMinutes) {
   return false
 }
 
-export function formatTimelineEventRow(event, nowMinutes = null) {
-  const status = getTimelineEventStatus(event, nowMinutes)
+export function formatTimelineEventRow(event, nowMinutes = null, context = {}) {
+  const status = getTimelineEventStatus(event, nowMinutes, context)
 
   if (event?.type === 'shift') {
     const role = `${event.role ?? event.note ?? ''}`.trim()
@@ -283,7 +275,7 @@ export function formatTodayTimelineCollapsedSummary(events = [], { isLoading = f
   const reservationEvents = events.filter((event) => event.type === 'reservation')
   const taskEvents = events.filter((event) => event.type === 'task')
 
-  const workingCount = shiftEvents.filter((event) => isShiftActiveNow(event, nowMinutes)).length
+  const workingCount = shiftEvents.filter((event) => getShiftTimelineState(event, nowMinutes, { calendarDayKey: getCurrentDateKey(now, timeZone) }) === 'working').length
   const staffLabel = workingCount > 0
     ? t('{{count}} staff member working', { count: workingCount })
     : t('{{count}} shift scheduled', { count: shiftEvents.length })
@@ -399,7 +391,7 @@ function compareTimelineEventsByTime(left, right) {
   return `${left?.title ?? ''}`.localeCompare(`${right?.title ?? ''}`)
 }
 
-export function sortTimelineEventsChronologically(events = [], now = new Date(), timeZone = '') {
+export function sortTimelineEventsChronologically(events = [], now = new Date(), timeZone = '', context = {}) {
   const filtered = filterTimelineEventsForDayFlow(events)
   const nowMinutes = getTimelineNowMinutes(now, timeZone)
   const activeNow = []
@@ -407,11 +399,11 @@ export function sortTimelineEventsChronologically(events = [], now = new Date(),
   const completed = []
 
   filtered.forEach((event) => {
-    if (isTimelineEventActiveNow(event, nowMinutes)) {
+    if (isTimelineEventActiveNow(event, nowMinutes, context)) {
       activeNow.push(event)
       return
     }
-    if (isTimelineEventCompleted(event, nowMinutes)) {
+    if (isTimelineEventCompleted(event, nowMinutes, context)) {
       completed.push(event)
       return
     }
@@ -425,20 +417,20 @@ export function sortTimelineEventsChronologically(events = [], now = new Date(),
   return [...activeNow, ...upcoming, ...completed]
 }
 
-export function partitionTimelineEvents(events = [], now = new Date(), timeZone = '') {
-  const sorted = sortTimelineEventsChronologically(events, now, timeZone)
+export function partitionTimelineEvents(events = [], now = new Date(), timeZone = '', context = {}) {
+  const sorted = sortTimelineEventsChronologically(events, now, timeZone, context)
   const nowMinutes = getTimelineNowMinutes(now, timeZone)
-  const activeAndUpcoming = sorted.filter((event) => !isTimelineEventCompleted(event, nowMinutes))
-  const completed = sorted.filter((event) => isTimelineEventCompleted(event, nowMinutes))
+  const activeAndUpcoming = sorted.filter((event) => !isTimelineEventCompleted(event, nowMinutes, context))
+  const completed = sorted.filter((event) => isTimelineEventCompleted(event, nowMinutes, context))
   return { activeAndUpcoming, completed }
 }
 
-function isEventUpcoming(event, nowMinutes) {
-  if (isTimelineEventActiveNow(event, nowMinutes)) return false
-  if (isTimelineEventCompleted(event, nowMinutes)) return false
+function isEventUpcoming(event, nowMinutes, context = {}) {
+  if (isTimelineEventActiveNow(event, nowMinutes, context)) return false
+  if (isTimelineEventCompleted(event, nowMinutes, context)) return false
 
   if (event?.type === 'shift') {
-    return getShiftTimelineState(event, nowMinutes) === 'upcoming'
+    return getShiftTimelineState(event, nowMinutes, context) === 'upcoming'
   }
 
   if (event?.type === 'reservation') {
@@ -456,14 +448,16 @@ export function buildTimelineEventRows(events = [], {
   now = new Date(),
   showNow = false,
   timeZone = '',
+  calendarDayKey = '',
 } = {}) {
+  const context = { calendarDayKey }
   const nowMinutes = getTimelineNowMinutes(now, timeZone)
   const nowLabel = formatTimelineNowLabel(nowMinutes)
   const rows = []
   let nowInserted = false
 
   events.forEach((event) => {
-    if (showNow && !nowInserted && isEventUpcoming(event, nowMinutes)) {
+    if (showNow && !nowInserted && isEventUpcoming(event, nowMinutes, context)) {
       rows.push({
         kind: 'now',
         key: `timeline-now-${rows.length}`,

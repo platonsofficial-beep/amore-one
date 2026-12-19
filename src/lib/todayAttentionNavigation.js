@@ -49,6 +49,21 @@ export function resolveTodayAttentionDestination(item, permissions = {}) {
     return { view: 'operations', section: 'dashboard', taskId }
   }
 
+  if (key === 'schedule-unpublished') {
+    if (!permissions.canViewSchedule) return null
+    return { view: 'team', section: 'schedule', action: 'publish' }
+  }
+
+  if (key.startsWith('leave:')) {
+    if (!permissions.canViewSchedule) return null
+    return { view: 'team', section: 'members' }
+  }
+
+  if (key.startsWith('clock:')) {
+    if (!permissions.canViewSchedule) return null
+    return { view: 'team', section: 'today' }
+  }
+
   if (key === 'schedule-issues') {
     if (!permissions.canViewSchedule) return null
     return { view: 'team', section: 'schedule' }

@@ -87,7 +87,7 @@ describe('todayDashboardRegression', () => {
     })
 
     expect(cards.find((card) => card.id === 'team')).toMatchObject({
-      secondary: '3 uncovered shifts',
+      secondary: '8 scheduled today · 3 uncovered shifts',
       tone: 'warning',
     })
   })

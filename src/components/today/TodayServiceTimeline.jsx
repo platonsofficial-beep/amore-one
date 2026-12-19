@@ -87,8 +87,8 @@ function TodayTimelineGenericCard({ eventRow }) {
   )
 }
 
-function TodayTimelineEventRow({ row, nowMinutes }) {
-  const eventRow = formatTimelineEventRow(row.event, nowMinutes)
+function TodayTimelineEventRow({ row, nowMinutes, calendarDayKey = '' }) {
+  const eventRow = formatTimelineEventRow(row.event, nowMinutes, { calendarDayKey })
   const itemClassName = [
     'today-timeline-item',
     `type-${eventRow.type}`,
@@ -110,10 +110,10 @@ function TodayTimelineEventRow({ row, nowMinutes }) {
   )
 }
 
-export function TodayServiceTimeline({ events, isLoading, now = new Date(), todayKey = '', timeZone = '' }) {
+export function TodayServiceTimeline({ events, isLoading, now = new Date(), todayKey = '', calendarDayKey = '', timeZone = '' }) {
   const [showAll, setShowAll] = useState(false)
   const [showCompleted, setShowCompleted] = useState(false)
-  const { activeAndUpcoming, completed } = partitionTimelineEvents(events, now, timeZone)
+  const { activeAndUpcoming, completed } = partitionTimelineEvents(events, now, timeZone, { calendarDayKey })
   const totalActiveCount = activeAndUpcoming.length
   const completedCount = completed.length
   const nowMinutes = getTimelineNowMinutes(now, timeZone)
@@ -121,9 +121,9 @@ export function TodayServiceTimeline({ events, isLoading, now = new Date(), toda
     ? activeAndUpcoming
     : activeAndUpcoming.slice(0, TIMELINE_PREVIEW_LIMIT)
   const showNowMarker = shouldShowTimelineNowMarker({ todayKey, currentDateKey: todayKey })
-  const activeRows = buildTimelineEventRows(visibleActiveEvents, { now, showNow: showNowMarker, timeZone })
+  const activeRows = buildTimelineEventRows(visibleActiveEvents, { now, showNow: showNowMarker, timeZone, calendarDayKey })
   const completedRows = showCompleted
-    ? buildTimelineEventRows(completed, { now, showNow: false, timeZone })
+    ? buildTimelineEventRows(completed, { now, showNow: false, timeZone, calendarDayKey })
     : []
   const isScrollable = showAll && totalActiveCount > TIMELINE_SCROLL_LIMIT
 
@@ -144,7 +144,7 @@ export function TodayServiceTimeline({ events, isLoading, now = new Date(), toda
           {activeRows.map((row) => (
             row.kind === 'now'
               ? <TodayTimelineNowRow key={row.key} row={row} />
-              : <TodayTimelineEventRow key={row.key} row={row} nowMinutes={nowMinutes} />
+              : <TodayTimelineEventRow key={row.key} row={row} nowMinutes={nowMinutes} calendarDayKey={calendarDayKey} />
           ))}
         </ul>
       ) : (
@@ -165,7 +165,7 @@ export function TodayServiceTimeline({ events, isLoading, now = new Date(), toda
           {completedRows.map((row) => (
             row.kind === 'now'
               ? <TodayTimelineNowRow key={row.key} row={row} />
-              : <TodayTimelineEventRow key={row.key} row={row} nowMinutes={nowMinutes} />
+              : <TodayTimelineEventRow key={row.key} row={row} nowMinutes={nowMinutes} calendarDayKey={calendarDayKey} />
           ))}
         </ul>
       ) : null}

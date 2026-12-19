@@ -18,19 +18,12 @@ describe('buildTodayStatusCardsFromSummary', () => {
       stockLow: 0,
     }, { showStock: true })
 
-    expect(cards).toHaveLength(5)
+    expect(cards).toHaveLength(4)
+    // One Team today card: on-shift and scheduled together, number first.
     expect(cards[0]).toMatchObject({
-      id: 'on-shift',
-      primary: '12 employees',
-      secondary: 'Active now',
-      tone: 'live',
-    })
-    expect(buildTodayStatusCardsFromSummary({
-      onShiftScheduledCount: 1,
-      clockedInCount: 0,
-    })[0]).toMatchObject({
-      primary: '1 employee',
-      secondary: '0 clocked in',
+      id: 'team',
+      primary: '12 on shift',
+      secondary: '18 scheduled today',
       tone: 'live',
     })
     expect(cards[1]).toMatchObject({
@@ -40,18 +33,12 @@ describe('buildTodayStatusCardsFromSummary', () => {
     })
     expect(cards[2]).toMatchObject({
       id: 'tasks',
-      primary: '3 Open',
-      secondary: '3 overdue',
+      primary: '3 open tasks',
       tone: 'warning',
     })
     expect(cards[3]).toMatchObject({
       id: 'stock',
-      primary: 'No alerts',
-    })
-    expect(cards[4]).toMatchObject({
-      id: 'team',
-      primary: '18 scheduled',
-      secondary: 'On roster today',
+      primary: 'Stock levels OK',
     })
   })
 
@@ -63,11 +50,10 @@ describe('buildTodayStatusCardsFromSummary', () => {
       tasksOpen: 0,
     })
 
-    expect(cards[0].primary).toBe('0 employees')
-    expect(cards[0].secondary).toBe('No active shifts')
+    expect(cards[0].primary).toBe('No one on shift now')
     expect(cards[1].primary).toBe('0 bookings')
-    expect(cards[2].primary).toBe('All clear')
-    expect(cards.find((card) => card.id === 'team')?.primary).toBe('No schedule today')
+    expect(cards[2].primary).toBe('No open tasks today')
+    expect(cards.find((card) => card.id === 'team')?.primary).toBe('No one on shift now')
   })
 })
 

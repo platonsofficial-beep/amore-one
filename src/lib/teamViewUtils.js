@@ -2,6 +2,8 @@ import { formatTime24, normalizeTimeValue } from './timeFormatUtils'
 import { parseTimeToMinutes } from './shiftHoursUtils'
 import { getCurrentDateKey } from './currentDateUtils'
 import { getWorkspaceNowMinutes } from './employeeTodayStatusUtils'
+import { classifyShiftNow } from './shiftActiveUtils'
+import { SERVICE_DAY_CUTOFF_MINUTES } from './serviceDayUtils'
 import { t } from '../i18n/i18n'
 
 function normalizeDate(value) {
@@ -12,22 +14,13 @@ function normalizeDate(value) {
   return raw.slice(0, 10)
 }
 
-function isTimeWithinShift(nowMinutes, startMinutes, endMinutes) {
-  if (startMinutes === null || endMinutes === null) return false
-  if (startMinutes === endMinutes) return false
-
-  if (endMinutes > startMinutes) {
-    return nowMinutes >= startMinutes && nowMinutes < endMinutes
-  }
-
-  return nowMinutes >= startMinutes || nowMinutes < endMinutes
-}
-
 export function resolveTeamMemberShiftState({
   startMinutes = null,
   endMinutes = null,
   nowMinutes = 0,
   isOnShift = false,
+  dateKey = '',
+  calendarDayKey = '',
 } = {}) {
   if (isOnShift) {
     return { shiftState: 'working', shiftStateLabel: t("Working now") }
@@ -37,25 +30,30 @@ export function resolveTeamMemberShiftState({
     return { shiftState: 'scheduled', shiftStateLabel: t("Scheduled") }
   }
 
-  if (isTimeWithinShift(nowMinutes, startMinutes, endMinutes)) {
+  // Date-aware when the shift date is known: tonight's night shift is
+  // upcoming at 02:04, yesterday's is still working. Without a date, the
+  // member belongs to the service day being shown.
+  let classification = null
+  if (dateKey && calendarDayKey) {
+    classification = classifyShiftNow(
+      { dateKey, startMinutes, endMinutes },
+      { todayKey: calendarDayKey, nowMinutes },
+    )
+  } else if (endMinutes <= startMinutes && nowMinutes < SERVICE_DAY_CUTOFF_MINUTES) {
+    classification = nowMinutes < endMinutes ? 'active' : 'finished'
+  } else if (nowMinutes >= startMinutes && (endMinutes <= startMinutes || nowMinutes < endMinutes)) {
+    classification = 'active'
+  } else if (endMinutes > startMinutes && nowMinutes >= endMinutes) {
+    classification = 'finished'
+  } else {
+    classification = 'upcoming'
+  }
+
+  if (classification === 'active') {
     return { shiftState: 'working', shiftStateLabel: t("Working now") }
   }
 
-  if (endMinutes > startMinutes) {
-    if (nowMinutes < startMinutes) {
-      const startLabel = formatTime24(
-        `${String(Math.floor(startMinutes / 60)).padStart(2, '0')}:${String(startMinutes % 60).padStart(2, '0')}`,
-      )
-      return {
-        shiftState: 'upcoming',
-        shiftStateLabel: startLabel ? t("Starts {{time}}", { time: startLabel }) : t("Upcoming"),
-      }
-    }
-
-    if (nowMinutes >= endMinutes) {
-      return { shiftState: 'finished', shiftStateLabel: t("Finished") }
-    }
-  } else if (nowMinutes >= endMinutes && nowMinutes < startMinutes) {
+  if (classification === 'upcoming') {
     const startLabel = formatTime24(
       `${String(Math.floor(startMinutes / 60)).padStart(2, '0')}:${String(startMinutes % 60).padStart(2, '0')}`,
     )
@@ -65,12 +63,16 @@ export function resolveTeamMemberShiftState({
     }
   }
 
+  if (classification === 'finished') {
+    return { shiftState: 'finished', shiftStateLabel: t("Finished") }
+  }
+
   return { shiftState: 'scheduled', shiftStateLabel: t("Scheduled") }
 }
 
 export function enrichTeamTodayGroups(
   groups = [],
-  { liveFloor = {}, now = new Date(), timeZone = '' } = {},
+  { liveFloor = {}, now = new Date(), timeZone = '', calendarDayKey = '' } = {},
 ) {
   const onShiftShiftIds = new Set(
     (liveFloor.onShift ?? []).map((member) => String(member.shiftId)),
@@ -86,6 +88,8 @@ export function enrichTeamTodayGroups(
         startMinutes: member.startMinutes,
         endMinutes: member.endMinutes,
         nowMinutes,
+        dateKey: member.shiftDate ?? member.date ?? '',
+        calendarDayKey,
         isOnShift: onShiftShiftIds.has(String(member.shiftId)),
       }),
     })),

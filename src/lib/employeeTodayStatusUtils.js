@@ -1,4 +1,5 @@
 import { parseTimeToMinutes } from './shiftHoursUtils'
+import { classifyShiftNow, getPreviousDateKey } from './shiftActiveUtils'
 import { t, liveLabels } from '../i18n/i18n'
 
 export const EMPLOYEE_TODAY_STATUS = liveLabels(() => (Object.freeze({
@@ -75,65 +76,24 @@ function readShiftTime(shift, camelKey, snakeKey) {
   return `${value ?? ''}`.trim()
 }
 
-function isOvernightShift(startMinutes, endMinutes) {
-  if (startMinutes === null || endMinutes === null) return false
-  return endMinutes <= startMinutes
+function classifyNormalizedShift(shift, todayKey, nowMinutes) {
+  return classifyShiftNow({
+    dateKey: shift.dateKey,
+    startMinutes: shift.startMinutes,
+    endMinutes: shift.endMinutes,
+  }, { todayKey, nowMinutes })
 }
 
-function isShiftActiveAt(nowMinutes, startMinutes, endMinutes) {
-  if (startMinutes === null || endMinutes === null) return false
-  if (startMinutes === endMinutes) return false
-
-  if (endMinutes > startMinutes) {
-    return nowMinutes >= startMinutes && nowMinutes < endMinutes
-  }
-
-  return nowMinutes >= startMinutes || nowMinutes < endMinutes
+function isShiftActiveOnDate(shift, todayKey, nowMinutes) {
+  return classifyNormalizedShift(shift, todayKey, nowMinutes) === 'active'
 }
 
-function isShiftCompletedAt(nowMinutes, startMinutes, endMinutes) {
-  if (startMinutes === null || endMinutes === null) return false
-
-  if (endMinutes > startMinutes) {
-    return nowMinutes >= endMinutes
-  }
-
-  // Overnight (end <= start, e.g. 18:00–00:00): the shift ends on the next
-  // day, so on its own date it is never completed yet.
-  return false
+function isShiftCompletedOnDate(shift, todayKey, nowMinutes) {
+  return classifyNormalizedShift(shift, todayKey, nowMinutes) === 'finished'
 }
 
-function isShiftFutureAt(nowMinutes, startMinutes, endMinutes) {
-  if (startMinutes === null || endMinutes === null) return false
-  if (isShiftActiveAt(nowMinutes, startMinutes, endMinutes)) return false
-  if (isShiftCompletedAt(nowMinutes, startMinutes, endMinutes)) return false
-
-  if (endMinutes > startMinutes) {
-    return nowMinutes < startMinutes
-  }
-
-  return nowMinutes < startMinutes
-}
-
-function isPreviousDayOvernightActive(nowMinutes, startMinutes, endMinutes) {
-  if (!isOvernightShift(startMinutes, endMinutes)) return false
-  return nowMinutes < endMinutes
-}
-
-function getPreviousDateKey(dateKey) {
-  const normalized = normalizeDateKey(dateKey)
-  const match = normalized.match(/^(\d{4})-(\d{2})-(\d{2})$/)
-  if (!match) return null
-
-  const year = Number(match[1])
-  const month = Number(match[2])
-  const day = Number(match[3])
-  if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) return null
-
-  const utcDate = new Date(Date.UTC(year, month - 1, day))
-  utcDate.setUTCDate(utcDate.getUTCDate() - 1)
-
-  return utcDate.toISOString().slice(0, 10)
+function isShiftFutureOnDate(shift, todayKey, nowMinutes) {
+  return classifyNormalizedShift(shift, todayKey, nowMinutes) === 'upcoming'
 }
 
 function normalizePublishedShift(shift) {
@@ -362,14 +322,14 @@ export function resolveEmployeeTodayStatus(input = {}) {
     ? normalizedShifts.find((shift) => (
       shift.employeeId === employeeId
       && shift.dateKey === previousDateKey
-      && isPreviousDayOvernightActive(nowMinutes, shift.startMinutes, shift.endMinutes)
+      && isShiftActiveOnDate(shift, todayKey, nowMinutes)
     )) ?? null
     : null
 
   if (previousDayOvernightActive) {
     const currentShift = buildShiftSnapshot(previousDayOvernightActive)
     const nextShiftToday = employeeShiftsToday.find((shift) => (
-      isShiftFutureAt(nowMinutes, shift.startMinutes, shift.endMinutes)
+      isShiftFutureOnDate(shift, todayKey, nowMinutes)
     )) ?? null
 
     return withStatus(result, 'working_now', {
@@ -382,14 +342,14 @@ export function resolveEmployeeTodayStatus(input = {}) {
   }
 
   const activeShiftToday = employeeShiftsToday.find((shift) => (
-    isShiftActiveAt(nowMinutes, shift.startMinutes, shift.endMinutes)
+    isShiftActiveOnDate(shift, todayKey, nowMinutes)
   )) ?? null
 
   if (activeShiftToday) {
     const currentShift = buildShiftSnapshot(activeShiftToday)
     const nextShiftToday = employeeShiftsToday.find((shift) => (
       shift !== activeShiftToday
-      && isShiftFutureAt(nowMinutes, shift.startMinutes, shift.endMinutes)
+      && isShiftFutureOnDate(shift, todayKey, nowMinutes)
     )) ?? null
 
     return withStatus(result, 'working_now', {
@@ -402,13 +362,13 @@ export function resolveEmployeeTodayStatus(input = {}) {
   }
 
   const futureShiftsToday = employeeShiftsToday.filter((shift) => (
-    isShiftFutureAt(nowMinutes, shift.startMinutes, shift.endMinutes)
+    isShiftFutureOnDate(shift, todayKey, nowMinutes)
   ))
   const nextShiftToday = futureShiftsToday[0] ?? null
 
   if (nextShiftToday) {
     const completedCandidates = employeeShiftsToday.filter((shift) => (
-      isShiftCompletedAt(nowMinutes, shift.startMinutes, shift.endMinutes)
+      isShiftCompletedOnDate(shift, todayKey, nowMinutes)
     ))
     const completedShift = completedCandidates.length > 0
       ? buildShiftSnapshot(
@@ -428,7 +388,7 @@ export function resolveEmployeeTodayStatus(input = {}) {
   }
 
   const completedCandidates = employeeShiftsToday.filter((shift) => (
-    isShiftCompletedAt(nowMinutes, shift.startMinutes, shift.endMinutes)
+    isShiftCompletedOnDate(shift, todayKey, nowMinutes)
   ))
 
   if (completedCandidates.length > 0) {

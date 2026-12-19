@@ -24,6 +24,10 @@ export function MobileHomeView({
   clockCard = null,
   reminderCard = null,
   onOpenTasks,
+  onOpenShift,
+  onOpenReservations,
+  reservationsSummary = null,
+  serviceDayLabel = '',
   role = '',
   userId = '',
   workspaceId = '',
@@ -54,7 +58,7 @@ export function MobileHomeView({
       <header className="mobile-manager-command-header">
         <h1 className="mobile-manager-command-greeting" data-help="today.home">{greeting || t("Welcome")}</h1>
         <p className="mobile-manager-command-meta">
-          <span className="mobile-manager-command-date">{dateLabel}</span>
+          <span className="mobile-manager-command-date">{serviceDayLabel || dateLabel}</span>
           <TodayVenueControl
             venueName={venueName}
             roleLabel={roleLabel}
@@ -69,35 +73,74 @@ export function MobileHomeView({
 
       {clockCard}
 
-      {role ? (
-        <section className="mobile-manager-command-block" aria-label={t("Quick actions")}>
-          <TodayQuickActions
-            access={role}
-            userId={userId}
-            workspaceId={workspaceId}
-            onRun={onRunTodayShortcut}
-          />
-        </section>
+      {reservationsSummary && onOpenReservations ? (
+        <button
+          type="button"
+          className="mobile-card mobile-host-reservations-strip is-tappable"
+          onClick={onOpenReservations}
+          aria-label={t("Reservations")}
+        >
+          <p className="mobile-card-label">{t("Reservations")}</p>
+          <h2 className="mobile-card-headline">
+            {reservationsSummary.nextName
+              ? t("Next: {{name}} · {{time}}", {
+                name: reservationsSummary.nextName,
+                time: reservationsSummary.nextTime || '',
+              })
+              : t("No reservations today")}
+          </h2>
+          <p className="mobile-card-detail">
+            {[
+              t('{{count}} seated', { count: Number(reservationsSummary.seated) || 0 }),
+              t('{{count}} waiting', { count: Number(reservationsSummary.waiting) || 0 }),
+              t('{{count}} booking', { count: Number(reservationsSummary.bookings) || 0 }),
+            ].join(' · ')}
+          </p>
+          <span className="mobile-card-chevron" aria-hidden="true">›</span>
+        </button>
       ) : null}
 
-      <section className={`mobile-card mobile-shift-card tone-${shiftSummary.tone ?? 'neutral'}`} aria-label={t("Today shift status")}>
-        <p className="mobile-card-label">{t("Today shift")}</p>
-        {shiftNeedsLink ? (
-          <>
-            <h2 className="mobile-card-headline">{t("Employee profile required")}</h2>
-            <p className="mobile-card-detail">{t("Link your employee profile to view your shift.")}</p>
-          </>
-        ) : (
-          <>
-            <h2 className="mobile-card-headline">{shiftSummary.headline ?? t("Checking schedule…")}</h2>
-            <p className="mobile-card-detail">{shiftSummary.detail ?? ''}</p>
-          </>
-        )}
-      </section>
+      {onOpenShift ? (
+        <button
+          type="button"
+          className={`mobile-card mobile-shift-card is-tappable tone-${shiftSummary.tone ?? 'neutral'}`}
+          aria-label={t("Today shift status")}
+          onClick={onOpenShift}
+        >
+          <p className="mobile-card-label">{t("Today shift")}</p>
+          {shiftNeedsLink ? (
+            <>
+              <h2 className="mobile-card-headline">{t("Employee profile required")}</h2>
+              <p className="mobile-card-detail">{t("Link your employee profile to view your shift.")}</p>
+            </>
+          ) : (
+            <>
+              <h2 className="mobile-card-headline">{shiftSummary.headline ?? t("Checking schedule…")}</h2>
+              <p className="mobile-card-detail">{shiftSummary.detail ?? ''}</p>
+            </>
+          )}
+          <span className="mobile-card-chevron" aria-hidden="true">›</span>
+        </button>
+      ) : (
+        <section className={`mobile-card mobile-shift-card tone-${shiftSummary.tone ?? 'neutral'}`} aria-label={t("Today shift status")}>
+          <p className="mobile-card-label">{t("Today shift")}</p>
+          {shiftNeedsLink ? (
+            <>
+              <h2 className="mobile-card-headline">{t("Employee profile required")}</h2>
+              <p className="mobile-card-detail">{t("Link your employee profile to view your shift.")}</p>
+            </>
+          ) : (
+            <>
+              <h2 className="mobile-card-headline">{shiftSummary.headline ?? t("Checking schedule…")}</h2>
+              <p className="mobile-card-detail">{shiftSummary.detail ?? ''}</p>
+            </>
+          )}
+        </section>
+      )}
 
       {onOpenTasks ? (
-        <button type="button" className="mobile-card mobile-home-tasks-link" onClick={onOpenTasks} aria-label={t("Operations, {{count}} active", { count: active })}>
-          <p className="mobile-card-label">{t("Operations")} · {tasksNeedsLink ? '—' : active}</p>
+        <button type="button" className="mobile-card mobile-home-tasks-link" onClick={onOpenTasks} aria-label={t("Your tasks")}>
+          <p className="mobile-card-label">{t("Your tasks")} · {tasksNeedsLink ? '—' : active}</p>
           {tasksNeedsLink ? (
             <p className="mobile-card-detail">{t("Link your employee profile to view your tasks.")}</p>
           ) : showEmptyToday ? (
@@ -106,19 +149,19 @@ export function MobileHomeView({
             <div className="mobile-task-summary-grid">
               <div className="mobile-task-summary-item">
                 <strong>{active}</strong>
-                <span>{t("Active")}</span>
+                <span>{t("Tasks open")}</span>
               </div>
               <div className={`mobile-task-summary-item${overdue > 0 ? ' is-alert' : ''}`}>
                 <strong>{overdue}</strong>
-                <span>{t("Overdue")}</span>
+                <span>{t("Tasks overdue")}</span>
               </div>
               <div className="mobile-task-summary-item">
                 <strong>{completedToday}</strong>
-                <span>{t("Done")}</span>
+                <span>{t("Tasks done")}</span>
               </div>
               <div className="mobile-task-summary-item">
                 <strong>{completionPercent}%</strong>
-                <span>{t("Complete")}</span>
+                <span>{t("Tasks complete")}</span>
               </div>
             </div>
           )}
@@ -134,24 +177,35 @@ export function MobileHomeView({
           <div className="mobile-task-summary-grid">
             <div className="mobile-task-summary-item">
               <strong>{active}</strong>
-              <span>{t("Active")}</span>
+              <span>{t("Tasks open")}</span>
             </div>
             <div className={`mobile-task-summary-item${overdue > 0 ? ' is-alert' : ''}`}>
               <strong>{overdue}</strong>
-              <span>{t("Overdue")}</span>
+              <span>{t("Tasks overdue")}</span>
             </div>
             <div className="mobile-task-summary-item">
               <strong>{completedToday}</strong>
-              <span>{t("Done")}</span>
+              <span>{t("Tasks done")}</span>
             </div>
             <div className="mobile-task-summary-item">
               <strong>{completionPercent}%</strong>
-              <span>{t("Complete")}</span>
+              <span>{t("Tasks complete")}</span>
             </div>
           </div>
         )}
       </section>
       )}
+
+      {role ? (
+        <section className="mobile-manager-command-block" aria-label={t("Quick actions")}>
+          <TodayQuickActions
+            access={role}
+            userId={userId}
+            workspaceId={workspaceId}
+            onRun={onRunTodayShortcut}
+          />
+        </section>
+      ) : null}
 
       <TodayAnnouncementsPanel
         announcements={announcements}
@@ -159,6 +213,7 @@ export function MobileHomeView({
         employeeDepartment={announcementEmployeeDepartment}
         isSaving={isAnnouncementsSaving}
         onMarkSeen={onMarkAnnouncementSeen}
+        collapsible={false}
       />
     </div>
   )

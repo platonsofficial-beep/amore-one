@@ -11062,3 +11062,338 @@ body:not(:has(.inventory-count-session)) :is(
     font-size: 0.76rem;
   }
 }
+
+/* ── Today redesign: «Χρειάζεται εσένα / Η μέρα / Ήσυχα» ─────────────
+   Exceptions first, one number-first card per area, quiet areas collapse
+   to one line. Same tokens/components as the rest of the app. */
+.today-redesign .today-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  border-radius: 0;
+}
+.today-redesign .mobile-manager-section-count {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--one-gold-a12);
+  color: var(--one-gold-light);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+.today-redesign .today-all-quiet {
+  color: var(--one-text-muted);
+}
+.today-area-grid {
+  align-items: stretch;
+}
+.today-redesign .today-area-card {
+  height: 84px;
+  min-height: 84px;
+  justify-content: flex-start;
+  gap: 2px;
+  padding: 9px 10px;
+  overflow: hidden;
+}
+.today-redesign .today-area-card.is-wide {
+  grid-column: 1 / -1;
+  height: auto;
+  min-height: 84px;
+}
+.today-area-primary {
+  font-size: 1.02rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.today-area-secondary {
+  color: var(--one-text-muted);
+  font-size: 0.78rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.today-redesign .today-area-card.tone-live {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--one-success) 26%, transparent);
+}
+.today-redesign .today-area-card.tone-muted .today-area-primary {
+  color: var(--one-text-muted);
+  font-weight: 600;
+}
+.today-publish-btn {
+  width: 100%;
+  min-height: 48px;
+}
+/* Attention severity: a real dot + badge, not a 5px category dot. */
+.today-redesign .mobile-manager-priority-dot {
+  width: 10px;
+  height: 10px;
+  margin-top: 5px;
+  flex: 0 0 auto;
+}
+.today-redesign .mobile-manager-priority-dot.tone-critical {
+  background: var(--one-danger);
+}
+.today-redesign .mobile-manager-priority-dot.tone-warning {
+  background: var(--one-warning);
+}
+.today-redesign .mobile-manager-priority-dot.tone-info {
+  background: var(--one-status-info);
+}
+.today-attention-action-btn,
+.today-attention-complete-btn {
+  flex: 0 0 auto;
+  align-self: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--one-gold-a32);
+  border-radius: 999px;
+  background: var(--one-gold-a12);
+  color: var(--one-gold-light);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.today-redesign .mobile-manager-priority-item.is-actionable {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+.today-redesign .mobile-manager-priority-item.is-actionable .mobile-manager-attention-trigger {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* Slim clock strip */
+.attendance-clock-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  padding: 8px 10px;
+  border-radius: 16px;
+  color: var(--one-text);
+  background: var(--one-surface);
+  box-shadow: inset 0 0 0 1px var(--one-overlay-06);
+  flex-wrap: wrap;
+}
+.attendance-clock-strip-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.attendance-clock-strip-name {
+  font-size: 0.95rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.attendance-clock-strip-shift {
+  color: var(--one-text-muted);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+.attendance-clock-strip-btn {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--one-gold-a32);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--one-gold-light);
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.attendance-clock-strip-expand {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--one-text-muted);
+  font-size: 1.3rem;
+  line-height: 1;
+}
+/* Staff/host tappable cards + host strip */
+.mobile-card.is-tappable {
+  position: relative;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: var(--one-text);
+  cursor: pointer;
+}
+.mobile-card-chevron {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  color: var(--one-text-muted);
+  font-size: 1.2rem;
+}
+.mobile-host-reservations-strip {
+  padding-right: 34px;
+}
+/* Tablet portrait: 2×2 area cards, no 3+1 orphan. */
+@media (min-width: 700px) and (max-width: 1024px) and (orientation: portrait) {
+  .today-area-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* Phone landscape: two columns, attention beside the day. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .today-redesign .today-area-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .today-redesign .today-area-card {
+    height: auto;
+    min-height: 76px;
+  }
+}
+.today-redesign .mobile-manager-priority-item .mobile-manager-priority-dot.tone-critical {
+  background: var(--one-danger);
+}
+.today-redesign .mobile-manager-priority-item .mobile-manager-priority-dot.tone-warning {
+  background: var(--one-warning);
+}
+.today-redesign .mobile-manager-priority-item .mobile-manager-priority-dot.tone-info {
+  background: var(--one-status-info);
+}
+.today-redesign .mobile-manager-attention-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+.today-redesign .mobile-manager-attention-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.today-redesign .today-attention-row-badge {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+section.attendance-clock.attendance-clock-strip {
+  flex-direction: row;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  box-sizing: border-box;
+}
+.today-redesign .mobile-manager-priority-feed .mobile-manager-attention-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+.today-redesign .mobile-manager-priority-item.is-actionable {
+  flex-direction: row;
+  align-items: center;
+}
+.today-redesign .mobile-manager-priority-feed .mobile-manager-attention-trigger {
+  flex-wrap: nowrap;
+  width: auto;
+}
+section.attendance-clock.attendance-clock-strip {
+  flex-wrap: nowrap;
+  width: 100%;
+  max-width: none;
+}
+.attendance-clock-strip .attendance-clock-strip-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.attendance-clock-strip .attendance-clock-strip-btn {
+  width: auto;
+  flex: 0 0 auto;
+}
+.today-actions-block {
+  padding: 2px 2px 0;
+  min-width: 0;
+}
+.today-actions-block .today-quick-heading {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.today-redesign .mobile-manager-priority-item {
+  flex-direction: row;
+  align-items: center;
+}
+.today-redesign .mobile-manager-priority-item .mobile-manager-attention-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.attendance-clock-strip .attendance-clock-strip-btn {
+  padding: 0 12px;
+  font-size: 0.9rem;
+}
+.attendance-clock-strip .attendance-clock-strip-expand {
+  width: 36px;
+}
+.attendance-clock-strip .attendance-clock-strip-name {
+  font-size: 0.92rem;
+}
+.today-redesign .today-area-card {
+  height: auto;
+  min-height: 84px;
+}
+.today-redesign .mobile-manager-priority-item:has(.today-attention-complete-btn) .today-attention-row-badge,
+.today-redesign .mobile-manager-priority-item:has(.today-attention-action-btn) .today-attention-row-badge {
+  display: none;
+}
+section.attendance-clock.attendance-clock-strip {
+  gap: 6px;
+  padding: 8px;
+}
+.attendance-clock-strip .attendance-clock-strip-btn {
+  padding: 0 10px;
+  font-size: 0.85rem;
+}
+.attendance-clock-strip .attendance-clock-strip-expand {
+  width: 32px;
+}
+.today-redesign .attendance-clock,
+.mobile-home .attendance-clock {
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .mobile-manager-command-center.today-redesign {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+    align-items: start;
+  }
+  .today-redesign .mobile-manager-command-header,
+  .today-redesign > .attendance-clock,
+  .today-redesign .today-actions-block,
+  .today-redesign .mobile-manager-command-announcements {
+    grid-column: 1 / -1;
+  }
+  .today-redesign .mobile-manager-command-secondary {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .today-redesign .mobile-manager-command-primary {
+    grid-column: 2;
+    grid-row: auto;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .today-redesign .mobile-manager-command-header { grid-row: 1; }
+  .today-redesign > .attendance-clock { grid-row: 2; }
+  .today-redesign .mobile-manager-command-secondary,
+  .today-redesign .mobile-manager-command-primary { grid-row: 3; }
+  .today-redesign .today-actions-block { grid-row: 4; }
+  .today-redesign .mobile-manager-command-announcements { grid-row: 5; }
+}

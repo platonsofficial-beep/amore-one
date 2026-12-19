@@ -22,13 +22,13 @@ export const TODAY_ATTENTION_GROUP_META = liveLabels(() => ({
   schedule: {
     id: 'schedule',
     icon: '🟡',
-    title: 'Schedule',
+    title: t("Schedule"),
     accent: 'warning',
   },
   operations: {
     id: 'operations',
     icon: '🔵',
-    title: 'Operations',
+    title: t("Tasks"),
     accent: 'info',
   },
 }))
@@ -84,9 +84,24 @@ export function groupTodayAttentionItems(items = []) {
 }
 
 export function getTodayAttentionRowBadge(item) {
-  if (`${item?.priority ?? ''}` === 'urgent') return t('Urgent')
+  // Severity, not everything urgent: critical rows say so, urgent rows
+  // say "Urgent", the rest stay quiet.
   if (`${item?.tone ?? ''}` === 'critical') return t('Critical')
+  if (`${item?.priority ?? ''}` === 'urgent') return t('Urgent')
   return ''
+}
+
+/**
+ * The Attention header: how many TOPICS need the manager («3 θέματα»),
+ * not the sum of unlike units (tasks + products + issues).
+ */
+export function countAttentionTopics(items = []) {
+  return (items ?? []).length
+}
+
+export function formatAttentionTopicsLabel(items = []) {
+  const count = countAttentionTopics(items)
+  return count > 0 ? t('{{count}} topic', { count }) : ''
 }
 
 /**

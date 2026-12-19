@@ -15,16 +15,15 @@
 .today-quick-edit {
   position: relative;
   box-sizing: border-box;
-  height: 30px;
-  min-height: 30px;
-  padding: 0 10px;
+  min-height: 44px;
+  padding: 0 14px;
   border: 1px solid var(--one-gold-a32);
   border-radius: 999px;
   background: var(--one-gold-a12);
   color: var(--one-gold-light);
   font-size: 12px;
   font-weight: 700;
-  line-height: 28px;
+  line-height: 1.2;
 }
 
 .today-quick-edit::before {

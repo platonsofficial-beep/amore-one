@@ -31,6 +31,7 @@ export function buildManagerMobileAttentionItems({
       priority: 'urgent',
       label: t('{{count}} delivery awaiting receipt', { count: awaiting }),
       detail: t("Sent supplier orders waiting"),
+      actionLabel: t("Receive delivery"),
     })
   }
 
@@ -43,6 +44,7 @@ export function buildManagerMobileAttentionItems({
       priority: 'urgent',
       label: t('{{count}} partial order open', { count: partial }),
       detail: t("Continue receiving stock"),
+      actionLabel: t("Receive delivery"),
     })
   }
 
@@ -111,6 +113,10 @@ export function buildTodayCommandCenterAttentionItems({
   announcements = [],
   announcementRole = '',
   announcementEmployeeDepartment = '',
+  scheduleState = '',
+  pendingLeaveCount = 0,
+  forgottenClockOutCount = 0,
+  lateCount = 0,
 } = {}) {
   const baseItems = buildTodayAttentionItems({
     stockAlerts,
@@ -142,8 +148,58 @@ export function buildTodayCommandCenterAttentionItems({
     now,
   })
 
+  const rootItems = []
+  if (scheduleState === 'unpublished') {
+    rootItems.push({
+      key: 'schedule-unpublished',
+      category: 'schedule',
+      count: 1,
+      tone: 'warning',
+      priority: 'urgent',
+      label: t("Schedule not published"),
+      detail: t("Publish it so the team can see their shifts"),
+      actionLabel: t("Publish"),
+    })
+  }
+  if (Number(forgottenClockOutCount) > 0) {
+    rootItems.push({
+      key: 'clock:forgotten',
+      category: 'schedule',
+      count: Number(forgottenClockOutCount),
+      tone: 'critical',
+      priority: 'urgent',
+      label: t('{{count}} forgotten clock-out', { count: Number(forgottenClockOutCount) }),
+      detail: t("Fix the time so hours are counted right"),
+      actionLabel: t("Fix time"),
+    })
+  }
+  if (Number(lateCount) > 0) {
+    rootItems.push({
+      key: 'clock:late',
+      category: 'schedule',
+      count: Number(lateCount),
+      tone: 'warning',
+      priority: 'urgent',
+      label: t('{{count}} not clocked in yet', { count: Number(lateCount) }),
+      detail: t("Their shift has started"),
+      actionLabel: t("View team"),
+    })
+  }
+  if (Number(pendingLeaveCount) > 0) {
+    rootItems.push({
+      key: 'leave:pending',
+      category: 'schedule',
+      count: Number(pendingLeaveCount),
+      tone: 'warning',
+      priority: 'reminder',
+      label: t('{{count}} leave request to approve', { count: Number(pendingLeaveCount) }),
+      detail: t("Leave"),
+      actionLabel: t("Review"),
+    })
+  }
+
   const merged = buildManagerMobileAttentionItems({
-    attentionItems: [...reservationItems, ...baseItems, ...taskItems, ...announcementItems],
+    attentionItems: [...rootItems, ...reservationItems, ...baseItems, ...taskItems, ...announcementItems],
     stockOrdersSummary,
     stockSummary,
     hasStockModuleData,

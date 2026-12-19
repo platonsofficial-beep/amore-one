@@ -25,9 +25,9 @@ function storage() {
 }
 
 describe('today quick shortcuts', () => {
-  it('keeps Edit compact, with a gap above the grid and a 44px hit area', () => {
+  it('keeps Edit at a 44px touch target, with a gap above the grid', () => {
     const css = readFileSync('src/components/today/todayQuickActions.css', 'utf8')
-    expect(css).toMatch(/\.today-quick-edit \{[^}]*height:\s*30px/)
+    expect(css).toMatch(/\.today-quick-edit \{[^}]*min-height:\s*44px/)
     expect(css).toMatch(/\.today-quick-actions \{[^}]*gap:\s*10px/)
     expect(css).toMatch(/\.today-quick-edit::before \{[^}]*height:\s*44px/)
     expect(css).toMatch(/\.today-quick-move button \{[^}]*width:\s*28px/)
@@ -42,8 +42,13 @@ describe('today quick shortcuts', () => {
     const view = app.slice(app.indexOf('function CommandCenterView'), app.indexOf('function toDateInputValue'))
     const quick = view.indexOf('<TodayQuickActions')
     const clock = view.indexOf('today-attendance-clock')
+    const attention = view.indexOf('TODAY_PANEL_IDS.ATTENTION')
     expect(quick).toBeGreaterThan(-1)
-    expect(clock).toBeGreaterThan(quick)
+    // Redesign order: clock strip and Needs-you come before quick actions.
+    expect(clock).toBeGreaterThan(-1)
+    expect(clock).toBeLessThan(quick)
+    expect(attention).toBeGreaterThan(-1)
+    expect(attention).toBeLessThan(quick)
     expect(view).toContain('onRun={onRunTodayShortcut}')
     expect(app).toContain('quickActionAccess={permissionAccess}')
     expect(app).toContain('quickActionWorkspaceId={activeWorkspaceId || \'\'}')
@@ -55,8 +60,8 @@ describe('today quick shortcuts', () => {
     expect(header).not.toContain('today-command-action-pill')
   })
 
-  it('gives managers and owners the role default, with Operations in place of a missing invoice shortcut', () => {
-    const expected = ['reservations', 'stock', 'schedule', 'tasks', 'team-today', 'operations']
+  it('gives managers and owners creation actions, not navigation duplicates', () => {
+    const expected = ['new-reservation', 'walk-in', 'new-task', 'new-order', 'inventory-count', 'new-announcement']
     expect(defaultTodayShortcutIds('owner')).toEqual(expected)
     expect(defaultTodayShortcutIds('general_manager')).toEqual(expected)
     expect(defaultTodayShortcutIds('manager')).toEqual(expected)
@@ -97,9 +102,9 @@ describe('today quick shortcuts', () => {
     expect(shortcutIsAllowed('new-task', 'host')).toBe(false)
     expect(shortcutIsAllowed('new-announcement', 'host')).toBe(false)
     expect(shortcutIsAllowed('new-order', 'host')).toBe(false)
-    expect(defaultTodayShortcutIds('manager')).not.toContain('new-task')
-    expect(defaultTodayShortcutIds('manager')).not.toContain('new-announcement')
-    expect(defaultTodayShortcutIds('manager')).not.toContain('new-order')
+    expect(defaultTodayShortcutIds('manager')).toContain('new-task')
+    expect(defaultTodayShortcutIds('manager')).toContain('new-announcement')
+    expect(defaultTodayShortcutIds('manager')).toContain('new-order')
   })
 
   it('stops at six selected shortcuts', () => {

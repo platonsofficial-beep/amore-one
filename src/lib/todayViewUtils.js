@@ -14,6 +14,7 @@ import {
   normalizeAnnouncementPriority,
 } from './operationsAnnouncementUtils'
 import { t } from '../i18n/i18n'
+import { selectServiceDayShifts } from './shiftActiveUtils'
 
 const DUE_TODAY_TASK_LIMIT = 3
 const RESERVATION_ALERT_LIMIT = 3
@@ -43,7 +44,12 @@ export function getTodayAttentionBucket(item) {
     return 0
   }
 
-  if (key === 'schedule-issues') {
+  // Root cause first: an unpublished schedule explains the gaps below it.
+  if (key === 'schedule-unpublished') {
+    return -1
+  }
+
+  if (key === 'schedule-issues' || key.startsWith('clock:') || key.startsWith('leave:')) {
     return 0
   }
 
@@ -139,6 +145,7 @@ function resolveShiftMember(shift, employeesById) {
 
   return {
     shiftId: String(shift.id),
+    shiftDate: normalizeDate(shift.date),
     employeeId: String(shift.employeeId),
     name: name || t('Unassigned'),
     department,
@@ -153,9 +160,15 @@ export function buildTeamTodayGroups({
   shifts = [],
   employees = [],
   todayKey = getCurrentDateKey(),
+  calendarDayKey = '',
+  nowMinutes = null,
 } = {}) {
   const employeesById = new Map((employees ?? []).map((employee) => [String(employee.id), employee]))
-  const todayShifts = (shifts ?? []).filter((shift) => normalizeDate(shift.date) === todayKey && shift.employeeId)
+  const todayShifts = selectServiceDayShifts(shifts ?? [], {
+    serviceDayKey: todayKey,
+    todayKey: calendarDayKey || todayKey,
+    nowMinutes,
+  }).filter((shift) => shift.employeeId)
   const groups = new Map()
 
   todayShifts.forEach((shift) => {
@@ -310,6 +323,149 @@ export function buildTodayStatusSummary({
     }
   }
 
+  // Number-first cards for the redesigned Today: one card per area, the
+  // number that matters first, detail second, tone from the data (never
+  // from matching words in a sentence). Definitions stay Package F's.
+  const nextShiftLabel = `${liveFloor.nextShiftStartLabel ?? ''}`.trim()
+  let teamTodayCard
+  if (liveFloor.state === 'unpublished') {
+    teamTodayCard = {
+      primary: t("Schedule not published"),
+      secondary: clockedIn ? t('{{count}} clocked in', { count: clockedIn }) : '',
+      tone: 'warning',
+    }
+  } else if (workingCount > 0) {
+    teamTodayCard = {
+      primary: t('{{count}} on shift', { count: workingCount }),
+      secondary: [
+        clockedIn !== null ? t('{{count}} clocked in', { count: clockedIn }) : '',
+        scheduledStaff > 0 ? t('{{count}} scheduled today', { count: scheduledStaff }) : '',
+        coverageGaps > 0 ? t('{{count}} uncovered shift', { count: coverageGaps }) : '',
+      ].filter(Boolean).join(' · '),
+      tone: coverageGaps > 0 ? 'warning' : 'live',
+    }
+  } else if (scheduledStaff > 0) {
+    teamTodayCard = {
+      primary: t("No one on shift now"),
+      secondary: [
+        nextShiftLabel ? t('Next shift starts at {{time}}', { time: nextShiftLabel }) : '',
+        t('{{count}} scheduled today', { count: scheduledStaff }),
+        coverageGaps > 0 ? t('{{count}} uncovered shift', { count: coverageGaps }) : '',
+      ].filter(Boolean).join(' · '),
+      tone: coverageGaps > 0 ? 'warning' : 'default',
+    }
+  } else {
+    teamTodayCard = {
+      primary: t("No shifts scheduled today"),
+      secondary: '',
+      tone: 'muted',
+    }
+  }
+
+  const cardBookings = reservationsConnected ? (Number(reservationsSummary.bookings) || 0) : 0
+  const cardCovers = reservationsConnected
+    ? (Number(serviceSnapshot?.totalCovers ?? reservationsSummary.guests) || 0)
+    : 0
+  const reservationsCard = !reservationsConnected
+    ? { primary: '—', secondary: t("Reservations not connected"), tone: 'muted' }
+    : cardBookings > 0
+      ? {
+        primary: t('{{count}} booking', { count: cardBookings }),
+        secondary: [
+          cardCovers > 0 ? t('{{count}} cover', { count: cardCovers }) : '',
+          reservationsFooter?.type === 'next' && reservationsFooter.time
+            ? t("Next {{time}}", { time: reservationsFooter.time })
+            : '',
+        ].filter(Boolean).join(' · '),
+        tone: 'default',
+      }
+      : { primary: t("No reservations today"), secondary: '', tone: 'muted' }
+
+  const cardActive = (tasksOverview.showEmptyToday && operationsOpen <= 0)
+    ? 0
+    : (tasksConnected ? (Number(tasksOverview.active) || 0) : 0) + operationsOpen
+  const cardOverdue = tasksConnected ? (Number(tasksOverview.overdue) || 0) : 0
+  const cardDone = tasksConnected ? (Number(tasksOverview.completedToday) || 0) : 0
+  const cardOpenChecklists = Math.min(cardActive, openChecklistRuns)
+  const cardOverdueChecklists = Math.min(cardOverdue, pastDueChecklistRuns)
+  const cardOverdueTasksOnly = cardOverdue - cardOverdueChecklists
+  let tasksCard
+  if (!tasksConnected) {
+    tasksCard = { primary: '—', secondary: t("Tasks not connected"), tone: 'muted' }
+  } else if (cardOverdue > 0) {
+    const split = cardOverdueChecklists > 0 && cardOverdueTasksOnly > 0
+      ? ` (${t('{{count}} task', { count: cardOverdueTasksOnly })} + ${t('{{count}} checklist', { count: cardOverdueChecklists })})`
+      : ''
+    tasksCard = {
+      primary: `${t('{{count}} overdue', { count: cardOverdue })}${split}`,
+      secondary: [
+        t('{{count}} open task', { count: cardActive - cardOpenChecklists }),
+        cardOpenChecklists > 0 ? t('{{count}} checklist', { count: cardOpenChecklists }) : '',
+        cardDone > 0 ? t('{{count}} done today', { count: cardDone }) : '',
+      ].filter(Boolean).join(' · '),
+      tone: 'warning',
+    }
+  } else if (cardActive > 0) {
+    tasksCard = {
+      primary: t('{{count}} open task', { count: cardActive - cardOpenChecklists }),
+      secondary: [
+        cardOpenChecklists > 0 ? t('{{count}} checklist', { count: cardOpenChecklists }) : '',
+        cardDone > 0 ? t('{{count}} done today', { count: cardDone }) : '',
+      ].filter(Boolean).join(' · '),
+      tone: 'default',
+    }
+  } else {
+    tasksCard = {
+      primary: t("No open tasks today"),
+      secondary: cardDone > 0 ? t('{{count}} done today', { count: cardDone }) : '',
+      tone: 'muted',
+    }
+  }
+
+  const cardOut = Number(stockSummary?.outOfStock) || 0
+  const cardLow = Number(stockSummary?.lowStock) || 0
+  const cardToOrder = Math.max(0, Number(stockSummary?.toOrder) || 0)
+  const cardPendingDeliveries = (Number(stockOrdersSummary?.awaitingDeliveryCount) || 0)
+    + (Number(stockOrdersSummary?.partialCount) || 0)
+  let stockCard
+  if (!stockConnected || (!hasStockModuleData && cardPendingDeliveries <= 0)) {
+    stockCard = { primary: t("No products yet"), secondary: '', tone: 'muted', quiet: true }
+  } else if (cardOut > 0) {
+    stockCard = {
+      primary: t('{{count}} out', { count: cardOut }),
+      secondary: [
+        cardLow > 0 ? t('{{count}} low', { count: cardLow }) : '',
+        cardToOrder > 0 ? t('{{count}} to order', { count: cardToOrder }) : '',
+      ].filter(Boolean).join(' · '),
+      tone: 'critical',
+      quiet: false,
+    }
+  } else if (cardLow > 0) {
+    stockCard = {
+      primary: t('{{count}} low', { count: cardLow }),
+      secondary: cardToOrder > 0 ? t('{{count}} to order', { count: cardToOrder }) : '',
+      tone: 'warning',
+      quiet: false,
+    }
+  } else if (cardToOrder > 0) {
+    stockCard = {
+      primary: t('{{count}} to order', { count: cardToOrder }),
+      secondary: '',
+      tone: 'default',
+      quiet: false,
+    }
+  } else if (cardPendingDeliveries > 0) {
+    stockCard = {
+      primary: t('{{count}} delivery pending', { count: cardPendingDeliveries }),
+      secondary: '',
+      tone: 'default',
+      quiet: false,
+    }
+  } else {
+    stockCard = { primary: t("Stock levels OK"), secondary: '', tone: 'muted', quiet: true }
+  }
+
+
   return {
     onShiftSummary,
     onShiftScheduledCount: workingCount,
@@ -335,6 +491,11 @@ export function buildTodayStatusSummary({
     stockLow: Number(stockSummary?.lowStock) || 0,
     stockEmpty: stockConnected && !hasStockModuleData && ((Number(stockOrdersSummary?.awaitingDeliveryCount) || 0) + (Number(stockOrdersSummary?.partialCount) || 0)) <= 0,
     teamScheduledSummary,
+    teamTodayCard,
+    reservationsCard,
+    tasksCard,
+    stockCard,
+    nextShiftStartLabel: nextShiftLabel,
     reservationsSummaryLine,
     tasksSummary,
     stockSummaryLine,
@@ -580,6 +741,9 @@ export function buildTodayServiceTimeline({
   const events = [...(timelineEvents ?? [])]
 
   if (tasksConnected) {
+    // Overdue tasks live in Attention and the Tasks card; the timeline
+    // keeps ONE summary line instead of flooding the day with them.
+    let overdueCount = 0
     ;(tasks ?? []).forEach((task) => {
       if (!isTaskOpen(task)) return
 
@@ -591,17 +755,34 @@ export function buildTodayServiceTimeline({
       const isOverdue = isTaskOverdue(task, todayKey)
       const department = `${task?.department ?? 'Task'}`.trim() || 'Task'
 
+      if (isOverdue) {
+        overdueCount += 1
+        return
+      }
+
       events.push({
         key: `task:${task.id}`,
         time: dueTime || '23:59',
         timeLabel: dueTime ? formatTime24(dueTime) : t('Today'),
         title,
-        note: isOverdue ? t("Overdue task") : department,
-        isOverdue,
-        taskStatus: isOverdue ? 'overdue' : 'pending',
+        note: department,
+        isOverdue: false,
+        taskStatus: 'pending',
         type: 'task',
       })
     })
+    if (overdueCount > 0) {
+      events.push({
+        key: 'task:overdue-summary',
+        time: '00:00',
+        timeLabel: t('Today'),
+        title: t('{{count}} overdue task', { count: overdueCount }),
+        note: t("See Attention"),
+        isOverdue: true,
+        taskStatus: 'overdue',
+        type: 'task',
+      })
+    }
   }
 
   return events.sort((left, right) => (

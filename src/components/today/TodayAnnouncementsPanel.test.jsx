@@ -94,21 +94,10 @@ describe('TodayAnnouncementsPanel collapse', () => {
     restored.unmount()
   })
 
-  it('shows empty summaries in collapsed and expanded modes', () => {
+  it('hides itself when there are no announcements', () => {
     const { container, unmount } = renderAnnouncementsPanel({ announcements: [] })
-    const header = container.querySelector('.today-collapsible-header')
-
-    act(() => {
-      header?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    })
-
-    expect(container.querySelector('.today-collapsible-summary')?.textContent).toBe('No announcements')
-
-    act(() => {
-      header?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    })
-
-    expect(container.querySelector('.today-empty-note')?.textContent).toBe('No announcements right now.')
+    expect(container.querySelector('.today-announcements-panel')).toBeNull()
+    expect(container.textContent).not.toMatch(/No announcements/)
     unmount()
   })
 

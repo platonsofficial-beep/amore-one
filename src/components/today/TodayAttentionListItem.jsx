@@ -26,13 +26,20 @@ export function TodayAttentionListItem({
     ? 'mobile-manager-attention-trigger is-tappable'
     : 'today-attention-trigger is-tappable'
 
+  const inlineActionLabel = item?.actionLabel
+    || (item?.key === 'schedule-issues' ? t("Assign") : '')
+    || (item?.key?.startsWith('orders:') ? t("Receive") : '')
+
   const copy = isMobile ? (
     <>
-      <span className="mobile-manager-priority-dot" aria-hidden="true" />
+      <span className={`mobile-manager-priority-dot tone-${tone}`} aria-hidden="true" />
       <div className="mobile-manager-attention-copy" aria-hidden={isActionable ? 'true' : undefined}>
         <strong>{t(item.label)}</strong>
         <span>{t(item.detail)}</span>
       </div>
+      {badge ? (
+        <span className={`today-attention-row-badge tone-${tone}`}>{badge}</span>
+      ) : null}
     </>
   ) : (
     <span className="today-attention-copy" aria-hidden={isActionable ? 'true' : undefined}>
@@ -60,6 +67,18 @@ export function TodayAttentionListItem({
           {copy}
         </button>
       ) : copy}
+      {inlineActionLabel && isActionable && !item?.canComplete ? (
+        <button
+          type="button"
+          className="today-attention-action-btn"
+          onClick={(event) => {
+            event.stopPropagation()
+            onAttentionItemClick?.(item)
+          }}
+        >
+          {t(inlineActionLabel)}
+        </button>
+      ) : null}
       {item?.canComplete ? (
         <button
           type="button"

@@ -1,11 +1,12 @@
 import { formatTime24, normalizeTimeValue } from './timeFormatUtils'
-import { parseTimeToMinutes } from './shiftHoursUtils'
 import { isTaskCompleted, isTaskOpen, isTaskOverdue } from './taskStatus'
 import { compareOperationsTasksByWorkflow, isOperationsTaskOverdue } from './operationsBrowse'
 import { isTaskPastDueDateTime } from './taskDueDisplay'
 import { canStaffCompleteTask, getTaskAssigneeId, normalizeOperationsStatus } from './operationsUtils'
 import { translateKnownLabel } from './areaLabels'
 import { t } from '../i18n/i18n'
+import { classifyShiftObjectNow, selectServiceDayShifts } from './shiftActiveUtils'
+import { getWorkspaceNowMinutes } from './employeeTodayStatusUtils'
 
 function normalizeShiftDate(value) {
   if (!value) return ''
@@ -54,35 +55,36 @@ export function buildMobileEmployeeShiftSummary({
   publishedShifts = [],
   isWeekPublished = false,
   todayKey = '',
+  calendarDayKey = '',
+  timeZone = '',
   now = new Date(),
   liveFloor = {},
 } = {}) {
-  if (!isWeekPublished) {
-    return {
-      tone: 'neutral',
-      headline: t("Schedule not published"),
-      detail: t("Your manager has not published this week yet."),
-    }
-  }
-
   const employeeKey = employeeId ? String(employeeId) : ''
-  const todayShifts = (publishedShifts ?? [])
-    .filter((shift) => normalizeShiftDate(shift.date) === todayKey && `${shift.employeeId ?? ''}` === employeeKey)
+  const calendarKey = calendarDayKey || todayKey
+  const nowMinutes = getWorkspaceNowMinutes(now, timeZone).minutes
+    ?? (now.getHours() * 60 + now.getMinutes())
+  // todayKey is the service day: before 05:00 that is yesterday's service,
+  // so the night crew still sees their shift. Carryover shifts from the
+  // previous date that are still running are included too.
+  const serviceShifts = selectServiceDayShifts(publishedShifts ?? [], {
+    serviceDayKey: todayKey,
+    todayKey: calendarKey,
+    nowMinutes,
+  })
+    .filter((shift) => `${shift.employeeId ?? ''}` === employeeKey)
     .sort((left, right) => (
       `${left.startTime ?? ''}`.localeCompare(`${right.startTime ?? ''}`)
     ))
 
-  const nowMinutes = now.getHours() * 60 + now.getMinutes()
-  const activeShift = todayShifts.find((shift) => {
-    const startMinutes = parseTimeToMinutes(normalizeTimeValue(shift.startTime))
-    const endMinutes = parseTimeToMinutes(normalizeTimeValue(shift.endTime))
-    if (startMinutes === null || endMinutes === null) return false
-    if (endMinutes > startMinutes) {
-      return nowMinutes >= startMinutes && nowMinutes < endMinutes
-    }
-    return nowMinutes >= startMinutes || nowMinutes < endMinutes
+  const classify = (shift) => classifyShiftObjectNow(shift, {
+    todayKey: calendarKey,
+    nowMinutes,
   })
+  const activeShift = serviceShifts.find((shift) => classify(shift) === 'active')
 
+  // Someone actually working the night shift is told so even when the new
+  // calendar week's schedule is not published yet.
   if (activeShift) {
     const endLabel = formatTime24(normalizeTimeValue(activeShift.endTime))
     return {
@@ -92,10 +94,15 @@ export function buildMobileEmployeeShiftSummary({
     }
   }
 
-  const upcomingShift = todayShifts.find((shift) => {
-    const startMinutes = parseTimeToMinutes(normalizeTimeValue(shift.startTime))
-    return startMinutes !== null && startMinutes > nowMinutes
-  })
+  if (!isWeekPublished) {
+    return {
+      tone: 'neutral',
+      headline: t("Schedule not published"),
+      detail: t("Your manager has not published this week yet."),
+    }
+  }
+
+  const upcomingShift = serviceShifts.find((shift) => classify(shift) === 'upcoming')
 
   if (upcomingShift) {
     const startLabel = formatTime24(normalizeTimeValue(upcomingShift.startTime))
@@ -107,7 +114,7 @@ export function buildMobileEmployeeShiftSummary({
     }
   }
 
-  if (todayShifts.length > 0) {
+  if (serviceShifts.length > 0) {
     return {
       tone: 'completed',
       headline: t("Shift completed"),

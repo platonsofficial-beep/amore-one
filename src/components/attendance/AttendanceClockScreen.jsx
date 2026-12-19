@@ -48,6 +48,8 @@ import {
 import { PersonAvatar } from '../identity/PersonAvatar'
 import { t, uiLocale } from '../../i18n/i18n'
 import { withDemoAttendance } from '../../lib/demoAttendance'
+import { classifyShiftObjectNow } from '../../lib/shiftActiveUtils'
+import { getWorkspaceNowMinutes } from '../../lib/employeeTodayStatusUtils'
 
 function formatForgotSince(isoValue, timeZone) {
   const date = new Date(isoValue)
@@ -83,16 +85,15 @@ function formatLocalInputPreview(value) {
   return `${dayLabel}, ${hour}:${minute}`
 }
 
-function HoursWrapper({ isManager, children }) {
-  if (isManager) {
-    return (
-      <details className="attendance-hours attendance-hours-compact" aria-label={t("My hours")}>
-        <summary>{t("My hours")}</summary>
-        {children}
-      </details>
-    )
-  }
-  return <div className="attendance-hours" aria-label={t("My hours")}>{children}</div>
+function HoursWrapper({ children }) {
+  // Closed by default for everyone: hours are reference, not the first
+  // thing on Today.
+  return (
+    <details className="attendance-hours attendance-hours-compact" aria-label={t("My hours")}>
+      <summary>{t("My hours")}</summary>
+      {children}
+    </details>
+  )
 }
 
 export function AttendanceClockScreen({
@@ -112,6 +113,7 @@ export function AttendanceClockScreen({
   // Auth-disabled demo only. Gives the clock card a venue pin and a shift
   // today when the local mock has neither.
   demoFixtures = false,
+  variant = 'full',
 }) {
   const [snapshot, setSnapshot] = useState(emptySnapshot)
   const [settingsLoaded, setSettingsLoaded] = useState(false)
@@ -124,6 +126,7 @@ export function AttendanceClockScreen({
   const [note, setNote] = useState('')
   const [now, setNow] = useState(() => new Date())
   const [showEdit, setShowEdit] = useState(false)
+  const [stripExpanded, setStripExpanded] = useState(false)
   const [editReason, setEditReason] = useState('')
   const [editClockIn, setEditClockIn] = useState('')
   const [editClockOut, setEditClockOut] = useState('')
@@ -421,6 +424,62 @@ export function AttendanceClockScreen({
     || toDateTimeLocalValue(latestEntry.clock_in_at, timeZone).slice(0, 10) === todayKey
   )
 
+  // Slim strip on Today: the full card (gold button, timer, hours) only
+  // when a shift is on now, starts within the hour, or a clock-out was
+  // forgotten. Otherwise one quiet row — no gold «Έναρξη βάρδιας» shouting
+  // at 02:04 when there is no shift.
+  const nowMinutes = getWorkspaceNowMinutes(now, timeZone).minutes
+    ?? (now.getHours() * 60 + now.getMinutes())
+  const shiftClassification = shiftSummary.shift
+    ? classifyShiftObjectNow(shiftSummary.shift, { todayKey, nowMinutes })
+    : 'other-day'
+  const shiftStartMinutes = shiftSummary.shift
+    ? (() => {
+      const raw = `${shiftSummary.shift.start_time ?? shiftSummary.shift.startTime ?? ''}`
+      const match = /^(\d{1,2}):(\d{2})/.exec(raw)
+      return match ? Number(match[1]) * 60 + Number(match[2]) : null
+    })()
+    : null
+  const minutesUntilShift = shiftClassification === 'upcoming' && shiftStartMinutes !== null
+    ? shiftStartMinutes - nowMinutes
+    : null
+  const shiftSoon = minutesUntilShift !== null && minutesUntilShift >= 0 && minutesUntilShift <= 60
+  const needsFullCard = Boolean(openEntry) || isForgotten || shiftClassification === 'active' || shiftSoon
+  const showStrip = variant === 'strip' && settingsLoaded && !needsFullCard && !stripExpanded && !request && !showConsent
+
+  if (showStrip) {
+    return (
+      <section className="attendance-clock attendance-clock-strip" aria-label={t("Clock in and out")}>
+        <span className="attendance-avatar" aria-hidden="true">
+          <PersonAvatar employeeId={employeeId} memberId={memberId} name={employeeName} />
+        </span>
+        <div className="attendance-clock-strip-copy">
+          <strong className="attendance-clock-strip-name">{employeeName || t("Your shift")}</strong>
+          <span className="attendance-clock-strip-shift">{t(shiftSummary.label)}</span>
+        </div>
+        <button
+          type="button"
+          className="attendance-action attendance-action-in attendance-clock-strip-btn"
+          data-help="timeclock.clock-in"
+          onClick={() => beginClock('in')}
+          disabled={busy || !settingsLoaded}
+        >
+          {t('Clock in')}
+        </button>
+        <button
+          type="button"
+          className="attendance-clock-strip-expand"
+          aria-label={t("My hours")}
+          aria-expanded={stripExpanded}
+          onClick={() => setStripExpanded(true)}
+        >
+          ›
+        </button>
+        {message ? <p className="attendance-clock-message" role="status">{message === OFFLINE_MESSAGE ? t(OFFLINE_MESSAGE) : message}</p> : null}
+      </section>
+    )
+  }
+
   return (
     <section className="attendance-clock" aria-label={t("Clock in and out")}>
       <header className="attendance-clock-header">
@@ -510,8 +569,8 @@ export function AttendanceClockScreen({
         </form>
       ) : null}
 
-      <HoursWrapper isManager={isManager}>
-        {isManager ? null : <h3>{t("My hours")}</h3>}
+      <HoursWrapper>
+        {null}
         <p>{t("This week")}</p>
         <dl>
           <div>

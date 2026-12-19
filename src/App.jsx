@@ -4,7 +4,7 @@ import { getLocale, subscribeLocale, t, uiLocale, upper, useLocale, liveLabels }
 import { resolveDemoDisplayName } from './lib/demoAttendance'
 import { applyDemoProfile } from './lib/demoMediaDataset'
 import { startVisibleInterval } from './lib/visibleInterval'
-import { combineLoadStatus, loadAreaForCard, stockLiveLoadStatus, useLoadStatuses } from './lib/loadStatus'
+import { combineLoadStatus, stockLiveLoadStatus, useLoadStatuses } from './lib/loadStatus'
 import { LoadFailed, PendingValue } from './components/common/DataPending'
 import { dismissEmployeeFormOverlayPickers, useEmployeeFormPickerDismiss } from './lib/employeeFormPickerDismiss'
 import { FloorEdgeScrollbars } from './components/floor/FloorEdgeScrollbars.jsx'
@@ -511,7 +511,8 @@ import {
   buildTeamTodayGroups,
   shouldLoadOperationalStockSnapshot,
 } from './lib/todayViewUtils'
-import { buildTodayCommandHeaderChips } from './lib/todayCommandHeaderUtils'
+import { formatDayPhaseLabel, formatServiceDayLabel, resolveServiceDay } from './lib/serviceDayUtils'
+import { classifyShiftObjectNow, selectServiceDayShifts, shiftStartMinutesOf } from './lib/shiftActiveUtils'
 import {
   buildTodayExecutiveMessage,
   hasTodayStockProblems,
@@ -1270,6 +1271,7 @@ function CommandCenterView({
   now = new Date(),
   timeZone = '',
   todayKey = '',
+  calendarDayKey = '',
   onViewStock,
   onViewSchedule,
   onViewTasks,
@@ -1307,28 +1309,11 @@ function CommandCenterView({
   const showStockStatus = Boolean(statusSummary.stockSummaryLine)
 
   return (
-    <div className="today-page" aria-label={t("Today")}>
+    <div className="today-page today-page-redesign" aria-label={t("Today")}>
       {trialNotice}
       {setupGuide ? <SetupGuideTodaySlot {...setupGuide} /> : null}
-      <TodayQuickActions
-        access={quickActionAccess}
-        userId={quickActionUserId}
-        workspaceId={quickActionWorkspaceId}
-        onRun={onRunTodayShortcut}
-      />
       {reminderCard}
       {clockCard ? <div className="today-attendance-clock">{clockCard}</div> : null}
-      <TodayAnnouncementsPanel
-        announcements={announcements}
-        role={announcementRole}
-        employeeDepartment={announcementEmployeeDepartment}
-        isSaving={isAnnouncementsSaving}
-        onMarkSeen={onMarkAnnouncementSeen}
-        loadStatus={dataStatus?.announcements ?? 'ready'}
-        onRetry={() => onRetryData?.('announcements')}
-        collapsible
-      />
-
       <TodayStatusCards
         statusSummary={statusSummary}
         showStock={showStockStatus && !stockLive}
@@ -1340,7 +1325,37 @@ function CommandCenterView({
 
       {stockLive ? <StockLiveCard {...stockLive} /> : null}
 
-      <div className="today-layout">
+      <div className="today-layout today-layout-redesign">
+        <aside className="today-aside">
+          <TodayCollapsiblePanel
+            panelId={TODAY_PANEL_IDS.ATTENTION}
+            defaultExpanded={getDefaultTodayPanelExpanded(TODAY_PANEL_IDS.ATTENTION, { hasUrgentAttention: attentionHasUrgent })}
+            title={t("Needs you")}
+            ariaLabel="Attention"
+            summary={attentionPending ? (attentionStatus === 'error' ? t("Couldn't load") : t("Loading…")) : formatAttentionCollapsedSummary(attentionItems)}
+          >
+            {attentionPending ? (
+              <div className="today-empty-note">
+                <PendingValue status={attentionStatus} lines={2} onRetry={() => onRetryData?.('all')} />
+              </div>
+            ) : (
+            <TodayAttentionPanel
+              attentionItems={attentionItems}
+              attentionPermissions={attentionPermissions}
+              onAttentionItemClick={onAttentionItemClick}
+              onCompleteAttentionItem={onCompleteAttentionItem}
+              showReservationAttention={showReservationAttention}
+              showStockAttention={showStockAttention}
+              showTasksAttention={showTasksAttention}
+              showScheduleAttention={showScheduleAttention}
+              onViewReservations={onViewReservations}
+              onViewStock={onViewStock}
+              onViewTasks={onViewTasks}
+              onViewSchedule={onViewSchedule}
+            />
+            )}
+          </TodayCollapsiblePanel>
+        </aside>
         <div className="today-main">
           <TodayCollapsiblePanel
             panelId={TODAY_PANEL_IDS.SERVICE_TIMELINE}
@@ -1355,6 +1370,7 @@ function CommandCenterView({
               now={now}
               timeZone={timeZone}
               todayKey={todayKey}
+              calendarDayKey={calendarDayKey}
             />
           </TodayCollapsiblePanel>
 
@@ -1388,41 +1404,27 @@ function CommandCenterView({
           </TodayCollapsiblePanel>
         </div>
 
-        <aside className="today-aside">
-          <TodayCollapsiblePanel
-            panelId={TODAY_PANEL_IDS.ATTENTION}
-            defaultExpanded={getDefaultTodayPanelExpanded(TODAY_PANEL_IDS.ATTENTION, { hasUrgentAttention: attentionHasUrgent })}
-            title={t("Attention")}
-            ariaLabel="Attention"
-            summary={attentionPending ? (attentionStatus === 'error' ? t("Couldn't load") : t("Loading…")) : formatAttentionCollapsedSummary(attentionItems)}
-          >
-            {attentionPending ? (
-              <div className="today-empty-note">
-                <PendingValue status={attentionStatus} lines={2} onRetry={() => onRetryData?.('all')} />
-              </div>
-            ) : (
-            <TodayAttentionPanel
-              attentionItems={attentionItems}
-              attentionPermissions={attentionPermissions}
-              onAttentionItemClick={onAttentionItemClick}
-              onCompleteAttentionItem={onCompleteAttentionItem}
-              showReservationAttention={showReservationAttention}
-              showStockAttention={showStockAttention}
-              showTasksAttention={showTasksAttention}
-              showScheduleAttention={showScheduleAttention}
-              onViewReservations={onViewReservations}
-              onViewStock={onViewStock}
-              onViewTasks={onViewTasks}
-              onViewSchedule={onViewSchedule}
-            />
-            )}
-          </TodayCollapsiblePanel>
-        </aside>
       </div>
+      <TodayQuickActions
+        access={quickActionAccess}
+        userId={quickActionUserId}
+        workspaceId={quickActionWorkspaceId}
+        onRun={onRunTodayShortcut}
+      />
+      <TodayAnnouncementsPanel
+        announcements={announcements}
+        role={announcementRole}
+        employeeDepartment={announcementEmployeeDepartment}
+        isSaving={isAnnouncementsSaving}
+        onMarkSeen={onMarkAnnouncementSeen}
+        loadStatus={dataStatus?.announcements ?? 'ready'}
+        onRetry={() => onRetryData?.('announcements')}
+        collapsible
+      />
+
     </div>
   )
 }
-
 function toDateInputValue(value) {
   if (!value) return ''
 
@@ -16545,6 +16547,17 @@ function App() {
   }
   const currentTimeGreeting = getTimeGreeting(localNow, workspaceTimeZone)
   const hostNowMinutes = getWorkspaceNowMinutes(localNow, workspaceTimeZone).minutes ?? 0
+  // Today follows the service day: before 05:00 the main day is yesterday's
+  // service (Friday night is still Friday night at Saturday 02:04). Only the
+  // Today screen uses this; schedule editing/reports keep calendar dates.
+  const todayServiceDay = resolveServiceDay({
+    now: localNow,
+    timeZone: workspaceTimeZone,
+    nowMinutes: hostNowMinutes,
+  })
+  const dashboardDayKey = todayServiceDay.serviceDayKey || currentDateKey
+  const serviceDayLabel = formatServiceDayLabel(todayServiceDay)
+  const todayPhaseLabel = formatDayPhaseLabel(todayServiceDay.phase)
   const todayWeekStart = useMemo(
     () => getWeekStartDate(parseLocalDate(currentDateKey)),
     [currentDateKey],
@@ -16622,21 +16635,24 @@ function App() {
     return publication?.status === 'published'
   }, [isViewingTodayWeekInScheduler, schedulePublication, todayWeekPublication])
 
-  const onShiftTodayShifts = useMemo(() => (
-    (dashboardPublishedShifts ?? []).filter((shift) => `${shift?.date ?? ''}`.slice(0, 10) === currentDateKey)
-  ), [dashboardPublishedShifts, currentDateKey])
+  const onShiftTodayShifts = useMemo(() => selectServiceDayShifts(
+    dashboardPublishedShifts ?? [],
+    { serviceDayKey: dashboardDayKey, todayKey: currentDateKey, nowMinutes: hostNowMinutes },
+  ), [dashboardPublishedShifts, dashboardDayKey, currentDateKey, hostNowMinutes])
 
   const liveFloorState = useMemo(() => buildLiveFloorState({
     publishedShifts: dashboardPublishedShifts,
     isWeekPublished: isTodayWeekPublished,
     employees: scheduleEmployees,
-    todayKey: currentDateKey,
+    todayKey: dashboardDayKey,
+    calendarDayKey: currentDateKey,
     now: localNow,
     timeZone: workspaceTimeZone,
   }), [
     dashboardPublishedShifts,
     isTodayWeekPublished,
     scheduleEmployees,
+    dashboardDayKey,
     currentDateKey,
     localNow,
     workspaceTimeZone,
@@ -16714,8 +16730,8 @@ function App() {
     shiftTemplates,
     scheduleCapacities: dashboardCapacities,
     employees: scheduleEmployees,
-    todayKey: currentDateKey,
-    todayDateLabel: currentDateLabel,
+    todayKey: dashboardDayKey,
+    todayDateLabel: serviceDayLabel || currentDateLabel,
     timeGreeting: currentTimeGreeting,
     businessName: workspaceProfile.businessName,
     userName: resolvedUserDisplayName || workspaceProfile.managerName,
@@ -16726,7 +16742,8 @@ function App() {
     shiftTemplates,
     dashboardCapacities,
     scheduleEmployees,
-    currentDateKey,
+    dashboardDayKey,
+    serviceDayLabel,
     currentDateLabel,
     currentTimeGreeting,
     workspaceProfile.businessName,
@@ -16735,8 +16752,8 @@ function App() {
   ])
 
   const todayReservationsSummary = useMemo(
-    () => buildTodayReservationsSummary(reservations, currentDateKey),
-    [reservations, currentDateKey],
+    () => buildTodayReservationsSummary(reservations, dashboardDayKey),
+    [reservations, dashboardDayKey],
   )
 
   const dashboardIssuesSummary = useMemo(
@@ -17016,7 +17033,9 @@ function App() {
       employeeId: mobileEmployeeId,
       publishedShifts: dashboardPublishedShifts,
       isWeekPublished: isTodayWeekPublished,
-      todayKey: currentDateKey,
+      todayKey: dashboardDayKey,
+      calendarDayKey: currentDateKey,
+      timeZone: workspaceTimeZone,
       now: localNow,
       liveFloor: liveFloorState,
     })
@@ -17024,7 +17043,9 @@ function App() {
     mobileEmployeeId,
     dashboardPublishedShifts,
     isTodayWeekPublished,
+    dashboardDayKey,
     currentDateKey,
+    workspaceTimeZone,
     localNow,
     liveFloorState,
     locale,
@@ -17036,10 +17057,10 @@ function App() {
   )
 
   const dashboardReservationsFooter = useMemo(
-    () => buildReservationsFooter(reservations, currentDateKey, localNow, {
+    () => buildReservationsFooter(reservations, dashboardDayKey, localNow, {
       timeZone: workspaceTimeZone,
     }),
-    [reservations, currentDateKey, localNow, workspaceTimeZone],
+    [reservations, dashboardDayKey, localNow, workspaceTimeZone],
   )
 
   const managerMobileStockSummary = useMemo(
@@ -17057,10 +17078,10 @@ function App() {
   const dashboardServiceSnapshot = useMemo(
     () => (
       isReservationsModuleConnected
-        ? buildDailyServiceSnapshot(reservations, dashboardNowMinutes, currentDateKey, localNow)
+        ? buildDailyServiceSnapshot(reservations, dashboardNowMinutes, dashboardDayKey, localNow)
         : null
     ),
-    [isReservationsModuleConnected, reservations, dashboardNowMinutes, currentDateKey, localNow],
+    [isReservationsModuleConnected, reservations, dashboardNowMinutes, dashboardDayKey, localNow],
   )
 
   const canAccessStockModule = canAccessModule(permissionAccess, 'stock')
@@ -17142,37 +17163,40 @@ function App() {
     shifts: isTodayWeekPublished ? dashboardPublishedShifts : dashboardShifts,
     shiftTemplates,
     scheduleCapacities: dashboardCapacities,
-    todayKey: currentDateKey,
+    todayKey: dashboardDayKey,
   }), [
     isTodayWeekPublished,
     dashboardPublishedShifts,
     dashboardShifts,
     shiftTemplates,
     dashboardCapacities,
-    currentDateKey,
+    dashboardDayKey,
   ])
 
   const teamTodayDisplayCoverageBreakdown = useMemo(() => buildTeamTodayCoverageBreakdown({
     shifts: teamTodayShiftSource,
     shiftTemplates,
     scheduleCapacities: dashboardCapacities,
-    todayKey: currentDateKey,
-  }), [teamTodayShiftSource, shiftTemplates, dashboardCapacities, currentDateKey])
+    todayKey: dashboardDayKey,
+  }), [teamTodayShiftSource, shiftTemplates, dashboardCapacities, dashboardDayKey])
 
   const teamTodayGroups = useMemo(() => buildTeamTodayGroups({
     shifts: teamTodayShiftSource,
     employees: scheduleEmployees,
-    todayKey: currentDateKey,
-  }), [teamTodayShiftSource, scheduleEmployees, currentDateKey])
+    todayKey: dashboardDayKey,
+    calendarDayKey: currentDateKey,
+    nowMinutes: hostNowMinutes,
+  }), [teamTodayShiftSource, scheduleEmployees, dashboardDayKey, currentDateKey, hostNowMinutes])
 
   const enrichedTeamTodayGroups = useMemo(() => {
     const enriched = enrichTeamTodayGroups(teamTodayGroups, {
       liveFloor: liveFloorState,
       now: localNow,
       timeZone: workspaceTimeZone,
+      calendarDayKey: currentDateKey,
     })
     return applyCoverageHintsToGroups(enriched, teamTodayDisplayCoverageBreakdown)
-  }, [teamTodayGroups, liveFloorState, localNow, workspaceTimeZone, teamTodayDisplayCoverageBreakdown])
+  }, [teamTodayGroups, liveFloorState, localNow, workspaceTimeZone, currentDateKey, teamTodayDisplayCoverageBreakdown])
 
   const teamTodayStatus = useMemo(() => buildTeamTodayStatus({
     liveFloor: liveFloorState,
@@ -17213,6 +17237,57 @@ function App() {
     approvedLeave,
   ])
 
+  // Late / no-show for Attention: people whose shift started at least
+  // 20 minutes ago, minus the people who have clocked in. Only when the
+  // clocked-in count is known, so we never invent a warning.
+  const todayLateCount = useMemo(() => {
+    if (clockedInNowCount === null || clockedInNowCount === undefined) return 0
+    const started = new Set()
+    selectServiceDayShifts(dashboardPublishedShifts ?? [], {
+      serviceDayKey: dashboardDayKey,
+      todayKey: currentDateKey,
+      nowMinutes: hostNowMinutes,
+    }).forEach((shift) => {
+      if (!shift?.employeeId) return
+      if (classifyShiftObjectNow(shift, { todayKey: currentDateKey, nowMinutes: hostNowMinutes }) !== 'active') return
+      const startMinutes = shiftStartMinutesOf(shift)
+      if (startMinutes === null) return
+      const dateKey = `${shift.date ?? shift.shiftDate ?? shift.shift_date ?? ''}`.slice(0, 10)
+      const startedMinutesAgo = dateKey === currentDateKey
+        ? hostNowMinutes - startMinutes
+        : hostNowMinutes + 1440 - startMinutes
+      if (startedMinutesAgo >= 20) started.add(String(shift.employeeId))
+    })
+    return Math.max(0, started.size - (Number(clockedInNowCount) || 0))
+  }, [clockedInNowCount, dashboardPublishedShifts, dashboardDayKey, currentDateKey, hostNowMinutes])
+
+  // Host strip on Today: next arrival, seated, waiting, bookings (service day).
+  const hostTodayReservationsSummary = useMemo(() => {
+    if (!isReservationsModuleConnected) return null
+    const dayReservations = (reservations ?? [])
+      .filter((reservation) => `${reservation?.date ?? reservation?.reservation_date ?? ''}`.slice(0, 10) === dashboardDayKey)
+      .sort((left, right) => `${left?.time ?? left?.reservation_time ?? ''}`.localeCompare(`${right?.time ?? right?.reservation_time ?? ''}`))
+    const terminal = new Set(['checked out', 'cancelled', 'canceled', 'no show', 'no-show', 'completed'])
+    const inHouse = new Set(['seated', 'checked in', 'in house', 'walk in', 'arrived'])
+    const next = todayServiceDay.isNightService
+      ? null
+      : dayReservations.find((reservation) => {
+        const status = `${reservation?.status ?? ''}`.trim().toLowerCase()
+        if (terminal.has(status) || inHouse.has(status) || status === 'waiting') return false
+        const time = `${reservation?.time ?? reservation?.reservation_time ?? ''}`.slice(0, 5)
+        const [hours, minutes] = time.split(':').map(Number)
+        if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return false
+        return hours * 60 + minutes >= hostNowMinutes
+      }) ?? null
+    return {
+      nextName: next ? `${next.guestName ?? next.name ?? next.customerName ?? ''}`.trim() : '',
+      nextTime: next ? `${next.time ?? next.reservation_time ?? ''}`.slice(0, 5) : '',
+      seated: Number(dashboardServiceSnapshot?.seatedTables) || 0,
+      waiting: Number(dashboardServiceSnapshot?.waitingCount) || 0,
+      bookings: Number(todayReservationsSummary?.bookings) || 0,
+    }
+  }, [isReservationsModuleConnected, reservations, dashboardDayKey, todayServiceDay.isNightService, hostNowMinutes, dashboardServiceSnapshot, todayReservationsSummary])
+
   const todayAttentionOperationsTasks = useMemo(() => (
     sharedOperationalTasks.filter((task) => task.taskSource === 'operations')
   ), [sharedOperationalTasks])
@@ -17221,7 +17296,9 @@ function App() {
     stockAlerts: dashboardStockAlerts,
     inventoryConnected: stockItems.length > 0,
     operationsTasks: todayAttentionOperationsTasks,
-    todayKey: currentDateKey,
+    todayKey: dashboardDayKey,
+    scheduleState: liveFloorState.state,
+    lateCount: todayLateCount,
     issuesSummary: dashboardIssuesSummary,
     snapshot: operationalSnapshot,
     coverageBreakdown: scheduleAttentionCoverageBreakdown,
@@ -17240,7 +17317,9 @@ function App() {
   }), [
     dashboardStockAlerts,
     todayAttentionOperationsTasks,
-    currentDateKey,
+    dashboardDayKey,
+    liveFloorState.state,
+    todayLateCount,
     dashboardIssuesSummary,
     operationalSnapshot,
     scheduleAttentionCoverageBreakdown,
@@ -17373,7 +17452,9 @@ function App() {
       shifts: isTodayWeekPublished ? dashboardPublishedShifts : dashboardShifts,
       employees: scheduleEmployees,
       reservations,
-      todayKey: currentDateKey,
+      todayKey: dashboardDayKey,
+      calendarDayKey: currentDateKey,
+      nowMinutes: hostNowMinutes,
       reservationsConnected: isReservationsModuleConnected,
     }),
     tasks: todayActionableTasks,
@@ -17385,48 +17466,13 @@ function App() {
     isTodayWeekPublished,
     scheduleEmployees,
     reservations,
+    dashboardDayKey,
     currentDateKey,
+    hostNowMinutes,
     isReservationsModuleConnected,
     todayActionableTasks,
     isTasksModuleConnected,
   ])
-
-  const dashboardLiveStatus = useMemo(() => {
-    if (liveFloorState.state === 'live') {
-      const count = liveFloorState.onShiftCount
-      return {
-        chipLabel: t("On Shift"),
-        chipValue: String(count),
-        chipStatus: count === 1 ? 'team member live' : 'team members live',
-        tone: 'live',
-      }
-    }
-
-    if (liveFloorState.state === 'idle' && liveFloorState.nextShiftStartLabel) {
-      return {
-        chipLabel: t("Next Shift"),
-        chipValue: liveFloorState.nextShiftStartLabel,
-        chipStatus: 'Standby',
-        tone: 'standby',
-      }
-    }
-
-    if (liveFloorState.state === 'unpublished') {
-      return {
-        chipLabel: 'Schedule',
-        chipValue: 'Draft',
-        chipStatus: t("Publish to go live"),
-        tone: 'draft',
-      }
-    }
-
-    return {
-      chipLabel: 'Status',
-      chipValue: 'Standby',
-      chipStatus: t("No active shift"),
-      tone: 'standby',
-    }
-  }, [liveFloorState])
 
   const dashboardHeroDateLabel = useMemo(
     () => formatDashboardHeroDate(localNow, workspaceTimeZone),
@@ -17465,37 +17511,6 @@ function App() {
     managerMobileStockSummary,
     todayStatusSummary.stockSummaryLine,
     stockItems.length,
-  ])
-
-  const todayCommandHeaderChips = useMemo(() => buildTodayCommandHeaderChips({
-    dashboardLiveStatus,
-    scheduleIssueCount: operationalSnapshot.issues,
-    todayStatusSummary: shownTodayStatusSummary,
-    dashboardTaskOverview: { active: billingPreviewActive ? 0 : unifiedOperationalTaskCounts.boardOpen },
-    operationsOpenCount: billingPreviewActive ? 3 : operationsOpenCount,
-    todayReservationsSummary: billingPreviewActive
-      ? { ...todayReservationsSummary, bookings: 6, covers: 18 }
-      : todayReservationsSummary,
-    reservationsConnected: billingPreviewActive || isReservationsModuleConnected,
-    liveFloorState: billingPreviewActive
-      ? { ...liveFloorState, state: 'live', onShiftCount: 4 }
-      : liveFloorState,
-    // Stock shows once on Today: the Stock live card below the header (D5).
-    showStock: canAccessStockModule && !canAccessModule(permissionAccess, 'stock'),
-    clockedInCount: clockedInNowCount,
-  }), [
-    clockedInNowCount,
-    dashboardLiveStatus,
-    operationalSnapshot.issues,
-    shownTodayStatusSummary,
-    unifiedOperationalTaskCounts.boardOpen,
-    billingPreviewActive,
-    operationsOpenCount,
-    todayReservationsSummary,
-    isReservationsModuleConnected,
-    liveFloorState,
-    canAccessStockModule,
-    permissionAccess,
   ])
 
   const todayWorkspaceBadge = useMemo(
@@ -17897,14 +17912,6 @@ function App() {
     if (id === 'team' || id === 'schedule') return canAccessTeamSection(permissionAccess, 'schedule')
     return true
   }, [activeWorkspaceId, canManageAttendanceRole, permissionAccess])
-
-  const todayCommandHeaderChipsWithStatus = useMemo(() => todayCommandHeaderChips.map((chip) => {
-    const area = loadAreaForCard(chip.id)
-    const selectable = canOpenTodayDestination(chip.id)
-    return area
-      ? { ...chip, loadStatus: todayDataStatus[area], onRetry: () => retryTodayData(area), selectable }
-      : { ...chip, selectable }
-  }), [todayCommandHeaderChips, todayDataStatus, retryTodayData, canOpenTodayDestination])
 
 
   const refreshReportsData = useCallback(async () => {
@@ -26330,8 +26337,9 @@ function App() {
               initialConversationId={chatConversationId}
             />
           ) : null
-          const attendanceClockCard = activeWorkspaceId ? (
+          const renderAttendanceClock = (variant) => (activeWorkspaceId ? (
             <AttendanceClockScreen
+              variant={variant}
               workspaceId={activeWorkspaceId}
               memberId={membership?.id ?? ''}
               employeeId={billingPreviewActive ? 'preview-staff' : (membership?.employeeId || (isAuthDisabled ? 'emp-elena' : ''))}
@@ -26345,7 +26353,9 @@ function App() {
               previewMode={billingPreviewActive}
               demoFixtures={isAuthDisabled && !billingPreviewActive}
             />
-          ) : null
+          ) : null)
+          const attendanceClockCard = renderAttendanceClock('full')
+          const attendanceClockStripCard = renderAttendanceClock('strip')
           const accountProfileProps = {
             displayName: resolvedUserDisplayName, // 0036: linked employee name first
             email: `${membership?.email ?? user?.email ?? ''}`.trim(),
@@ -26489,7 +26499,7 @@ function App() {
                 onAction={openSubscriptionBilling}
               />
             ) : null}
-            clockCard={attendanceClockCard}
+            clockCard={attendanceClockStripCard}
             reminderCard={shiftReminderCard}
             statusSummary={shownTodayStatusSummary}
             timelineEvents={dashboardTimelineEvents}
@@ -26505,7 +26515,8 @@ function App() {
             onRetryData={retryTodayData}
             now={localNow}
             timeZone={workspaceTimeZone}
-            todayKey={currentDateKey}
+            todayKey={dashboardDayKey}
+            calendarDayKey={currentDateKey}
             onViewStock={canAccessModule(permissionAccess, 'stock') ? handleDashboardViewStock : undefined}
             onViewSchedule={canAccessTeamSection(permissionAccess, 'schedule') ? handleDashboardViewSchedule : undefined}
             onViewTasks={canAccessModule(permissionAccess, 'operations') ? handleDashboardViewTasks : undefined}
@@ -27209,6 +27220,12 @@ function App() {
                       venueName: workspaceProfile.businessName || workspace?.name || '',
                       greeting: mobileGreeting,
                       dateLabel: currentDateLabel,
+                      serviceDayLabel,
+                      phaseLabel: todayPhaseLabel,
+                      onPublishSchedule: () => {
+                        if (canOpenMobileFullSchedule(permissionAccess)) handleMobileOpenFullSchedule()
+                        else handleMobileTabChange('team')
+                      },
                       roleLabel,
                       memberships,
                       activeWorkspaceId,
@@ -27273,13 +27290,14 @@ function App() {
                       onAttentionItemClick: handleTodayAttentionItemClick,
                       onCompleteAttentionItem: handleCompleteStaleSeatedReservation,
                       attentionPermissions: todayAttentionPermissions,
-                      clockCard: attendanceClockCard,
+                      clockCard: attendanceClockStripCard,
                       reminderCard: shiftReminderCard,
                     }
                     : {
                       venueName: workspaceProfile.businessName || workspace?.name || '',
                       greeting: mobileGreeting,
                       dateLabel: currentDateLabel,
+                      serviceDayLabel,
                       roleLabel,
                       memberships,
                       activeWorkspaceId,
@@ -27294,9 +27312,12 @@ function App() {
                       announcementEmployeeDepartment: currentEmployeeDepartment,
                       isAnnouncementsSaving: isSavingOperations,
                       onMarkAnnouncementSeen: handleMarkOperationsAnnouncementSeen,
-                      clockCard: attendanceClockCard,
+                      clockCard: attendanceClockStripCard,
                       reminderCard: shiftReminderCard,
-                      onOpenTasks: isHostMobileShellLocal ? () => handleMobileTabChange('tasks') : undefined,
+                      onOpenTasks: () => handleMobileTabChange('tasks'),
+                      onOpenShift: () => handleMobileTabChange('schedule'),
+                      reservationsSummary: isHostMobileShellLocal ? hostTodayReservationsSummary : null,
+                      onOpenReservations: isHostMobileShellLocal ? () => handleMobileTabChange('reservations') : undefined,
                       role: permissionAccess,
                       userId: user?.id || '',
                       workspaceId: activeWorkspaceId,
@@ -27723,7 +27744,7 @@ function App() {
                       todayShifts={onShiftTodayShifts}
                       timeZone={workspaceTimeZone}
                       scheduledNowCount={todayStatusSummary.onShiftScheduledCount}
-                      dateLabel={dashboardHeroDateLabel}
+                      dateLabel={serviceDayLabel || dashboardHeroDateLabel}
                       onClose={() => setIsTodayOnShiftSheetOpen(false)}
                     />
                   ) : null}
@@ -27739,7 +27760,7 @@ function App() {
                     memberships={memberships}
                     activeWorkspaceId={activeWorkspaceId}
                     onSwitchVenue={switchWorkspace}
-                    chips={todayCommandHeaderChipsWithStatus}
+                    chips={[]}
                     onChipSelect={handleTodayChipSelect}
                     profileChipDisplay={profileChipDisplay}
                     employees={scheduleEmployees}

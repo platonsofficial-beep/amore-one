@@ -138,8 +138,9 @@ export function TodayAnnouncementsPanel({
     </div>
   )
 
+  if (activeAnnouncements.length === 0 && loadStatus === 'ready') return null
+
   if (!collapsible) {
-    if (activeAnnouncements.length === 0) return null
 
     return (
       <section className="today-announcements" id="today-announcements" aria-label={t("Announcements")}>

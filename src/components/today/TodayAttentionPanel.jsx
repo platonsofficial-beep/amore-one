@@ -30,7 +30,7 @@ export function TodayAttentionPanel({
   if (attentionItems.length === 0) {
     return (
       <p className="today-empty-note today-empty-note-clear">
-        {t("Nothing needs your attention right now.")}
+        {t("All quiet")} ✓
       </p>
     )
   }
