@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { sortManagerMobileAttentionFeed } from '../../lib/mobileManagerTodayUtils'
+import { isTodayAllQuiet, sortManagerMobileAttentionFeed } from '../../lib/mobileManagerTodayUtils'
 import { formatAttentionTopicsLabel } from '../../lib/todayAttentionPresentationUtils'
 import { TodayAttentionListItem } from '../today/TodayAttentionListItem'
 import { TodayAnnouncementsPanel } from '../today/TodayAnnouncementsPanel'
@@ -160,7 +160,7 @@ export function MobileManagerHomeView({
             <span className="mobile-manager-section-count">{formatAttentionTopicsLabel(mergedAttentionItems)}</span>
           ) : null}
         </h2>
-        {mergedAttentionItems.length === 0 && statusOf('attention') !== 'ready' ? (
+        {mergedAttentionItems.length === 0 && !isTodayAllQuiet(mergedAttentionItems, statusOf('attention')) ? (
           <div className="mobile-manager-attention-empty">
             <PendingValue status={statusOf('attention')} lines={2} onRetry={retry('all')} />
           </div>

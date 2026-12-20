@@ -513,13 +513,13 @@ import {
   buildTeamTodayGroups,
   shouldLoadOperationalStockSnapshot,
 } from './lib/todayViewUtils'
-import { formatDayPhaseLabel, formatServiceDayLabel, resolveServiceDay } from './lib/serviceDayUtils'
+import { formatDayPhaseLabel, formatServiceDayLabel, mergeRowsById, resolveServiceDay, resolveTodayWeekStarts } from './lib/serviceDayUtils'
 import { classifyShiftObjectNow, selectServiceDayShifts, shiftStartMinutesOf } from './lib/shiftActiveUtils'
 import {
   buildTodayExecutiveMessage,
   hasTodayStockProblems,
 } from './lib/todayExecutiveMessage'
-import { buildTodayCommandCenterAttentionItems } from './lib/mobileManagerTodayUtils'
+import { buildTodayCommandCenterAttentionItems, isTodayAllQuiet } from './lib/mobileManagerTodayUtils'
 import {
   resolveTodayAttentionDestination,
 } from './lib/todayAttentionNavigation'
@@ -625,6 +625,7 @@ import { VenueSwitcher } from './components/workspace/VenueManager'
 import { AttendanceBoard } from './components/attendance/AttendanceBoard'
 import { AttendanceClockScreen } from './components/attendance/AttendanceClockScreen'
 import { useClockedInNow } from './hooks/useClockedInNow'
+import { usePendingLeaveCount } from './hooks/usePendingLeaveCount'
 import { VenueClockSettings } from './components/attendance/VenueClockSettings'
 import {
   createDefaultSeatingForm,
@@ -1297,7 +1298,9 @@ function CommandCenterView({
 }) {
   const attentionStatus = dataStatus?.attention ?? 'ready'
   const scheduleStatus = dataStatus?.schedule ?? 'ready'
-  const attentionPending = attentionStatus !== 'ready' && attentionItems.length === 0
+  // Unknown (still loading / failed) is never «Όλα ήσυχα ✓».
+  const attentionPending = attentionItems.length === 0
+    && !isTodayAllQuiet(attentionItems, attentionStatus)
   const attentionHasUrgent = hasUrgentAttentionItems(attentionItems)
   const showStockAttention = Boolean(onViewStock) && attentionItems.some((item) => (
     item.key.startsWith('stock:')
@@ -15821,6 +15824,13 @@ function App() {
     publishedBy: null,
   })
   const [isTodayWeekLoading, setIsTodayWeekLoading] = useState(true)
+  // Early Monday the service day is Sunday of the previous week, so Today
+  // also loads that week (see resolveTodayWeekStarts). Empty otherwise.
+  const [serviceWeekShifts, setServiceWeekShifts] = useState([])
+  const [serviceWeekCapacities, setServiceWeekCapacities] = useState([])
+  const [serviceWeekPublishedShifts, setServiceWeekPublishedShifts] = useState([])
+  const [serviceWeekPublication, setServiceWeekPublication] = useState(null)
+  const [isServiceWeekLoading, setIsServiceWeekLoading] = useState(false)
   const [isReservationsModuleConnected, setIsReservationsModuleConnected] = useState(false)
   const [isTasksModuleConnected, setIsTasksModuleConnected] = useState(false)
   const [workspaceProfile, setWorkspaceProfile] = useState(EMPTY_WORKSPACE_PROFILE)
@@ -16582,6 +16592,15 @@ function App() {
 
   const isViewingTodayWeekInScheduler = scheduleWeekStart === todayWeekStart
 
+  // Early Monday (before 05:00) the service day is Sunday of the previous
+  // week: Today and staff home must load that week too, or Sunday night's
+  // team vanishes. Both weeks are merged (dedupe by shift id only).
+  const { serviceWeekStart, needsServiceWeek } = useMemo(
+    () => resolveTodayWeekStarts({ calendarDayKey: currentDateKey, serviceDayKey: dashboardDayKey }),
+    [currentDateKey, dashboardDayKey],
+  )
+  const isViewingServiceWeekInScheduler = needsServiceWeek && scheduleWeekStart === serviceWeekStart
+
   const brandDisplay = useMemo(
     () => resolveDashboardBrandDisplay(workspaceProfile, workspace?.name),
     [workspaceProfile, workspace?.name],
@@ -16633,24 +16652,87 @@ function App() {
 
   const dashboardShifts = useMemo(() => {
     const draftSource = isViewingTodayWeekInScheduler ? shifts : todayWeekShifts
-    return resolveLiveDraftShiftsForWeek(draftSource, todayWeekStart)
-  }, [isViewingTodayWeekInScheduler, shifts, todayWeekShifts, todayWeekStart])
+    const calendarWeekShifts = resolveLiveDraftShiftsForWeek(draftSource, todayWeekStart)
+    if (!needsServiceWeek) return calendarWeekShifts
+    const serviceSource = isViewingServiceWeekInScheduler ? shifts : serviceWeekShifts
+    return mergeRowsById(
+      resolveLiveDraftShiftsForWeek(serviceSource, serviceWeekStart),
+      calendarWeekShifts,
+    )
+  }, [
+    isViewingTodayWeekInScheduler,
+    shifts,
+    todayWeekShifts,
+    todayWeekStart,
+    needsServiceWeek,
+    isViewingServiceWeekInScheduler,
+    serviceWeekShifts,
+    serviceWeekStart,
+  ])
 
   const dashboardCapacities = useMemo(() => {
     const capacitySource = isViewingTodayWeekInScheduler ? scheduleCapacities : todayWeekCapacities
-    return resolveLiveDraftCapacitiesForWeek(capacitySource, todayWeekStart, {
+    const calendarWeekCapacities = resolveLiveDraftCapacitiesForWeek(capacitySource, todayWeekStart, {
       useSchedulerSource: isViewingTodayWeekInScheduler,
     })
-  }, [isViewingTodayWeekInScheduler, scheduleCapacities, todayWeekCapacities, todayWeekStart])
+    if (!needsServiceWeek) return calendarWeekCapacities
+    const serviceSource = isViewingServiceWeekInScheduler ? scheduleCapacities : serviceWeekCapacities
+    return mergeRowsById(
+      resolveLiveDraftCapacitiesForWeek(serviceSource, serviceWeekStart, {
+        useSchedulerSource: isViewingServiceWeekInScheduler,
+      }),
+      calendarWeekCapacities,
+    )
+  }, [
+    isViewingTodayWeekInScheduler,
+    scheduleCapacities,
+    todayWeekCapacities,
+    todayWeekStart,
+    needsServiceWeek,
+    isViewingServiceWeekInScheduler,
+    serviceWeekCapacities,
+    serviceWeekStart,
+  ])
 
-  const dashboardPublishedShifts = useMemo(() => (
-    isViewingTodayWeekInScheduler ? publishedShifts : todayWeekPublishedShifts
-  ), [isViewingTodayWeekInScheduler, publishedShifts, todayWeekPublishedShifts])
+  const dashboardPublishedShifts = useMemo(() => {
+    const calendarWeekPublished = isViewingTodayWeekInScheduler
+      ? publishedShifts
+      : todayWeekPublishedShifts
+    if (!needsServiceWeek) return calendarWeekPublished
+    const serviceWeekPublished = isViewingServiceWeekInScheduler
+      ? publishedShifts
+      : serviceWeekPublishedShifts
+    return mergeRowsById(serviceWeekPublished, calendarWeekPublished)
+  }, [
+    isViewingTodayWeekInScheduler,
+    publishedShifts,
+    todayWeekPublishedShifts,
+    needsServiceWeek,
+    isViewingServiceWeekInScheduler,
+    serviceWeekPublishedShifts,
+  ])
 
-  const isTodayWeekPublished = useMemo(() => {
+  const isCalendarWeekPublished = useMemo(() => {
     const publication = isViewingTodayWeekInScheduler ? schedulePublication : todayWeekPublication
     return publication?.status === 'published'
   }, [isViewingTodayWeekInScheduler, schedulePublication, todayWeekPublication])
+
+  // Today follows the service day, so its published/draft choice follows
+  // the service week's publication early Monday; calendar-day readers
+  // (employee status for Monday itself) use isCalendarWeekPublished.
+  const isTodayWeekPublished = useMemo(() => {
+    if (!needsServiceWeek) return isCalendarWeekPublished
+    const publication = isViewingServiceWeekInScheduler
+      ? schedulePublication
+      : serviceWeekPublication
+    return publication?.status === 'published'
+  }, [
+    needsServiceWeek,
+    isCalendarWeekPublished,
+    isViewingServiceWeekInScheduler,
+    schedulePublication,
+    serviceWeekPublication,
+  ])
 
   const onShiftTodayShifts = useMemo(() => selectServiceDayShifts(
     dashboardPublishedShifts ?? [],
@@ -16738,9 +16820,10 @@ function App() {
     }
   }, [activeWorkspaceId, scheduleWeekStart, todayWeekStart])
 
-  const isDashboardScheduleLoading = isViewingTodayWeekInScheduler
+  const isDashboardScheduleLoading = (isViewingTodayWeekInScheduler
     ? isScheduleLoading
-    : isTodayWeekLoading
+    : isTodayWeekLoading)
+    || (needsServiceWeek && !isViewingServiceWeekInScheduler && isServiceWeekLoading)
 
   const operationalSnapshot = useMemo(() => selectScheduleIssues({
     shifts: isTodayWeekPublished ? dashboardPublishedShifts : dashboardShifts,
@@ -17115,7 +17198,23 @@ function App() {
 
   const canAccessStockModule = canAccessModule(permissionAccess, 'stock')
 
-  const clockedInNowCount = useClockedInNow(activeWorkspaceId, workspaceTimeZone, canManageAttendanceRole)
+  // «Χρειάζεται εσένα» counts: forgotten clock-outs ride the attendance
+  // entries already loaded for the clocked-in count; pending leave is the
+  // manager inbox queue. Each is fetched only for readers allowed to see
+  // it (staff never see other people's leave/clock issues), and an
+  // unknown count stays null — never a false zero.
+  const attendanceNow = useClockedInNow(
+    activeWorkspaceId,
+    workspaceTimeZone,
+    canManageAttendanceRole,
+    todayRetryToken,
+  )
+  const clockedInNowCount = attendanceNow.clockedInCount
+  const pendingLeave = usePendingLeaveCount(
+    activeWorkspaceId,
+    canViewLeaveQueueRole,
+    todayRetryToken,
+  )
   // Which Today data has actually arrived: cards show a neutral placeholder
   // (never "OK"/zero) until then, and "Couldn't load" + Retry on failure.
   const billingPreviewActive = shouldUseBillingPreviewFixture()
@@ -17130,19 +17229,40 @@ function App() {
         attention: 'ready',
       }
     }
-    const schedule = isViewingTodayWeekInScheduler ? loadStatuses.schedule : loadStatuses.todayWeek
+    const calendarSchedule = isViewingTodayWeekInScheduler ? loadStatuses.schedule : loadStatuses.todayWeek
+    // Early Monday the service (Sunday) week must have loaded too.
+    const serviceSchedule = !needsServiceWeek
+      ? 'ready'
+      : (isViewingServiceWeekInScheduler ? loadStatuses.schedule : loadStatuses.serviceWeek)
+    const schedule = combineLoadStatus(calendarSchedule, serviceSchedule)
     const stock = combineLoadStatus(loadStatuses.stockItems, loadStatuses.stockOrders, stockLiveLoadStatus(stockLiveSnapshot.status))
     const tasks = combineLoadStatus(loadStatuses.tasks, loadStatuses.operationsTasks)
     const reservations = combineLoadStatus(loadStatuses.reservations)
+    // Leave approvals / forgotten clock-outs feed «Χρειάζεται εσένα»:
+    // while either is unknown for a reader who should see it, the day
+    // must not claim «Όλα ήσυχα ✓». Readers without access don't block.
+    const leave = canViewLeaveQueueRole ? pendingLeave.status : 'ready'
+    const attendance = canManageAttendanceRole ? attendanceNow.status : 'ready'
     return {
-      schedule: combineLoadStatus(schedule),
+      schedule,
       announcements: combineLoadStatus(loadStatuses.announcements),
       stock,
       tasks,
       reservations,
-      attention: combineLoadStatus(schedule, stock, tasks, reservations),
+      attention: combineLoadStatus(schedule, stock, tasks, reservations, leave, attendance),
     }
-  }, [billingPreviewActive, isViewingTodayWeekInScheduler, loadStatuses, stockLiveSnapshot.status])
+  }, [
+    billingPreviewActive,
+    isViewingTodayWeekInScheduler,
+    needsServiceWeek,
+    isViewingServiceWeekInScheduler,
+    loadStatuses,
+    stockLiveSnapshot.status,
+    canViewLeaveQueueRole,
+    pendingLeave.status,
+    canManageAttendanceRole,
+    attendanceNow.status,
+  ])
 
   const todayStatusSummary = useMemo(() => buildTodayStatusSummary({
     liveFloor: liveFloorState,
@@ -17253,7 +17373,8 @@ function App() {
         publishedShifts: dashboardPublishedShifts,
         todayKey: currentDateKey,
         nowMinutes,
-        isWeekPublished: isTodayWeekPublished,
+        // Calendar-day status: Monday's own week, not Sunday's service week.
+        isWeekPublished: isCalendarWeekPublished,
         approvedLeave,
       })
     })
@@ -17264,7 +17385,7 @@ function App() {
     dashboardPublishedShifts,
     currentDateKey,
     peopleWorkspaceNow.minutes,
-    isTodayWeekPublished,
+    isCalendarWeekPublished,
     approvedLeave,
   ])
 
@@ -17319,6 +17440,10 @@ function App() {
     todayKey: dashboardDayKey,
     scheduleState: liveFloorState.state,
     lateCount: todayLateCount,
+    pendingLeaveCount: canViewLeaveQueueRole ? pendingLeave.count : null,
+    forgottenClockOutCount: canManageAttendanceRole
+      ? attendanceNow.forgottenClockOutCount
+      : null,
     issuesSummary: dashboardIssuesSummary,
     snapshot: operationalSnapshot,
     coverageBreakdown: scheduleAttentionCoverageBreakdown,
@@ -17340,6 +17465,10 @@ function App() {
     dashboardDayKey,
     liveFloorState.state,
     todayLateCount,
+    canViewLeaveQueueRole,
+    pendingLeave.count,
+    canManageAttendanceRole,
+    attendanceNow.forgottenClockOutCount,
     dashboardIssuesSummary,
     operationalSnapshot,
     scheduleAttentionCoverageBreakdown,
@@ -18499,6 +18628,86 @@ function App() {
       isMounted = false
     }
   }, [activeWorkspaceId, scheduleWeekStart, todayWeekStart, disabledEmployeeKey, markLoad, todayRetryToken])
+
+  // Early Monday the service day (Sunday) belongs to the previous week:
+  // load that week as well so Team today, staff home and the
+  // not-clocked-in check still see Sunday night. Skipped when the
+  // scheduler already holds that week.
+  useEffect(() => {
+    if (!needsServiceWeek || isViewingServiceWeekInScheduler) {
+      setIsServiceWeekLoading(false)
+      return undefined
+    }
+
+    let isMounted = true
+
+    const loadServiceWeekData = async () => {
+      if (!activeWorkspaceId) {
+        setServiceWeekShifts([])
+        setServiceWeekCapacities([])
+        setServiceWeekPublishedShifts([])
+        setServiceWeekPublication(null)
+        setIsServiceWeekLoading(false)
+        return
+      }
+
+      setIsServiceWeekLoading(true)
+      markLoad('serviceWeek', 'start')
+      const weekDateKeys = getWeekDateKeys(serviceWeekStart)
+
+      try {
+        const [remoteShifts, remoteCapacities, publicationState] = await Promise.all([
+          getShifts(activeWorkspaceId, {
+            startDate: weekDateKeys[0],
+            endDate: weekDateKeys[weekDateKeys.length - 1],
+          }),
+          getScheduleCapacities({ shiftDates: weekDateKeys }),
+          getWeekSchedulePublicationState(serviceWeekStart, activeWorkspaceId),
+        ])
+        if (!isMounted) return
+
+        setServiceWeekShifts(remoteShifts)
+        setServiceWeekCapacities(remoteCapacities)
+        setServiceWeekPublishedShifts(publicationState.publishedShifts ?? [])
+        setServiceWeekPublication(publicationState.publication ?? {
+          weekStartDate: serviceWeekStart,
+          status: 'draft',
+          publishedAt: null,
+          unpublishedAt: null,
+          publishedBy: null,
+        })
+        markLoad('serviceWeek', 'success')
+        setScheduleLoadFailed(false)
+      } catch (error) {
+        if (!isMounted) return
+        markLoad('serviceWeek', 'failure')
+        setScheduleLoadFailed(true)
+        console.error('[load] Couldn\'t load the schedule', error)
+        setServiceWeekShifts([])
+        setServiceWeekCapacities([])
+        setServiceWeekPublishedShifts([])
+        setServiceWeekPublication(null)
+      } finally {
+        if (isMounted) {
+          setIsServiceWeekLoading(false)
+        }
+      }
+    }
+
+    loadServiceWeekData()
+
+    return () => {
+      isMounted = false
+    }
+  }, [
+    activeWorkspaceId,
+    needsServiceWeek,
+    isViewingServiceWeekInScheduler,
+    serviceWeekStart,
+    disabledEmployeeKey,
+    markLoad,
+    todayRetryToken,
+  ])
 
   useEffect(() => {
     let isMounted = true
@@ -23110,7 +23319,9 @@ function App() {
     canViewReservations: useMobileExperience
       ? canAccessMobileExpandedModule(permissionAccess, 'reservations')
       : canAccessModule(permissionAccess, 'reservations'),
-  }), [permissionAccess, useMobileExperience])
+    canViewLeaveQueue: canViewLeaveQueueRole,
+    canManageAttendance: canManageAttendanceRole,
+  }), [permissionAccess, useMobileExperience, canViewLeaveQueueRole, canManageAttendanceRole])
 
   const handleTodayAttentionItemClick = useCallback((item) => {
     const destination = resolveTodayAttentionDestination(item, todayAttentionPermissions)
@@ -23120,6 +23331,35 @@ function App() {
       const announcementsSection = document.getElementById('today-announcements')
       if (announcementsSection) {
         announcementsSection.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }
+      return
+    }
+
+    if (destination.action === 'leave-inbox') {
+      // Mobile managers approve leave in the menu's leave inbox; on
+      // desktop the inbox sits on Team › Members.
+      if (useMobileExperience && isManagementMobileRole(role)) {
+        setMobileMenuScreen('leave-inbox')
+        setMobileExpandedView(null)
+        return
+      }
+      handleActiveViewChange('team')
+      handleTeamSectionChange('members')
+      if (useMobileExperience) setMobileExpandedView('workspace')
+      return
+    }
+
+    if (destination.view === 'time-clock') {
+      // Forgotten clock-outs are fixed on the attendance board (same
+      // route as handleOpenAttendance, today tab).
+      if (!canManageAttendanceRole) return
+      setAttendanceTab('today')
+      handleActiveViewChange('time-clock')
+      setMobileMenuScreen('main')
+      if (useMobileExperience && isManagementMobileRole(role)) {
+        setMobileExpandedView(null)
+      } else if (useMobileExperience) {
+        setMobileExpandedView('workspace')
       }
       return
     }
@@ -23175,6 +23415,7 @@ function App() {
     todayAttentionPermissions,
     useMobileExperience,
     role,
+    canManageAttendanceRole,
     handleActiveViewChange,
     handleStockSectionChange,
     handleOperationsSectionChange,

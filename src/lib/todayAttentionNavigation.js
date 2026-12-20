@@ -9,6 +9,7 @@ export const TODAY_ATTENTION_DESTINATION_VIEWS = new Set([
   'operations',
   'team',
   'reservations',
+  'time-clock',
 ])
 
 const DUE_TODAY_OPERATIONS_TASK_LIMIT = 3
@@ -55,8 +56,22 @@ export function resolveTodayAttentionDestination(item, permissions = {}) {
   }
 
   if (key.startsWith('leave:')) {
-    if (!permissions.canViewSchedule) return null
-    return { view: 'team', section: 'members' }
+    // Leave approvals live in the manager leave inbox. Readers who may
+    // not see the queue get no row and no action. (Legacy callers that
+    // do not pass canViewLeaveQueue fall back to schedule access.)
+    const allowed = permissions.canViewLeaveQueue ?? permissions.canViewSchedule
+    if (!allowed) return null
+    return { view: 'team', section: 'members', action: 'leave-inbox' }
+  }
+
+  if (key === 'clock:forgotten') {
+    // Forgotten clock-outs are fixed on the attendance board.
+    const allowed = permissions.canManageAttendance ?? permissions.canViewSchedule
+    if (!allowed) return null
+    if (permissions.canManageAttendance) {
+      return { view: 'time-clock', section: 'today', action: 'attendance' }
+    }
+    return { view: 'team', section: 'today' }
   }
 
   if (key.startsWith('clock:')) {
@@ -115,6 +130,14 @@ function formatDestinationAction(destination) {
 
   if (destination.view === 'team' && destination.section === 'schedule') {
     return t("Open schedule")
+  }
+
+  if (destination.action === 'leave-inbox') {
+    return t("Leave inbox")
+  }
+
+  if (destination.view === 'time-clock') {
+    return t("Fix time")
   }
 
   if (destination.view === 'reservations') {

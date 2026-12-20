@@ -280,6 +280,15 @@ export function isForgottenClockIn(entry, now = new Date()) {
   return now.getTime() - startedAt > FORGOTTEN_CLOCK_OUT_HOURS * 60 * 60 * 1000
 }
 
+/**
+ * Forgotten clock-outs awaiting a fix: open entries flagged for review or
+ * open past 16 hours (isForgottenClockIn). Counts entries, matching the
+ * attendance board's forgotten list, so Today and the board agree.
+ */
+export function countForgottenClockOuts(entries = [], now = new Date()) {
+  return (entries ?? []).filter((entry) => isForgottenClockIn(entry, now)).length
+}
+
 /** People clocked in right now; forgotten clock-ins do not count. */
 export function countClockedInNow(entries = [], now = new Date()) {
   const people = new Set()

@@ -132,7 +132,8 @@ describe('useWorkspaceStockCatalog', () => {
     })
 
     expect(latest().status).toBe('error')
-    expect(latest().errorMessage).toBe('network down')
+    // Chunk 1: raw errors never surface; the localized fallback shows.
+    expect(latest().errorMessage).toBe('Unable to load workspace stock items.')
     expect(latest().items).toEqual([])
   })
 

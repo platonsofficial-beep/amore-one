@@ -114,8 +114,11 @@ export function buildTodayCommandCenterAttentionItems({
   announcementRole = '',
   announcementEmployeeDepartment = '',
   scheduleState = '',
-  pendingLeaveCount = 0,
-  forgottenClockOutCount = 0,
+  // null = not loaded yet / load failed / not visible to this reader:
+  // no row is invented, and the caller must not claim «All quiet» either
+  // (see isTodayAllQuiet + the attention load status).
+  pendingLeaveCount = null,
+  forgottenClockOutCount = null,
   lateCount = 0,
 } = {}) {
   const baseItems = buildTodayAttentionItems({
@@ -206,6 +209,16 @@ export function buildTodayCommandCenterAttentionItems({
   })
 
   return sortTodayAttentionItems(merged)
+}
+
+/**
+ * «Όλα ήσυχα ✓» may only be claimed when there is truly nothing to do
+ * AND every source behind the list has actually loaded. While a source
+ * is still loading or failed (attentionStatus !== 'ready') the day is
+ * unknown, not quiet.
+ */
+export function isTodayAllQuiet(attentionItems = [], attentionStatus = 'ready') {
+  return (attentionItems ?? []).length === 0 && attentionStatus === 'ready'
 }
 
 export function sortManagerMobileAttentionFeed(items = []) {

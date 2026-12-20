@@ -133,6 +133,44 @@ describe('todayAttentionNavigation', () => {
     })
   })
 
+  it('sends leave approvals to the leave inbox and forgotten clock-outs to attendance', () => {
+    const managerPermissions = {
+      ...fullPermissions,
+      canViewLeaveQueue: true,
+      canManageAttendance: true,
+    }
+    expect(resolveTodayAttentionDestination(
+      { key: 'leave:pending' },
+      managerPermissions,
+    )).toEqual({ view: 'team', section: 'members', action: 'leave-inbox' })
+
+    expect(resolveTodayAttentionDestination(
+      { key: 'clock:forgotten' },
+      managerPermissions,
+    )).toEqual({ view: 'time-clock', section: 'today', action: 'attendance' })
+
+    expect(resolveTodayAttentionDestination(
+      { key: 'clock:late' },
+      managerPermissions,
+    )).toEqual({ view: 'team', section: 'today' })
+  })
+
+  it('gives staff no leave or attendance action', () => {
+    const staffPermissions = {
+      ...fullPermissions,
+      canViewLeaveQueue: false,
+      canManageAttendance: false,
+    }
+    expect(resolveTodayAttentionDestination(
+      { key: 'leave:pending' },
+      staffPermissions,
+    )).toBeNull()
+    expect(resolveTodayAttentionDestination(
+      { key: 'clock:forgotten' },
+      staffPermissions,
+    )).toBeNull()
+  })
+
   it('returns null when destination is not permitted', () => {
     expect(resolveTodayAttentionDestination({ key: 'stock:1' }, noPermissions)).toBeNull()
     expect(resolveTodayAttentionDestination({ key: 'task:1' }, noPermissions)).toBeNull()

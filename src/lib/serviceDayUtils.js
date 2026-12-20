@@ -1,5 +1,6 @@
 import { getCurrentDateKey } from './currentDateUtils'
 import { getPreviousDateKey } from './shiftActiveUtils'
+import { getWeekStartDate, parseLocalDate } from './weekUtils'
 import { t, uiLocale } from '../i18n/i18n'
 
 /**
@@ -57,6 +58,50 @@ export function formatServiceDayLabel({ serviceDayKey = '', isNightService = fal
   // «Βραδινή βάρδια · Παρασκευή 18 Δεκεμβρίου» — avoids weekday genitive
   // grammar («Παρασκευής») that a plain weekday name cannot produce.
   return `${t('Night shift')} · ${dayLabel}`
+}
+
+/**
+ * Which schedule weeks Today must have loaded. Weeks run Monday–Sunday,
+ * so early Monday (before the 05:00 cutoff) the service day is Sunday of
+ * the PREVIOUS week: loading only the calendar week would lose Sunday
+ * night's team. Every other moment the service day sits in the calendar
+ * week and one week is enough.
+ */
+export function resolveTodayWeekStarts({ calendarDayKey = '', serviceDayKey = '' } = {}) {
+  const calendarWeekStart = calendarDayKey
+    ? getWeekStartDate(parseLocalDate(calendarDayKey))
+    : ''
+  const serviceWeekStart = serviceDayKey
+    ? getWeekStartDate(parseLocalDate(serviceDayKey))
+    : calendarWeekStart
+  const weekStarts = [...new Set([serviceWeekStart, calendarWeekStart].filter(Boolean))]
+  return {
+    calendarWeekStart,
+    serviceWeekStart,
+    weekStarts,
+    needsServiceWeek: Boolean(serviceWeekStart) && serviceWeekStart !== calendarWeekStart,
+  }
+}
+
+/**
+ * Merge row lists from two loaded weeks, dropping only true duplicates:
+ * the same row id appearing twice. Rows are never merged or hidden by
+ * name, date or anything else; rows without an id are always kept.
+ */
+export function mergeRowsById(...lists) {
+  const seenIds = new Set()
+  const merged = []
+  for (const list of lists) {
+    for (const row of list ?? []) {
+      const id = row?.id === null || row?.id === undefined ? '' : `${row.id}`.trim()
+      if (id) {
+        if (seenIds.has(id)) continue
+        seenIds.add(id)
+      }
+      merged.push(row)
+    }
+  }
+  return merged
 }
 
 export function formatDayPhaseLabel(phase) {
