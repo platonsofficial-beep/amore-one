@@ -1,5 +1,5 @@
 -- =====================================================================
--- MANUAL EXECUTION ONLY — NOT APPLIED (v2, corrected 2026-12-20).
+-- MANUAL EXECUTION ONLY — NOT APPLIED (v3, corrected 2026-12-20).
 -- Run only after Platon approves. Project: ONE (Supabase
 -- mndttehmvkgenylxvjzj). Platon's decision 2026-12-20: unknown
 -- language = English until first app open
@@ -17,7 +17,7 @@
 -- exceptions.work_date/status='open'). Its pre-check aborted safely
 -- on workspace_members.active; nothing was applied. In other words
 -- most notification producers are BROKEN today and have never sent:
--- announcement, chat, task, checklist, schedule (no trigger at all),
+-- announcement, chat, task, checklist, schedule,
 -- online reservation (error swallowed inside the booking RPC),
 -- clock-in reminders, hours digest, attendance exception and
 -- unscheduled clock-out (both reference missing columns).
@@ -62,15 +62,17 @@
 --      (clock_out_at/is_unscheduled/member_id), clock-in reminders
 --      (published_shifts + employee->login mapping), hours digest
 --      (exceptions joined to entries for yesterday, pending/open).
---   5. NEW triggers: schedule_publications -> schedule_published
---      (week_start_date..+6, all active members; no publisher column
---      exists live, so the publisher is notified too), and
---      reservations insert -> reservation_created for online sources
+--   5. Triggers: schedule_publications_notify (exists live; dropped
+--      and recreated on the fixed function, week_start_date..+6, all
+--      active members; no publisher column exists live, so the
+--      publisher is notified too), and a NEW reservations insert
+--      trigger -> reservation_created for online sources
 --      only, same dedupe key the booking RPC would use, so no
 --      duplicates if that RPC is fixed later. The booking RPC itself
 --      is NOT touched.
 -- Idempotent: safe to run twice. Rollback: restore previous
--- definitions / drop the two new triggers; column/RPCs are harmless.
+-- definitions / drop the new reservation trigger; column/RPCs are
+-- harmless.
 -- =====================================================================
 
 begin;
@@ -148,7 +150,7 @@ begin
       and c.column_name = req.col
   );
   if v_missing is not null then
-    raise exception 'push_notifications_locale v2 pre-check failed, missing columns: %', v_missing;
+    raise exception 'push_notifications_locale v3 pre-check failed, missing columns: %', v_missing;
   end if;
 
   for r in
@@ -167,18 +169,20 @@ begin
     ) as req(sig)
   loop
     if to_regprocedure(r.sig) is null then
-      raise exception 'push_notifications_locale v2 pre-check failed, missing function: %', r.sig;
+      raise exception 'push_notifications_locale v3 pre-check failed, missing function: %', r.sig;
     end if;
   end loop;
 
   for r in
     select * from (values
-      ('operations_announcements','operations_announcements_notify'),
+      ('operations_announcements','operations_announcements_notify_created'),
       ('chat_messages','chat_messages_notify'),
       ('operations_tasks','operations_tasks_notify_assigned'),
       ('operations_checklist_run_steps','operations_checklist_run_steps_notify_started'),
-      ('attendance_entries','attendance_entries_notify_unscheduled_clock_out'),
-      ('attendance_exceptions','attendance_exceptions_notify')
+      ('attendance_entries','attendance_notify_unscheduled_clock_out'),
+      ('attendance_exceptions','attendance_exceptions_notify'),
+      ('schedule_publications','schedule_publications_notify'),
+      ('notifications','notifications_wake_sender')
     ) as req(tbl, trg)
   loop
     if not exists (
@@ -186,7 +190,7 @@ begin
       where t.tgrelid = ('public.' || r.tbl)::regclass
         and t.tgname = r.trg and not t.tgisinternal
     ) then
-      raise exception 'push_notifications_locale v2 pre-check failed, missing trigger % on %', r.trg, r.tbl;
+      raise exception 'push_notifications_locale v3 pre-check failed, missing trigger % on %', r.trg, r.tbl;
     end if;
   end loop;
 end
@@ -654,8 +658,11 @@ begin
 end;
 $$;
 
--- Schedule published: no trigger and no published_by column live, so
--- every active member is notified, publisher included.
+-- Schedule published: trigger schedule_publications_notify exists
+-- live and is recreated below on this fixed function (the legacy
+-- operations_schedule_publications_notify name is also dropped, so
+-- no duplicate can fire). No published_by column live, so every
+-- active member is notified, publisher included.
 create or replace function public.notify_on_schedule_published()
 returns trigger
 language plpgsql
@@ -701,9 +708,11 @@ begin
 end;
 $$;
 
+drop trigger if exists schedule_publications_notify
+  on public.schedule_publications;
 drop trigger if exists operations_schedule_publications_notify
   on public.schedule_publications;
-create trigger operations_schedule_publications_notify
+create trigger schedule_publications_notify
   after insert or update on public.schedule_publications
   for each row
   execute function public.notify_on_schedule_published();
