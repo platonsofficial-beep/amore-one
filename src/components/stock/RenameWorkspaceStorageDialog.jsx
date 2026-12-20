@@ -2,11 +2,11 @@ import { useEffect, useId, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useEscapeToClose } from '../../lib/useEscapeToClose'
 import {
-  WORKSPACE_STORAGE_DUPLICATE_NAME_MESSAGE,
   normalizeWorkspaceStorageDisplayName,
   workspaceStorageNameKey,
 } from '../../services/workspaceStorageService'
 import { t } from '../../i18n/i18n'
+import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 
 /**
  * Owner/manager rename of a storage display name.
@@ -57,7 +57,7 @@ export function RenameWorkspaceStorageDialog({
     try {
       nextName = normalizeWorkspaceStorageDisplayName(name)
     } catch (validationError) {
-      setError(validationError?.message || t("Storage name is required."))
+      setError(localizedErrorMessage(validationError, t("Storage name is required.")))
       return
     }
 
@@ -70,7 +70,7 @@ export function RenameWorkspaceStorageDialog({
       (Array.isArray(takenNames) ? takenNames : []).map((entry) => workspaceStorageNameKey(entry)),
     )
     if (taken.has(workspaceStorageNameKey(nextName))) {
-      setError(WORKSPACE_STORAGE_DUPLICATE_NAME_MESSAGE)
+      setError(t('A storage with this name already exists in this workspace.'))
       return
     }
 
@@ -79,7 +79,7 @@ export function RenameWorkspaceStorageDialog({
       setIsSaving(true)
       await onSubmit(nextName)
     } catch (submitError) {
-      setError(submitError?.message || t("Unable to rename storage right now."))
+      setError(localizedErrorMessage(submitError, t("Unable to rename storage right now.")))
       setIsSaving(false)
     }
   }

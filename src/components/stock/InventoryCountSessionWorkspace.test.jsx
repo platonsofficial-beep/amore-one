@@ -774,7 +774,7 @@ describe('InventoryCountSessionWorkspace real session items', () => {
 
     const { container, cleanup } = await renderWorkspace()
 
-    expect(container.querySelector('.staff-status-banner')?.textContent).toBe('network down')
+    expect(container.querySelector('.staff-status-banner')?.textContent).toBe('Unable to load inventory count items right now.')
     expect(container.querySelector('.inventory-count-session-table')).toBeNull()
 
     cleanup()
@@ -964,7 +964,7 @@ describe('InventoryCountSessionWorkspace real session items', () => {
     })
 
     expect(paperStrawsInput.value).toBe('')
-    expect(container.querySelector('.staff-status-banner')?.textContent).toBe('save failed')
+    expect(container.querySelector('.staff-status-banner')?.textContent).toBe('Unable to save counted quantity right now.')
     expect(getProgressSnapshot(container)).toContain('2 / 5 counted')
 
     cleanup()
@@ -1787,9 +1787,8 @@ describe('InventoryCountSessionWorkspace finish count preview', () => {
     const { container, cleanup } = await openFinishPreview()
     const dialog = container.querySelector('[role="dialog"][aria-label="Finish Count Preview"]')
 
-    expect(dialog?.textContent).toContain(
-      'A stock_count movement exists between snapshot and counted_at. Absolute-set movements cannot be reconciled as deltas.',
-    )
+    expect(dialog?.textContent).toContain('Finish the remaining requirements before posting.')
+    expect(dialog?.textContent).not.toContain('stock_count movement exists')
     expect(dialog?.textContent).toContain('Coca-Cola')
     expect(dialog?.textContent).toContain('Counted')
     expect(dialog?.querySelector('tbody')?.textContent || '').toMatch(/Coca-ColacaseMain Storage100100-10100/)

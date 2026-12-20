@@ -15,6 +15,7 @@ import { InventoryCountCorrectionReview } from './InventoryCountCorrectionReview
 import { staffShelfCountPresentation } from '../../lib/staffShelfCount'
 import { formatVenueDateTime } from '../../lib/timeFormatUtils'
 import { t } from '../../i18n/i18n'
+import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 import { translateStockPlaceName } from '../../lib/stockLabels'
 
 function translateCountProgress(label) {
@@ -486,7 +487,7 @@ export function InventoryCountView({
 
     if (!workspaceId) {
       pendingOpenSessionIdRef.current = ''
-      setPageNotice('That inventory count could not be opened right now.')
+      setPageNotice(t('That inventory count could not be opened right now.'))
       return undefined
     }
 
@@ -523,7 +524,7 @@ export function InventoryCountView({
           setIsCorrectionReviewOpen(false)
           setPostedReviewSessionId('')
           setPostedReviewWorkspaceId('')
-          setPageNotice('That inventory count is no longer open.')
+          setPageNotice(t('That inventory count is no longer open.'))
           void loadHomeSessions()
           return
         }
@@ -543,7 +544,7 @@ export function InventoryCountView({
         setIsSessionOpen(false)
         setActiveSessionId('')
         setActiveWorkspaceId('')
-        setPageNotice('That inventory count could not be found. It may already be closed.')
+        setPageNotice(t('That inventory count could not be found. It may already be closed.'))
         void loadHomeSessions()
       }
     }
@@ -650,16 +651,14 @@ export function InventoryCountView({
 
   const handleCorrectionApplied = ({ message } = {}) => {
     setIsCorrectionReviewOpen(false)
-    setPostedReviewNotice(
-      `${message || t("Inventory count corrections applied successfully.")}`.trim()
-      || t("Inventory count corrections applied successfully."),
-    )
+    void message
+    setPostedReviewNotice(t("Inventory count corrections applied successfully."))
   }
 
   const handleSessionPosted = ({ message } = {}) => {
     handleExitSession()
-    setPageNotice(`${message || t("Inventory count posted successfully.")}`.trim()
-      || t("Inventory count posted successfully."))
+    void message
+    setPageNotice(t("Inventory count posted successfully."))
   }
 
   const handlePostSession = async (session) => {
@@ -684,16 +683,15 @@ export function InventoryCountView({
         )
       }
 
-      const result = await postInventoryCountFinish({
+      await postInventoryCountFinish({
         workspaceId: nextWorkspaceId,
         sessionId,
       })
 
-      setPageNotice(`${result?.message || t("Inventory count posted successfully.")}`.trim()
-        || t("Inventory count posted successfully."))
+      setPageNotice(t("Inventory count posted successfully."))
       await loadHomeSessions()
     } catch (error) {
-      setActionError(sessionId, error?.message || t("Unable to post inventory count right now."))
+      setActionError(sessionId, localizedErrorMessage(error, t("Unable to post inventory count right now.")))
     } finally {
       setBusySessionId('')
       setBusyAction('')
@@ -707,7 +705,7 @@ export function InventoryCountView({
     if (!sessionId || !nextWorkspaceId || busySessionId) return
 
     const confirmed = window.confirm(
-      'Cancel this inventory count? Counted values will be discarded and the session will close without posting.',
+      t('Cancel this inventory count? Counted values will be discarded and the session will close without posting.'),
     )
     if (!confirmed) return
 
@@ -721,10 +719,10 @@ export function InventoryCountView({
         workspaceId: nextWorkspaceId,
         sessionId,
       })
-      setPageNotice('Inventory count cancelled.')
+      setPageNotice(t('Inventory count cancelled.'))
       await loadHomeSessions()
     } catch (error) {
-      setActionError(sessionId, error?.message || t("Unable to cancel inventory count right now."))
+      setActionError(sessionId, localizedErrorMessage(error, t("Unable to cancel inventory count right now.")))
     } finally {
       setBusySessionId('')
       setBusyAction('')
@@ -765,10 +763,10 @@ export function InventoryCountView({
         sessionId,
       })
       setPendingDeleteSession(null)
-      setPageNotice('Inventory count deleted.')
+      setPageNotice(t('Inventory count deleted.'))
       await loadHomeSessions()
     } catch (error) {
-      setDeleteDialogError(error?.message || t("Unable to delete inventory count right now."))
+      setDeleteDialogError(localizedErrorMessage(error, t("Unable to delete inventory count right now.")))
     } finally {
       setBusySessionId('')
       setBusyAction('')

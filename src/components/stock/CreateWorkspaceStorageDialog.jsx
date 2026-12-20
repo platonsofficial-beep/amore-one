@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { useEscapeToClose } from '../../lib/useEscapeToClose'
 import { createWorkspaceStorage } from '../../services/workspaceStorageService'
 import { t } from '../../i18n/i18n'
+import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 
 const STORAGE_NAME_MAX_LENGTH = 80
 
@@ -85,7 +86,7 @@ export function CreateWorkspaceStorageDialog({
       const created = await createWorkspaceStorage(workspaceId, validation.value)
       onCreated?.(created)
     } catch (submitError) {
-      setError(submitError?.message || t("Unable to create storage right now."))
+      setError(localizedErrorMessage(submitError, t("Unable to create storage right now.")))
     } finally {
       setIsSaving(false)
     }

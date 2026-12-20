@@ -247,16 +247,16 @@ export function buildStandardInventoryImportPreview({
 
     if (!group.name || group.missingName) messages.push(t('Product name is empty.'))
     if (group.missingUnit || !group.unit) messages.push(t('Unit is empty.'))
-    if (group.units.size > 1) messages.push('This name uses more than one unit.')
-    if (group.missingQuantity) messages.push('Quantity must be a number zero or greater.')
-    if (group.invalidNumber) messages.push('Minimum and cost price must be numbers.')
-    if (group.negativeNumber) messages.push('Quantity, minimum, and cost price cannot be negative.')
+    if (group.units.size > 1) messages.push(t('This name uses more than one unit.'))
+    if (group.missingQuantity) messages.push(t('Quantity must be a number zero or greater.'))
+    if (group.invalidNumber) messages.push(t('Minimum and cost price must be numbers.'))
+    if (group.negativeNumber) messages.push(t('Quantity, minimum, and cost price cannot be negative.'))
     if (matches.length > 1) {
-      messages.push('More than one existing product uses this name, so this row is skipped.')
+      messages.push(t('More than one existing product uses this name, so this row is skipped.'))
     } else if (singleMatch && action === STANDARD_IMPORT_ACTION.SKIP) {
-      messages.push('Skipped so the existing product is left unchanged.')
+      messages.push(t('Skipped so the existing product is left unchanged.'))
     }
-    if (group.categoryDiffers) messages.push('Category differs across rows. The first value is kept.')
+    if (group.categoryDiffers) messages.push(t('Category differs across rows. The first value is kept.'))
     if (group.minimumDiffers) messages.push(t('Minimum differs across rows. The first value is kept.'))
     if (group.costDiffers) messages.push(t('Cost price differs across rows. The first value is kept.'))
     if (group.supplierDiffers) messages.push(t('Supplier differs across rows. The first value is kept.'))
@@ -283,7 +283,7 @@ export function buildStandardInventoryImportPreview({
       }
       for (const location of group.locations.values()) {
         if (location.destinationLocationKey.length > 80 || !location.destinationStorageId) {
-          messages.push('A storage on this row cannot be used for opening stock.')
+          messages.push(t('A storage on this row cannot be used for opening stock.'))
         }
       }
     }
@@ -351,7 +351,7 @@ export function buildStandardInventoryImportPreview({
  * @returns {string[]}
  */
 export function listStandardImportContinueMessages(preview, policy = {}) {
-  if (!preview) return ['Loading the import preview.']
+  if (!preview) return [t('Loading the import preview.')]
   /** @type {string[]} */
   const messages = []
   for (const row of preview.rows ?? []) {

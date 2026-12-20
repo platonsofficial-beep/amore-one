@@ -65,6 +65,7 @@ import { StockItemPermanentDeleteDialog } from './StockItemPermanentDeleteDialog
 import { StockProductHistoryDrawer } from './StockProductHistoryDrawer'
 import { WorkspaceStorageSelector } from './WorkspaceStorageSelector'
 import { t } from '../../i18n/i18n'
+import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 import { translateStockCatalogLine, translateStockCatalogTerm, translateStockPlaceName } from '../../lib/stockLabels'
 
 function StockLayoutModeIcon({ icon }) {
@@ -887,7 +888,7 @@ function StockBulkFieldModal({
       await onSubmit(field, trimmed)
       onClose()
     } catch (submitError) {
-      setError(submitError?.message || t("Unable to update products right now."))
+      setError(localizedErrorMessage(submitError, t("Unable to update products right now.")))
     } finally {
       setIsSubmitting(false)
     }
@@ -1017,7 +1018,7 @@ function StockItemDeactivateConfirmModal({
     try {
       await onConfirm?.(item)
     } catch (error) {
-      setSubmitError(error?.message || t("Unable to deactivate right now."))
+      setSubmitError(localizedErrorMessage(error, t("Unable to deactivate right now.")))
     } finally {
       setIsSubmitting(false)
     }

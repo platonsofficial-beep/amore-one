@@ -101,11 +101,12 @@ describe('formatInventoryImportWizardError', () => {
     )
   })
 
-  it('explains a manager-only refusal and keeps other server messages', () => {
+  it('explains a manager-only refusal and localizes other server messages', () => {
     expect(formatInventoryImportWizardError(new Error('inventory_import_session_forbidden')))
       .toBe('Only an owner, general manager, or manager can import stock.')
+    // Raw server text is never shown; unknown errors use the fallback.
     expect(formatInventoryImportWizardError(new Error('Apply failed: stock write blocked')))
-      .toBe('Apply failed: stock write blocked')
+      .toBe('Failed to apply inventory import.')
   })
 })
 

@@ -1,4 +1,5 @@
 import { t, uiLocale } from '../i18n/i18n'
+import { localizedErrorMessage } from './localizedErrorMessage'
 /**
  * P8.16.25 / P8.16.26c / P8.16.29 — Single product permanent delete confirmation helpers.
  */
@@ -128,5 +129,5 @@ export function friendlyStockItemPermanentDeleteError(error) {
     return t("Incorrect password. Please try again.")
   }
 
-  return error?.message || t("Unable to permanently delete this product right now. Please try again.")
+  return localizedErrorMessage(error, t("Unable to permanently delete this product right now. Please try again."))
 }

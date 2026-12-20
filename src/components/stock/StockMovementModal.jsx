@@ -21,6 +21,7 @@ import {
 import { formatStockQuantity, resolveStockUsageCeiling } from '../../lib/stockUtils'
 import { WASTE_REASONS, formatWasteNote } from '../../lib/stockWaste'
 import { t } from '../../i18n/i18n'
+import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 import { translateStockPlaceName } from '../../lib/stockLabels'
 
 /** @typedef {'remove'|'add'} StockAdjustmentOperation */
@@ -405,13 +406,13 @@ export function StockMovementModal({
         try {
           if (typeof onReloadBalances === 'function') await onReloadBalances()
         } catch (reloadError) {
-          setError(reloadError?.message || t("This balance changed, and the refresh failed. Try again."))
+          setError(localizedErrorMessage(reloadError, t("This balance changed, and the refresh failed. Try again.")))
           return
         }
         setError(t('This balance changed. The storage quantity was refreshed. Check it and try again.'))
         return
       }
-      setError(submitError?.message || t("Unable to save movement right now."))
+      setError(localizedErrorMessage(submitError, t("Unable to save movement right now.")))
     } finally {
       setIsSubmitting(false)
     }

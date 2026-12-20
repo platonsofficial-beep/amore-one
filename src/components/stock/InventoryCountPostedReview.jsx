@@ -9,6 +9,7 @@ import {
 } from '../../services/inventoryCountService'
 import { sumPriorCorrectionDeltasBySessionItemId } from './InventoryCountCorrectionReview'
 import { t, liveLabels } from '../../i18n/i18n'
+import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 import { translateStockPlaceName } from '../../lib/stockLabels'
 import { formatInventoryUnitLabel } from '../../lib/inventoryUnitDisplay'
 
@@ -294,7 +295,7 @@ export function InventoryCountPostedReview({
       if (!normalizedSessionId || !normalizedWorkspaceId) {
         if (!cancelled) {
           setIsLoading(false)
-          setLoadError('Unable to open posted inventory count review right now.')
+          setLoadError(t('Unable to open posted inventory count review right now.'))
           setReview(null)
         }
         return
@@ -316,7 +317,7 @@ export function InventoryCountPostedReview({
       } catch (error) {
         if (cancelled) return
         setReview(null)
-        setLoadError(error?.message || t("Unable to load posted inventory count right now."))
+        setLoadError(localizedErrorMessage(error, t("Unable to load posted inventory count right now.")))
       } finally {
         if (!cancelled) setIsLoading(false)
       }
@@ -410,7 +411,7 @@ export function InventoryCountPostedReview({
     const normalizedSessionId = `${sessionId ?? ''}`.trim()
     const normalizedWorkspaceId = `${workspaceId ?? ''}`.trim()
     if (!normalizedSessionId || !normalizedWorkspaceId) {
-      setReverseError('Unable to reverse inventory count right now.')
+      setReverseError(t('Unable to reverse inventory count right now.'))
       return
     }
 
@@ -431,7 +432,7 @@ export function InventoryCountPostedReview({
       setReverseError('')
       setReloadKey((value) => value + 1)
     } catch (error) {
-      setReverseError(error?.message || t("Unable to reverse inventory count right now."))
+      setReverseError(localizedErrorMessage(error, t("Unable to reverse inventory count right now.")))
     } finally {
       isReversingRef.current = false
       setIsReversing(false)

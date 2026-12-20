@@ -4,6 +4,7 @@ import {
   getInventoryCountPostedReview,
 } from '../../services/inventoryCountService'
 import { t } from '../../i18n/i18n'
+import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 import { translateStockPlaceName } from '../../lib/stockLabels'
 import { formatInventoryUnitLabel } from '../../lib/inventoryUnitDisplay'
 
@@ -360,7 +361,7 @@ export function InventoryCountCorrectionReview({
 
     if (!normalizedSessionId || !normalizedWorkspaceId) {
       setIsLoading(false)
-      setLoadError('Unable to open correction review right now.')
+      setLoadError(t('Unable to open correction review right now.'))
       setSession(null)
       setDraftRows([])
       return undefined
@@ -391,7 +392,7 @@ export function InventoryCountCorrectionReview({
         if (cancelled) return
         setSession(null)
         setDraftRows([])
-        setLoadError(error?.message || t("Unable to load posted inventory count for correction right now."))
+        setLoadError(localizedErrorMessage(error, t("Unable to load posted inventory count for correction right now.")))
       } finally {
         if (!cancelled) setIsLoading(false)
       }
@@ -452,7 +453,7 @@ export function InventoryCountCorrectionReview({
         lineCount: result?.lineCount,
       })
     } catch (error) {
-      setApplyError(error?.message || t("Unable to apply inventory count corrections right now."))
+      setApplyError(localizedErrorMessage(error, t("Unable to apply inventory count corrections right now.")))
     } finally {
       setIsApplying(false)
     }

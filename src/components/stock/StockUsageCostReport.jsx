@@ -14,6 +14,7 @@ import {
 } from '../../services/inventoryCountService'
 import { getStockMovementsInPeriod } from '../../services/stockMovementService'
 import { t } from '../../i18n/i18n'
+import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 import { translateStockCatalogTerm, translateStockPlaceName } from '../../lib/stockLabels'
 
 function countLabel(session, timeZone) {
@@ -89,7 +90,7 @@ export function StockUsageCostReport({
     }).catch((error) => {
       if (cancelled) return
       setSessions([])
-      setSessionsError(error?.message || t("Unable to load posted counts."))
+      setSessionsError(localizedErrorMessage(error, t("Unable to load posted counts.")))
       setSessionsLoading(false)
     })
     return () => {
@@ -131,7 +132,7 @@ export function StockUsageCostReport({
     }).catch((error) => {
       if (cancelled) return
       setReport(null)
-      setReportError(error?.message || t("Unable to build this usage report."))
+      setReportError(localizedErrorMessage(error, t("Unable to build this usage report.")))
       setReportLoading(false)
     })
     return () => {

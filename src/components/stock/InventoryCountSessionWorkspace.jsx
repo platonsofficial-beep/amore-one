@@ -14,6 +14,7 @@ import {
   updateInventoryCountItem,
 } from '../../services/inventoryCountService'
 import { t } from '../../i18n/i18n'
+import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 import { translateStockCatalogLine, translateStockCatalogTerm, translateStockPlaceName } from '../../lib/stockLabels'
 
 const LOCATION_STATE_LABEL = {
@@ -293,7 +294,11 @@ export function getFinishPreviewPostingHero(finishPreview) {
   if (primaryCode === 'skipped_lines_present' || (skippedLines > 0 && !primaryMessage)) {
     detail = t("Some items are still skipped.")
   } else if (primaryMessage) {
-    detail = primaryMessage
+    detail = localizedErrorMessage(
+      primaryMessage,
+      t("Finish the remaining requirements before posting."),
+      { log: false },
+    )
   } else {
     detail = t("Review required before posting.")
   }
@@ -862,7 +867,7 @@ export function InventoryCountSessionWorkspace({
         if (!sessionId) {
           setLocations([])
           setSelectedLocationId('')
-          setLoadError('Inventory count session was not found.')
+          setLoadError(t('Inventory count session was not found.'))
           return
         }
 
@@ -891,7 +896,7 @@ export function InventoryCountSessionWorkspace({
         if (cancelled || loadRequestIdRef.current !== requestId) return
         setLocations([])
         setSelectedLocationId('')
-        setLoadError(error?.message || t("Unable to load inventory count items right now."))
+        setLoadError(localizedErrorMessage(error, t("Unable to load inventory count items right now.")))
       } finally {
         if (!cancelled && loadRequestIdRef.current === requestId) {
           setIsLoading(false)
@@ -935,7 +940,7 @@ export function InventoryCountSessionWorkspace({
     const workspaceId = `${workspaceIdProp || workspace?.id || ''}`.trim()
     const sessionId = `${sessionIdProp || ''}`.trim()
     if (!workspaceId || !sessionId) {
-      setSaveError('Unable to save counted quantity right now.')
+      setSaveError(t('Unable to save counted quantity right now.'))
       return false
     }
 
@@ -968,7 +973,7 @@ export function InventoryCountSessionWorkspace({
       if (rollback) {
         setLocations((current) => patchItemInLocations(current, itemId, rollback))
       }
-      setSaveError(error?.message || t("Unable to save counted quantity right now."))
+      setSaveError(localizedErrorMessage(error, t("Unable to save counted quantity right now.")))
       return false
     } finally {
       inFlightRef.current.set(itemId, false)
@@ -1317,11 +1322,9 @@ export function InventoryCountSessionWorkspace({
         setSessionStatus(nextStatus)
       }
     } catch (error) {
-      setSaveError(error?.message || (
-        shouldPause
-          ? t("Unable to pause inventory count right now.")
-          : t("Unable to resume inventory count right now.")
-      ))
+      setSaveError(localizedErrorMessage(error, shouldPause
+        ? t("Unable to pause inventory count right now.")
+        : t("Unable to resume inventory count right now.")))
     } finally {
       setIsTogglingPause(false)
     }
@@ -1333,7 +1336,7 @@ export function InventoryCountSessionWorkspace({
     const workspaceId = `${workspaceIdProp || workspace?.id || ''}`.trim()
     const sessionId = `${sessionIdProp || ''}`.trim()
     if (!workspaceId || !sessionId) {
-      setSaveError('Unable to complete inventory count location right now.')
+      setSaveError(t('Unable to complete inventory count location right now.'))
       return
     }
 
@@ -1379,7 +1382,7 @@ export function InventoryCountSessionWorkspace({
         setSelectedLocationId(result.nextLocationId)
       }
     } catch (error) {
-      setSaveError(error?.message || t("Unable to complete inventory count location right now."))
+      setSaveError(localizedErrorMessage(error, t("Unable to complete inventory count location right now.")))
     } finally {
       setIsCompletingLocation(false)
     }
@@ -1391,7 +1394,7 @@ export function InventoryCountSessionWorkspace({
     const workspaceId = `${workspaceIdProp || workspace?.id || ''}`.trim()
     const sessionId = `${sessionIdProp || ''}`.trim()
     if (!workspaceId || !sessionId) {
-      setSaveError('Unable to preview inventory count finish right now.')
+      setSaveError(t('Unable to preview inventory count finish right now.'))
       return
     }
 
@@ -1411,11 +1414,10 @@ export function InventoryCountSessionWorkspace({
     } catch (error) {
       // S-12: plain copy + Retry instead of the raw service message.
       console.warn('[InventoryCountSessionWorkspace] finish preview failed:', error)
-      const rawMessage = `${error?.message ?? ''}`.trim()
-      const isTechnical = !rawMessage || /empty or invalid|failed to fetch|network|timeout|load failed/i.test(rawMessage)
-      setFinishPreviewError(isTechnical
-        ? t("The count summary couldn’t be loaded. Check your connection and try again.")
-        : rawMessage)
+      setFinishPreviewError(localizedErrorMessage(
+        error,
+        t("The count summary couldn’t be loaded. Check your connection and try again."),
+      ))
       setFinishPreviewLoadFailed(true)
     } finally {
       setIsLoadingFinishPreview(false)
@@ -1459,7 +1461,7 @@ export function InventoryCountSessionWorkspace({
     const workspaceId = `${workspaceIdProp || workspace?.id || ''}`.trim()
     const sessionId = `${sessionIdProp || ''}`.trim()
     if (!workspaceId || !sessionId) {
-      setFinishPreviewError('Unable to post inventory count right now.')
+      setFinishPreviewError(t('Unable to post inventory count right now.'))
       return
     }
 
@@ -1498,7 +1500,7 @@ export function InventoryCountSessionWorkspace({
         onExit()
       }
     } catch (error) {
-      setFinishPreviewError(error?.message || t("Unable to post inventory count right now."))
+      setFinishPreviewError(localizedErrorMessage(error, t("Unable to post inventory count right now.")))
       setIsPostingFinish(false)
       isPostingFinishRef.current = false
     }
@@ -2007,7 +2009,7 @@ export function InventoryCountSessionWorkspace({
                           className="staff-status-banner inventory-count-finish-preview-banner is-blocker"
                           role="alert"
                         >
-                          {issue.message}
+                          {localizedErrorMessage(issue.message, t("Finish the remaining requirements before posting."), { log: false })}
                         </div>
                       ))}
                     </div>
@@ -2023,7 +2025,7 @@ export function InventoryCountSessionWorkspace({
                         >
                           {t('Skipped: {{name}}', { name: formatInventoryCountItemLabel(line) })}
                           {line.storageLocation ? ` · ${translateStockPlaceName(line.storageLocation)}` : ''}
-                          . {t(line.warning)}
+                          . {localizedErrorMessage(line.warning, t("This skipped line needs attention."), { log: false })}
                         </div>
                       ))}
                     </div>

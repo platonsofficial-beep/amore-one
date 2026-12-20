@@ -5,6 +5,7 @@ import {
   listInventoryCountStorageLocations,
 } from '../../services/inventoryCountService'
 import { t, liveLabels } from '../../i18n/i18n'
+import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 import { translateStockPlaceName } from '../../lib/stockLabels'
 
 const COUNT_TYPES = liveLabels(() => ([
@@ -160,7 +161,7 @@ export function InventoryCountWizard({ isOpen, onClose, onStartSession }) {
       setAvailableLocations([])
       setSelectedLocations([])
       setLocationsStatus('error')
-      setLocationsError('Workspace is required.')
+      setLocationsError(t('Workspace is required.'))
       return undefined
     }
 
@@ -178,7 +179,7 @@ export function InventoryCountWizard({ isOpen, onClose, onStartSession }) {
         setAvailableLocations([])
         setSelectedLocations([])
         setLocationsStatus('error')
-        setLocationsError(error?.message || t("Unable to load storage locations right now."))
+        setLocationsError(localizedErrorMessage(error, t("Unable to load storage locations right now.")))
       })
 
     return undefined
@@ -267,7 +268,7 @@ export function InventoryCountWizard({ isOpen, onClose, onStartSession }) {
 
     const workspaceId = `${workspace?.id ?? ''}`.trim()
     if (!workspaceId) {
-      setStartError('Workspace is required.')
+      setStartError(t('Workspace is required.'))
       return
     }
 
@@ -297,7 +298,7 @@ export function InventoryCountWizard({ isOpen, onClose, onStartSession }) {
       })
     } catch (error) {
       if (startRequestIdRef.current !== requestId) return
-      setStartError(error?.message || t("Unable to start inventory count session right now."))
+      setStartError(localizedErrorMessage(error, t("Unable to start inventory count session right now.")))
     } finally {
       if (startRequestIdRef.current === requestId) {
         startInFlightRef.current = false

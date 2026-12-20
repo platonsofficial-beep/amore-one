@@ -30,6 +30,7 @@ import {
 import { getStockItemLocationBalances } from '../../services/stockLocationBalanceService'
 import { getStockMovementsWithAuthors } from '../../services/stockMovementService'
 import { t } from '../../i18n/i18n'
+import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 import { translateStockCatalogLine, translateStockPlaceName } from '../../lib/stockLabels'
 
 function OverviewRow({ label, value, emphasize = false }) {
@@ -145,7 +146,7 @@ export function StockProductHistoryDrawer({
         }
       } catch (loadError) {
         if (isMounted) {
-          setError(loadError?.message || t("Unable to load product history right now."))
+          setError(localizedErrorMessage(loadError, t("Unable to load product history right now.")))
         }
       } finally {
         if (isMounted) {

@@ -24,6 +24,7 @@ import { WorkspaceStorageSelector } from './WorkspaceStorageSelector'
 import './stockQuickTake.css'
 import { formatQuantityWithUnit, isStockPackSchemaAvailable, normalizeUnitsPerPack } from '../../lib/stockPackUnits'
 import { t } from '../../i18n/i18n'
+import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 import { translateStockCatalogTerm, translateStockPlaceName } from '../../lib/stockLabels'
 
 function StockFormSection({ title, children }) {
@@ -166,13 +167,13 @@ export function StockItemFormModal({
     if (isSaving) return
 
     if (!isWorkspaceReady || !`${workspaceId ?? ''}`.trim()) {
-      setError(workspaceSetupMessage || t("Workspace is still loading. Please wait a moment and try again."))
+      setError(localizedErrorMessage(workspaceSetupMessage, t("Workspace is still loading. Please wait a moment and try again."), { log: false }))
       return
     }
 
     const validationError = validateStockItemForm(form)
     if (validationError) {
-      setError(validationError)
+      setError(localizedErrorMessage(validationError, t("Unable to save this item right now. Please try again."), { log: false }))
       return
     }
 
@@ -199,7 +200,7 @@ export function StockItemFormModal({
       })
       onClose()
     } catch (submitError) {
-      setError(submitError?.message || t("Unable to save this item right now. Please try again."))
+      setError(localizedErrorMessage(submitError, t("Unable to save this item right now. Please try again.")))
     }
   }
 

@@ -12,6 +12,7 @@ import { formatStockPurchasePrice } from '../../lib/stockUtils'
 import { formatInventoryUnitLabelForQuantity } from '../../lib/inventoryUnitDisplay'
 import { formatPackQuantity, resolveItemPack } from '../../lib/stockPackUnits'
 import { t } from '../../i18n/i18n'
+import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 
 const UNDO_TOAST_MS = 6000
 
@@ -243,7 +244,7 @@ export function StockCreateOrderModal({
       await onSubmit(validGroups)
       onClose()
     } catch (submitError) {
-      setError(submitError?.message || t("Unable to create orders right now."))
+      setError(localizedErrorMessage(submitError, t("Unable to create orders right now.")))
     } finally {
       setIsSubmitting(false)
     }

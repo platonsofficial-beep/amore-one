@@ -17,6 +17,7 @@ import {
 import { formatStockPurchasePrice } from '../../lib/stockUtils'
 import { loadOrderInvoice, saveOrderInvoice, scanInvoiceFile } from '../../services/stockInvoiceService'
 import { t } from '../../i18n/i18n'
+import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 import './stockInvoice.css'
 
 function money(value) {
@@ -25,8 +26,7 @@ function money(value) {
 }
 
 function invoiceNotice(error, fallback) {
-  const message = `${error?.message ?? ''}`.trim()
-  return message ? t(message) : t(fallback)
+  return localizedErrorMessage(error, fallback)
 }
 
 function InvoiceReview({
@@ -225,7 +225,7 @@ export function StockInvoiceSection({
       }
       setOpen(true)
     } catch (error) {
-      setNotice(invoiceNotice(error, "Could not read that file."))
+      setNotice(invoiceNotice(error, t("Could not read that file.")))
     }
   }
 
@@ -259,7 +259,7 @@ export function StockInvoiceSection({
       setOpen(false)
       onSaved?.()
     } catch (error) {
-      setNotice(invoiceNotice(error, "Could not save the invoice."))
+      setNotice(invoiceNotice(error, t("Could not save the invoice.")))
     } finally {
       setIsSaving(false)
     }

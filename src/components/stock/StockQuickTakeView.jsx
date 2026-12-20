@@ -18,6 +18,7 @@ import {
   undoQuickTake,
 } from '../../services/stockQuickTakeService'
 import { t } from '../../i18n/i18n'
+import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 import { translateStockCatalogTerm, translateStockPlaceName } from '../../lib/stockLabels'
 import './stockQuickTake.css'
 
@@ -81,7 +82,7 @@ export function StockQuickTakeView({ workspaceId = '', stockItems = [], searchTe
           .sort((a, b) => (b.id === last) - (a.id === last))
         setStorageState({ status: storages.length ? 'ready' : 'empty', storages, error: '' })
       })
-      .catch((error) => { if (alive) setStorageState({ status: 'error', storages: [], error: error?.message || '' }) })
+      .catch((error) => { if (alive) setStorageState({ status: 'error', storages: [], error: localizedErrorMessage(error, t("Storages couldn't be loaded")) }) })
     return () => { alive = false }
   }, [workspaceId, reload])
 
@@ -89,7 +90,7 @@ export function StockQuickTakeView({ workspaceId = '', stockItems = [], searchTe
     setProductsState({ status: 'loading', rows: [], error: '' })
     return getWorkspaceStorageProducts(workspaceId, id)
       .then((payload) => setProductsState({ status: 'ready', rows: (payload?.products ?? []).filter((r) => r.active !== false), error: '' }))
-      .catch((error) => setProductsState({ status: 'error', rows: [], error: error?.message || '' }))
+      .catch((error) => setProductsState({ status: 'error', rows: [], error: localizedErrorMessage(error, t("Products couldn't be loaded")) }))
   }, [workspaceId])
 
   const openStorage = (id) => {

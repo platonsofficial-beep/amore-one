@@ -1,5 +1,7 @@
 import { supabase } from '../lib/supabaseClient'
 import { isTakeFromSupplyRpcMissing } from './stockMutationService'
+import { localizedErrorMessage } from '../lib/localizedErrorMessage'
+import { t } from '../i18n/i18n'
 
 /**
  * Quick Take: staff take stock out of one storage in one tap.
@@ -51,11 +53,11 @@ export function shortQuickTakeReason(error) {
   return [code, msg].filter(Boolean).join(' · ')
 }
 
-/** Message to show: managers also see the short real reason. */
+/** Message to show, localized. The short real reason stays in the console. */
 export function quickTakeErrorText(error, { canManage = false } = {}) {
-  const base = error?.message || GENERIC_SAVE_ERROR
-  if (canManage && error?.reason) return `${base} (${error.reason})`
-  return base
+  void canManage
+  if (error?.reason) console.error('[stockQuickTakeService] reason:', error.reason)
+  return localizedErrorMessage(error, t(GENERIC_SAVE_ERROR))
 }
 
 function withTimeout(promise) {

@@ -6,6 +6,8 @@
  */
 
 import { supabase } from '../lib/supabaseClient'
+import { t } from '../i18n/i18n'
+import { localizedErrorMessage } from '../lib/localizedErrorMessage'
 
 export const CREATE_INVENTORY_IMPORT_SESSION_RPC = 'create_inventory_import_session'
 export const STAGE_INVENTORY_IMPORT_ROWS_RPC = 'stage_inventory_import_rows'
@@ -160,7 +162,7 @@ export function mapInventoryImportRpcError(error, fallbackMessage) {
  * @param {string} [fallback]
  * @returns {string}
  */
-export function formatInventoryImportWizardError(error, fallback = 'Failed to apply inventory import.') {
+export function formatInventoryImportWizardError(error, fallback = t('Failed to apply inventory import.')) {
   const message = `${error?.message ?? error ?? ''}`.trim()
   const code = `${error?.code ?? error?.cause?.code ?? ''}`.trim()
   const combined = `${code} ${message}`.toLowerCase()
@@ -171,18 +173,18 @@ export function formatInventoryImportWizardError(error, fallback = 'Failed to ap
     || combined.includes('could not find the function')
     || /function .* does not exist/.test(combined)
   ) {
-    return 'Import is not available yet. The import session functions have not been installed.'
+    return t('Import is not available yet. The import session functions have not been installed.')
   }
 
   if (combined.includes('inventory_import_session_forbidden')) {
-    return 'Only an owner, general manager, or manager can import stock.'
+    return t('Only an owner, general manager, or manager can import stock.')
   }
 
   if (combined.includes('inventory_import_session_unauthenticated')) {
-    return 'Sign in again, then retry the import.'
+    return t('Sign in again, then retry the import.')
   }
 
-  return message || fallback
+  return localizedErrorMessage(error, fallback)
 }
 
 /**

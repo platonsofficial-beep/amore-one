@@ -3,20 +3,16 @@
  */
 
 import { useEffect, useState } from 'react'
-import {
-  WorkspaceStockCatalogError,
-  getWorkspaceStockCatalogItems,
-} from '../services/stockItemService'
+import { getWorkspaceStockCatalogItems } from '../services/stockItemService'
 import { t } from '../i18n/i18n'
+import { localizedErrorMessage } from '../lib/localizedErrorMessage'
 
 /**
  * @param {unknown} error
  * @returns {string}
  */
 function getCatalogErrorMessage(error) {
-  if (error instanceof WorkspaceStockCatalogError) return error.message
-  if (error instanceof Error && error.message) return error.message
-  return t("Unable to load workspace stock items.")
+  return localizedErrorMessage(error, t("Unable to load workspace stock items."))
 }
 
 /**

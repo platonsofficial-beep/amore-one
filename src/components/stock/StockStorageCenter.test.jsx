@@ -333,7 +333,8 @@ describe('StockStorageCenter UI', () => {
       await Promise.resolve()
     })
     expect(container.querySelector('[data-testid="stock-storage-center-error"]')).toBeTruthy()
-    expect(container.textContent).toContain('Read failed')
+    expect(container.textContent).toContain('Unable to load storages right now.')
+    expect(container.textContent).not.toContain('Read failed')
     expect(container.textContent).toContain('Retry')
   })
 

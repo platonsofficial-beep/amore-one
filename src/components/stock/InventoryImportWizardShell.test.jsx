@@ -888,7 +888,7 @@ describe('InventoryImportWizardShell', () => {
 
     expect(container.querySelector('[data-workspace-stock-status="error"]')).toBeTruthy()
     expect(container.textContent).toContain('Unable to load workspace stock')
-    expect(container.textContent).toContain('catalog unavailable')
+    expect(container.textContent).not.toContain('catalog unavailable')
     expect(container.textContent).toContain('Validate Import')
   })
 
@@ -1192,7 +1192,8 @@ describe('InventoryImportWizardShell', () => {
     expect(container.querySelector('.inventory-import-wizard-review-title')?.textContent)
       .toBe('Import Preview')
     expect(container.textContent).toContain('Unable to build import preview')
-    expect(container.textContent).toContain('Preview alignment failed for test.')
+    expect(container.textContent).toContain('Unable to build the operational import preview.')
+    expect(container.textContent).not.toContain('Preview alignment failed for test.')
   })
 
   it('navigates valid operational Map Columns to Validate Import without skipping Import Preview', async () => {
@@ -1959,7 +1960,8 @@ describe('InventoryImportWizardShell', () => {
     selectFile(new File(['Name\nA\n'], 'fail.csv', { type: 'text/csv' }))
     await continueToColumnReview()
 
-    expect(container.textContent).toContain('Format detector expects an object with headers and rows.')
+    expect(container.textContent).toContain('Unable to read the selected file.')
+    expect(container.textContent).not.toContain('Format detector expects')
     expect(container.textContent).toContain('File selected')
     expect(container.textContent).not.toContain('Standard Inventory Table')
     expect(container.querySelector('.inventory-import-wizard-review-table')).toBeNull()
@@ -2504,7 +2506,8 @@ describe('InventoryImportWizardShell', () => {
 
     expect(container.querySelector('.inventory-import-wizard-review-title')?.textContent)
       .toBe('Ready to Import')
-    expect(container.textContent).toContain('Apply failed: stock write blocked')
+    expect(container.textContent).toContain('Failed to apply inventory import.')
+    expect(container.textContent).not.toContain('stock write blocked')
     expect(getButton('Apply Import')?.disabled).toBe(false)
     expect(createInventoryImportSession).toHaveBeenCalledTimes(1)
     expect(stageInventoryImportRows).toHaveBeenCalledTimes(1)

@@ -132,6 +132,7 @@ import { loadTeamRoster } from './lib/teamRosterLoad'
 import { translateKnownLabel, translatePlaceLabel } from './lib/areaLabels'
 import { LocaleDateField } from './components/LocaleDateField'
 import { isLoadFailureMessage, logLoadFailure, presentLoadFailure } from './lib/userFacingLoadError'
+import { localizedErrorMessage } from './lib/localizedErrorMessage'
 import { LoadFailureBanner } from './components/shell/LoadFailureBanner'
 import { resolveFloorPlanEmptyPresentation, resolveScopedReservationRead, resolveWorkspaceLoadGate, reservationScopesMatch } from './lib/hostLoadRecovery'
 import {
@@ -23608,7 +23609,7 @@ function App() {
 
     try {
       const created = await createStockItem(activeWorkspaceId, payload)
-      let notice = 'Stock item added.'
+      let notice = t('Stock item added.')
       const parInput = `${extras?.storagePar ?? ''}`.trim()
       if (parInput && created?.id) {
         try {
@@ -23619,14 +23620,14 @@ function App() {
             parInput,
           })
         } catch (parError) {
-          notice = `Stock item added. ${parError?.message || t("The shelf par still needs to be saved from Storages.")}`
+          notice = `${t('Stock item added.')} ${localizedErrorMessage(parError, t("The shelf par still needs to be saved from Storages."))}`
         }
       }
       await refreshStockItems()
       setStockItemsNotice(notice)
       return created
     } catch (error) {
-      setStockItemsNotice(error.message || t("Unable to add stock item right now."))
+      setStockItemsNotice(localizedErrorMessage(error, t("Unable to add stock item right now.")))
       throw error
     } finally {
       isSavingStockItemRef.current = false
@@ -23647,9 +23648,9 @@ function App() {
     try {
       await updateStockItem(itemId, payload, activeWorkspaceId)
       await refreshStockItems()
-      setStockItemsNotice('Stock item updated.')
+      setStockItemsNotice(t('Stock item updated.'))
     } catch (error) {
-      setStockItemsNotice(error.message || t("Unable to update stock item right now."))
+      setStockItemsNotice(localizedErrorMessage(error, t("Unable to update stock item right now.")))
       throw error
     } finally {
       isSavingStockItemRef.current = false
@@ -23670,9 +23671,9 @@ function App() {
     try {
       await updateStockItemActive(itemId, activeWorkspaceId, false)
       await refreshStockItems()
-      setStockItemsNotice('Stock item updated.')
+      setStockItemsNotice(t('Stock item updated.'))
     } catch (error) {
-      setStockItemsNotice(error.message || t("Unable to update stock item right now."))
+      setStockItemsNotice(localizedErrorMessage(error, t("Unable to update stock item right now.")))
       throw error
     } finally {
       isSavingStockItemRef.current = false
@@ -23693,9 +23694,9 @@ function App() {
     try {
       await updateStockItemActive(itemId, activeWorkspaceId, true)
       await refreshStockItems()
-      setStockItemsNotice('Stock item updated.')
+      setStockItemsNotice(t('Stock item updated.'))
     } catch (error) {
-      setStockItemsNotice(error.message || t("Unable to update stock item right now."))
+      setStockItemsNotice(localizedErrorMessage(error, t("Unable to update stock item right now.")))
       throw error
     } finally {
       isSavingStockItemRef.current = false
@@ -23720,9 +23721,9 @@ function App() {
         await updateStockItem(update.id, update.payload, activeWorkspaceId)
       }
       await refreshStockItems()
-      setStockItemsNotice(`${updates.length} product${updates.length === 1 ? '' : 's'} updated.`)
+      setStockItemsNotice(t('{{count}} product updated.', { count: updates.length }))
     } catch (error) {
-      setStockItemsNotice(error.message || t("Unable to update products right now."))
+      setStockItemsNotice(localizedErrorMessage(error, t("Unable to update products right now.")))
       throw error
     } finally {
       isSavingStockItemRef.current = false
@@ -23756,10 +23757,10 @@ function App() {
 
       await refreshStockItems()
       const skipped = plan.skipped?.length ?? 0
-      setStockItemsNotice(`Import complete: ${created} created, ${updated} updated, ${skipped} skipped.`)
+      setStockItemsNotice(t('Import complete: {{created}} created, {{updated}} updated, {{skipped}} skipped.', { created, updated, skipped }))
       return { created, updated, skipped }
     } catch (error) {
-      setStockItemsNotice(error.message || t("Unable to import products right now."))
+      setStockItemsNotice(localizedErrorMessage(error, t("Unable to import products right now.")))
       throw error
     } finally {
       isSavingStockItemRef.current = false
@@ -23805,7 +23806,7 @@ function App() {
       const recordedWaste = `${note ?? ''}`.startsWith('Waste · ')
       setStockItemsNotice(recordedWaste ? t("Waste recorded.") : t("Stock movement recorded."))
     } catch (error) {
-      setStockItemsNotice(error.message || t("Unable to record stock movement right now."))
+      setStockItemsNotice(localizedErrorMessage(error, t("Unable to record stock movement right now.")))
       throw error
     } finally {
       isSavingStockItemRef.current = false
@@ -23843,9 +23844,9 @@ function App() {
         note,
       })
       await refreshStockItems()
-      setStockItemsNotice('Stock transfer recorded.')
+      setStockItemsNotice(t('Stock transfer recorded.'))
     } catch (error) {
-      setStockItemsNotice(error.message || t("Unable to transfer stock right now."))
+      setStockItemsNotice(localizedErrorMessage(error, t("Unable to transfer stock right now.")))
       throw error
     } finally {
       isSavingStockItemRef.current = false
@@ -23888,7 +23889,7 @@ function App() {
       handleStockSectionChange('orders')
       setStockOrdersNotice(formatSupplyOrderDraftNotice({ created, updated }))
     } catch (error) {
-      setStockOrdersNotice(error.message || t("Unable to create orders right now."))
+      setStockOrdersNotice(localizedErrorMessage(error, t("Unable to create orders right now.")))
       throw error
     } finally {
       isCreatingStockOrdersRef.current = false
@@ -23907,9 +23908,9 @@ function App() {
     try {
       await updateStockOrderDraft(activeWorkspaceId, orderId, payload)
       await refreshStockOrders()
-      setStockOrdersNotice('Order draft saved.')
+      setStockOrdersNotice(t('Order draft saved.'))
     } catch (error) {
-      setStockOrdersNotice(error.message || t("Unable to save order right now."))
+      setStockOrdersNotice(localizedErrorMessage(error, t("Unable to save order right now.")))
       throw error
     } finally {
       setIsSavingStockOrder(false)
@@ -23929,9 +23930,9 @@ function App() {
         createdBy: user?.id ?? null,
       })
       await refreshStockOrders()
-      setStockOrdersNotice('Order marked as sent.')
+      setStockOrdersNotice(t('Order marked as sent.'))
     } catch (error) {
-      setStockOrdersNotice(error.message || t("Unable to update order right now."))
+      setStockOrdersNotice(localizedErrorMessage(error, t("Unable to update order right now.")))
       throw error
     } finally {
       setIsSavingStockOrder(false)
@@ -23980,7 +23981,7 @@ function App() {
       return updatedOrder
     } catch (error) {
       console.error('[App] Receive failed:', error)
-      setStockOrdersNotice(error.message || t("Unable to receive order right now."))
+      setStockOrdersNotice(localizedErrorMessage(error, t("Unable to receive order right now.")))
       throw error
     } finally {
       isReceivingStockOrderRef.current = false
@@ -23999,9 +24000,9 @@ function App() {
     try {
       await updateStockOrderStatus(activeWorkspaceId, orderId, 'cancelled')
       await refreshStockOrders()
-      setStockOrdersNotice('Order cancelled.')
+      setStockOrdersNotice(t('Order cancelled.'))
     } catch (error) {
-      setStockOrdersNotice(error.message || t("Unable to cancel order right now."))
+      setStockOrdersNotice(localizedErrorMessage(error, t("Unable to cancel order right now.")))
       throw error
     } finally {
       setIsSavingStockOrder(false)
@@ -24601,10 +24602,10 @@ function App() {
     try {
       await deleteSupplier(supplierPendingDelete.id)
       await refreshSuppliers()
-      setSuppliersNotice('Supplier removed.')
+      setSuppliersNotice(t('Supplier removed.'))
       setSupplierPendingDelete(null)
     } catch (error) {
-      setSuppliersNotice(error.message || t("Unable to delete supplier right now."))
+      setSuppliersNotice(localizedErrorMessage(error, t("Unable to delete supplier right now.")))
     } finally {
       setIsDeletingSupplier(false)
     }
@@ -24612,7 +24613,7 @@ function App() {
 
   const handleStockCreateSupplier = async (payload) => {
     if (!payload.companyName?.trim()) {
-      setSuppliersNotice('Please provide the supplier name.')
+      setSuppliersNotice(t('Please provide the supplier name.'))
       return
     }
 
@@ -24625,9 +24626,9 @@ function App() {
         workspaceId: activeWorkspaceId,
       })
       await refreshSuppliers()
-      setSuppliersNotice('Supplier created.')
+      setSuppliersNotice(t('Supplier created.'))
     } catch (error) {
-      setSuppliersNotice(error.message || t("Unable to create supplier right now."))
+      setSuppliersNotice(localizedErrorMessage(error, t("Unable to create supplier right now.")))
       throw error
     } finally {
       setIsSavingSupplier(false)
@@ -24636,7 +24637,7 @@ function App() {
 
   const handleStockUpdateSupplier = async (supplierId, payload) => {
     if (!payload.companyName?.trim()) {
-      setSuppliersNotice('Please provide the supplier name.')
+      setSuppliersNotice(t('Please provide the supplier name.'))
       return
     }
 
@@ -24663,9 +24664,9 @@ function App() {
         adoptWorkspaceId: activeWorkspaceId,
       })
       await refreshSuppliers()
-      setSuppliersNotice('Supplier updated.')
+      setSuppliersNotice(t('Supplier updated.'))
     } catch (error) {
-      setSuppliersNotice(error.message || t("Unable to update supplier right now."))
+      setSuppliersNotice(localizedErrorMessage(error, t("Unable to update supplier right now.")))
       throw error
     } finally {
       setIsSavingSupplier(false)
@@ -24687,9 +24688,9 @@ function App() {
     try {
       await deleteSupplier(supplier.id)
       await refreshSuppliers()
-      setSuppliersNotice('Supplier removed.')
+      setSuppliersNotice(t('Supplier removed.'))
     } catch (error) {
-      setSuppliersNotice(error.message || t("Unable to delete supplier right now."))
+      setSuppliersNotice(localizedErrorMessage(error, t("Unable to delete supplier right now.")))
       throw error
     } finally {
       setIsSavingSupplier(false)
@@ -24722,7 +24723,7 @@ function App() {
       await refreshSuppliers()
       setSuppliersNotice(nextActive ? t("Supplier activated.") : t("Supplier deactivated."))
     } catch (error) {
-      setSuppliersNotice(error.message || t("Unable to update supplier right now."))
+      setSuppliersNotice(localizedErrorMessage(error, t("Unable to update supplier right now.")))
       throw error
     } finally {
       setIsSavingSupplier(false)
@@ -24733,7 +24734,7 @@ function App() {
     event.preventDefault()
 
     if (!supplierForm.companyName.trim()) {
-      setSuppliersNotice('Please provide the company name.')
+      setSuppliersNotice(t('Please provide the company name.'))
       return
     }
 
@@ -24774,18 +24775,18 @@ function App() {
 
         if (stockOrigin && isStockItemModalOpen) {
           setStockSupplierPrefill(`${createdSupplier?.companyName ?? savedCompanyName}`.trim())
-          setStockItemsNotice('Supplier created and selected.')
+          setStockItemsNotice(t('Supplier created and selected.'))
         } else {
-          setSuppliersNotice('Supplier created.')
+          setSuppliersNotice(t('Supplier created.'))
         }
         return
       }
 
       await refreshSuppliers()
-      setSuppliersNotice('Supplier updated.')
+      setSuppliersNotice(t('Supplier updated.'))
       handleCloseSupplierModal()
     } catch (error) {
-      setSuppliersNotice(error.message || t("Unable to save supplier right now."))
+      setSuppliersNotice(localizedErrorMessage(error, t("Unable to save supplier right now.")))
     } finally {
       setIsSavingSupplier(false)
     }
@@ -26989,7 +26990,7 @@ function App() {
             onReceiveOrder={handleReceiveStockOrder}
             onCancelOrder={handleCancelStockOrder}
             onOrdersChanged={async () => {
-              setStockOrdersNotice('Purchase order documents deleted. Inventory quantities were not changed.')
+              setStockOrdersNotice(t('Purchase order documents deleted. Inventory quantities were not changed.'))
               await refreshStockOrders()
             }}
             timeZone={workspaceTimeZone}

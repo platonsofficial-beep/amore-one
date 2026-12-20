@@ -12,6 +12,7 @@ import { formatStockQuantity } from '../../lib/stockUtils'
 import { getStockItemLocationBalances } from '../../services/stockLocationBalanceService'
 import { listWorkspaceStorages } from '../../services/workspaceStorageService'
 import { t } from '../../i18n/i18n'
+import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 import { translateStockPlaceName } from '../../lib/stockLabels'
 
 const NEW_DESTINATION_HELPER =
@@ -126,7 +127,7 @@ export function StockTransferModal({
         if (cancelled) return
         setDestinations([])
         setDestinationVersions(new Map())
-        setError(loadError?.message || t("Unable to load destination storages."))
+        setError(localizedErrorMessage(loadError, t("Unable to load destination storages.")))
       } finally {
         if (!cancelled) {
           setIsLoadingDestinations(false)
@@ -191,7 +192,7 @@ export function StockTransferModal({
       })
       onClose()
     } catch (submitError) {
-      setError(submitError?.message || t("Unable to transfer stock right now."))
+      setError(localizedErrorMessage(submitError, t("Unable to transfer stock right now.")))
     } finally {
       setIsSubmitting(false)
     }

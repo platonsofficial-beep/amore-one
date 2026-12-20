@@ -55,6 +55,7 @@ function compactSourceLabel(source) {
 import { loadSupplyRefillCatalog, takeRefillLines } from '../../services/stockSupplyRefillService'
 import { transferStockBetweenLocations } from '../../services/stockMutationService'
 import { t } from '../../i18n/i18n'
+import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 import { translateStockPlaceName } from '../../lib/stockLabels'
 import { formatInventoryUnitLabel } from '../../lib/inventoryUnitDisplay'
 
@@ -157,7 +158,7 @@ export function StockSupplyRefillSheet({
       } catch (error) {
         if (cancelled) return
         setStatus('error')
-        setLoadError(error?.message || t("Unable to load supply stock right now."))
+        setLoadError(localizedErrorMessage(error, t("Unable to load supply stock right now.")))
       }
     })()
     return () => {
@@ -211,7 +212,7 @@ export function StockSupplyRefillSheet({
     } catch (refreshError) {
       setTakeRows(applyTakeResults(takeSnapshot, results))
       setLines(applyRefillResults(refillSnapshot, results))
-      setNotice(t('{{moved}} moved. {{failed}} still here. {{detail}}', { moved, failed, detail: refreshError?.message || t('Refresh failed.') }))
+      setNotice(t('{{moved}} moved. {{failed}} still here. {{detail}}', { moved, failed, detail: localizedErrorMessage(refreshError, t('Refresh failed.')) }))
       if (moved > 0) await onCompleted?.()
       return
     }
@@ -241,7 +242,7 @@ export function StockSupplyRefillSheet({
         setBusy(false)
       }
     }).catch((error) => {
-      setNotice(error?.message || t("Unable to take from supply right now."))
+      setNotice(localizedErrorMessage(error, t("Unable to take from supply right now.")))
       setBusy(false)
     })
   }

@@ -447,7 +447,7 @@ describe('InventoryCountWizard foundation', () => {
 
     expect(createInventoryCountSessionWithSnapshot).toHaveBeenCalledTimes(1)
     expect(onStartSession).not.toHaveBeenCalled()
-    expect(container.querySelector('.staff-status-banner')?.textContent).toBe('Create failed')
+    expect(container.querySelector('.staff-status-banner')?.textContent).toBe('Unable to start inventory count session right now.')
     expect(getButtonByText(container.querySelector('[role="dialog"]'), 'Start count')?.disabled).toBe(false)
 
     cleanup()
@@ -473,7 +473,7 @@ describe('InventoryCountWizard foundation', () => {
 
     expect(createInventoryCountSessionWithSnapshot).toHaveBeenCalledTimes(1)
     expect(onStartSession).not.toHaveBeenCalled()
-    expect(container.querySelector('.staff-status-banner')?.textContent).toBe('Snapshot failed')
+    expect(container.querySelector('.staff-status-banner')?.textContent).toBe('Unable to start inventory count session right now.')
     expect(getButtonByText(container.querySelector('[role="dialog"]'), 'Start count')?.disabled).toBe(false)
 
     cleanup()
@@ -763,7 +763,7 @@ describe('InventoryCountWizard live location scope (P8.21.1)', () => {
     await goToStep2(container)
 
     expect(container.querySelector('.staff-status-banner[role="alert"]')?.textContent)
-      .toBe('Locations unavailable')
+      .toBe('Unable to load storage locations right now.')
     expect(container.querySelectorAll('[role="checkbox"]')).toHaveLength(0)
     expect(getButtonByText(container, 'Continue')?.disabled).toBe(true)
 

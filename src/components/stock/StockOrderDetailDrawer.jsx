@@ -54,6 +54,7 @@ import { StockOrderReceiveConfirmModal } from './StockOrderReceiveConfirmModal'
 import { StockInvoiceSection } from './StockInvoiceSection'
 import { readStockInvoicePreview } from '../../lib/stockInvoicePreview'
 import { getLocale, t } from '../../i18n/i18n'
+import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 
 function receiveDestinationHint(storages = []) {
   const supplyCount = storages.filter((storage) => storage?.isSupply === true).length
@@ -715,7 +716,7 @@ export function StockOrderDetailDrawer({
         items: validItems,
       })
     } catch (saveError) {
-      setError(saveError?.message || t("Unable to save order right now."))
+      setError(localizedErrorMessage(saveError, t("Unable to save order right now.")))
     }
   }
 
@@ -765,7 +766,7 @@ export function StockOrderDetailDrawer({
       setIsReceiveConfirmOpen(false)
     } catch (receiveError) {
       console.error('[StockOrderDetailDrawer] Receive failed:', receiveError)
-      setError(receiveError?.message || t("Unable to receive stock right now."))
+      setError(localizedErrorMessage(receiveError, t("Unable to receive stock right now.")))
     }
   }
 
@@ -790,7 +791,7 @@ export function StockOrderDetailDrawer({
       }
       if (action === 'cancel') await onCancel()
     } catch (actionError) {
-      setError(actionError?.message || t("Unable to update order right now."))
+      setError(localizedErrorMessage(actionError, t("Unable to update order right now.")))
     }
   }
 

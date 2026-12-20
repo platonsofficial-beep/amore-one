@@ -67,6 +67,7 @@ import {
   WorkspaceStorageSelector,
 } from './WorkspaceStorageSelector'
 import { t, liveLabels } from '../../i18n/i18n'
+import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 import { translateStockCatalogTerm, translateStockPlaceName } from '../../lib/stockLabels'
 import { formatInventoryUnitLabel } from '../../lib/inventoryUnitDisplay'
 
@@ -354,7 +355,7 @@ function getSafeProcessErrorMessage(error) {
     || error instanceof inventoryImportFormatDetector.InventoryImportFormatDetectorError
     || error instanceof inventoryOperationalSheetParser.InventoryOperationalSheetParserError
   ) {
-    return error.message
+    return localizedErrorMessage(error, t("Unable to read the selected file."))
   }
   return t("Unable to read the selected file.")
 }
@@ -506,7 +507,7 @@ export function InventoryImportWizardShell({
       }
     } catch (error) {
       const message = error instanceof inventoryOperationalImportPreview.InventoryOperationalImportPreviewError
-        ? error.message
+        ? localizedErrorMessage(error, t("Unable to build the operational import preview."), { log: false })
         : t("Unable to build the operational import preview.")
       return {
         status: 'error',
@@ -889,7 +890,7 @@ export function InventoryImportWizardShell({
       resetWorksheetState()
       setWizardView('upload')
       setSelectionError(
-        'Unsupported file type. Choose a .csv, .xlsx, or .xls file.',
+        t('Unsupported file type. Choose a .csv, .xlsx, or .xls file.'),
       )
       event.target.value = ''
       return
@@ -1119,7 +1120,7 @@ export function InventoryImportWizardShell({
 
     const normalizedWorkspaceId = `${workspaceId ?? ''}`.trim()
     if (!normalizedWorkspaceId) {
-      setApplyImportError('Workspace is required to apply this import.')
+      setApplyImportError(t('Workspace is required to apply this import.'))
       return
     }
 
@@ -1221,7 +1222,7 @@ export function InventoryImportWizardShell({
       setUndoConfirmOpen(false)
       setUndoEligibility(null)
     } catch (error) {
-      setUndoError(formatInventoryImportWizardError(error, 'Failed to undo this import.'))
+      setUndoError(formatInventoryImportWizardError(error, t('Failed to undo this import.')))
     } finally {
       setIsUndoingImport(false)
     }

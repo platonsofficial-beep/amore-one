@@ -38,11 +38,14 @@ describe('stockQuickTakeService', () => {
 })
 
 describe('quick take error reason (2026-11-05 fix)', () => {
-  it('keeps a short real reason and shows it only to managers', async () => {
+  it('keeps a short real reason for the console and shows only localized text', async () => {
     const { mapQuickTakeError, quickTakeErrorText } = await import('./stockQuickTakeService')
     const err = mapQuickTakeError({ code: '42703', message: 'record "v_storage" has no field "is_active"' })
     expect(err.message).not.toMatch(/connection/i)
+    expect(err.reason).toContain('42703')
     expect(quickTakeErrorText(err, { canManage: false })).toBe(err.message)
-    expect(quickTakeErrorText(err, { canManage: true })).toContain('42703 · record "v_storage" has no field "is_active"')
+    // Raw technical detail never reaches the UI, managers included.
+    expect(quickTakeErrorText(err, { canManage: true })).toBe(err.message)
+    expect(quickTakeErrorText(err, { canManage: true })).not.toContain('42703')
   })
 })

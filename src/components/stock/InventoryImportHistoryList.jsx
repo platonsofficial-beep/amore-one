@@ -9,6 +9,7 @@ import {
 import { listRecentInventoryImportSessions as listRecentInventoryImportSessionsDefault } from '../../services/inventoryImportHistoryService'
 import { InventoryImportUndoConfirm } from './InventoryImportUndoConfirm'
 import { t } from '../../i18n/i18n'
+import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 
 export function InventoryImportHistoryList({
   workspaceId = '',
@@ -47,7 +48,7 @@ export function InventoryImportHistoryList({
       .catch((error) => {
         if (cancelled) return
         setSessions([])
-        setLoadError(error?.message || t("Could not load recent imports."))
+        setLoadError(localizedErrorMessage(error, t("Could not load recent imports.")))
       })
       .finally(() => {
         if (!cancelled) setIsLoading(false)
@@ -85,7 +86,7 @@ export function InventoryImportHistoryList({
         }
         return [session.id, {
           allowed: false,
-          reasons: [formatInventoryImportWizardError(error, 'This import cannot be undone right now.')],
+          reasons: [formatInventoryImportWizardError(error, t('This import cannot be undone right now.'))],
           hidden: false,
         }]
       }
@@ -121,7 +122,7 @@ export function InventoryImportHistoryList({
         return next
       })
     } catch (error) {
-      setUndoError(formatInventoryImportWizardError(error, 'Failed to undo this import.'))
+      setUndoError(formatInventoryImportWizardError(error, t('Failed to undo this import.')))
     } finally {
       setIsUndoing(false)
     }

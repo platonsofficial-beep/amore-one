@@ -50,6 +50,7 @@ import {
   TAKE_FROM_SUPPLY_LABEL,
 } from '../../lib/stockSupplyRefill'
 import { t } from '../../i18n/i18n'
+import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 import { translateStockCatalogTerm, translateStockPlaceName } from '../../lib/stockLabels'
 
 function escapeParItemSelector(value) {
@@ -109,7 +110,7 @@ function StorageParEditor({ row, disabled = false, onCommit, onFocusItem }) {
       await onCommit?.(row, parsed, { nextItemId })
       lastCommitted.current = nextValue
     } catch (commitError) {
-      setError(commitError?.message || t("Unable to save the shelf par."))
+      setError(localizedErrorMessage(commitError, t("Unable to save the shelf par.")))
     } finally {
       commitLock.current = false
     }
@@ -466,7 +467,7 @@ export function StockStorageDetailWorkspace({
         if (cancelled) return
         setPayload(null)
         setStatus('error')
-        setErrorMessage(error?.message || t("Unable to load storage products right now."))
+        setErrorMessage(localizedErrorMessage(error, t("Unable to load storage products right now.")))
       }
     })()
 
@@ -529,7 +530,7 @@ export function StockStorageDetailWorkspace({
       setFastCountConfirmOpen(true)
     } catch (error) {
       if (fastCountRequestIdRef.current !== requestId) return
-      setFastCountError(error?.message || t("Unable to check open counts right now."))
+      setFastCountError(localizedErrorMessage(error, t("Unable to check open counts right now.")))
     } finally {
       if (fastCountRequestIdRef.current === requestId) {
         setIsLaunchingFastCount(false)
@@ -565,7 +566,7 @@ export function StockStorageDetailWorkspace({
       onOpenActiveCountSession?.(sessionId)
     } catch (error) {
       if (fastCountRequestIdRef.current !== requestId) return
-      setFastCountError(error?.message || t("Unable to start Fast Count right now."))
+      setFastCountError(localizedErrorMessage(error, t("Unable to start Fast Count right now.")))
     } finally {
       if (fastCountRequestIdRef.current === requestId) {
         setIsLaunchingFastCount(false)
@@ -786,7 +787,7 @@ export function StockStorageDetailWorkspace({
       })
     } catch (commitError) {
       pendingParFocusIdRef.current = ''
-      const message = commitError?.message || t("Unable to save the shelf par.")
+      const message = localizedErrorMessage(commitError, t("Unable to save the shelf par."))
       setParError(message)
       throw commitError
     } finally {

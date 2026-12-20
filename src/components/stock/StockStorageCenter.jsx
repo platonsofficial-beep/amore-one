@@ -31,6 +31,7 @@ import { renameWorkspaceStorage } from '../../services/workspaceStorageService'
 import { RenameWorkspaceStorageDialog } from './RenameWorkspaceStorageDialog'
 import { StockStorageDetailWorkspace } from './StockStorageDetailWorkspace'
 import { t } from '../../i18n/i18n'
+import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 
 const defaultDepartmentActions = {
   createDepartment: createWorkspaceDepartment,
@@ -291,7 +292,7 @@ function DepartmentNameDialog({ mode, initialName = '', onClose, onSubmit }) {
       setIsSaving(true)
       await onSubmit(validation.value)
     } catch (submitError) {
-      setError(submitError?.message || t("Unable to save the department right now."))
+      setError(localizedErrorMessage(submitError, t("Unable to save the department right now.")))
       setIsSaving(false)
     }
   }
@@ -481,7 +482,7 @@ export function StockStorageCenter({
         setDepartmentCatalog(null)
         setSelectedId(null)
         setStatus('error')
-        setErrorMessage(error?.message || t("Unable to load storages right now."))
+        setErrorMessage(localizedErrorMessage(error, t("Unable to load storages right now.")))
       }
     })()
 
@@ -540,7 +541,7 @@ export function StockStorageCenter({
       setPendingArchiveId(null)
       setReloadToken((token) => token + 1)
     } catch (actionError) {
-      const message = actionError?.message || t("Unable to update departments right now.")
+      const message = localizedErrorMessage(actionError, t("Unable to update departments right now."))
       setDepartmentError(message)
       throw actionError
     } finally {

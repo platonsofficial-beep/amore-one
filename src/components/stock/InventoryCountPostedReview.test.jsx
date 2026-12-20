@@ -499,7 +499,8 @@ describe('InventoryCountPostedReview (P8.20.4 / P8.20.7 / P8.20.9 / P8.20.10)', 
     }))
     await flush()
 
-    expect(container.textContent).toContain('permission denied for table')
+    expect(container.textContent).toContain('You do not have permission to do that.')
+    expect(container.textContent).not.toContain('permission denied for table')
     expect(container.querySelector('input')).toBeNull()
     expect(container.textContent).not.toContain('Post Count')
 

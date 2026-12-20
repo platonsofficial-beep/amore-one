@@ -15,6 +15,7 @@ import {
   submitStaffShelfCount,
 } from '../../services/staffShelfCountService'
 import { t } from '../../i18n/i18n'
+import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 import { translateStockPlaceName } from '../../lib/stockLabels'
 
 function initialDrafts(rows) {
@@ -95,7 +96,7 @@ export function StaffShelfCountSheet({
         setAvailable(false)
         setChecked(true)
       }
-      setError(submitError?.message || t("Unable to submit this shelf count right now."))
+      setError(localizedErrorMessage(submitError, t("Unable to submit this shelf count right now.")))
     } finally {
       setIsSubmitting(false)
     }
