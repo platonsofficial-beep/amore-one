@@ -26,8 +26,9 @@
 -- English texts are the approved v1 texts; Greek likewise.
 --
 -- Real-schema facts used (verified live + client code):
---   * Active member = disabled_at/deleted_at/account_deleted_at
---     all null. There is no workspace_members.active.
+--   * Active member = disabled_at/account_deleted_at
+--     all null (verified live 2026-12-20; there is no
+--     workspace_members.deleted_at or .active column).
 --   * workspace_members.id / employee_id link a login to an
 --     employees row (client membershipService/chatService select
 --     them; attendance member_id FK -> workspace_members.id).
@@ -86,7 +87,7 @@ begin
     ('workspace_members','id'), ('workspace_members','workspace_id'),
     ('workspace_members','auth_user_id'), ('workspace_members','employee_id'),
     ('workspace_members','display_name'), ('workspace_members','role'),
-    ('workspace_members','disabled_at'), ('workspace_members','deleted_at'),
+    ('workspace_members','disabled_at'),
     ('workspace_members','account_deleted_at'),
     ('employees','id'), ('employees','workspace_id'),
     ('employees','full_name'), ('employees','position'),
@@ -308,8 +309,7 @@ revoke all on function public.notify_enqueue(uuid, uuid, text, text, text, text,
 
 -- 4. Producers on the real schema --------------------------------------
 -- Active member predicate used below:
---   disabled_at is null and deleted_at is null
---   and account_deleted_at is null
+--   disabled_at is null and account_deleted_at is null
 
 create or replace function public.notify_on_announcement_created()
 returns trigger
@@ -340,8 +340,7 @@ begin
       left join public.employees e
         on e.id = wm.employee_id and e.workspace_id = wm.workspace_id
      where wm.workspace_id = new.workspace_id
-       and wm.disabled_at is null and wm.deleted_at is null
-       and wm.account_deleted_at is null
+       and wm.disabled_at is null and wm.account_deleted_at is null
        and wm.auth_user_id is not null
        and wm.auth_user_id is distinct from new.created_by
        and (
@@ -408,8 +407,7 @@ begin
        and cp.member_id is distinct from new.author_member_id
        and cp.left_at is null
        and (cp.muted_until is null or cp.muted_until <= now())
-       and wm.disabled_at is null and wm.deleted_at is null
-       and wm.account_deleted_at is null
+       and wm.disabled_at is null and wm.account_deleted_at is null
        and wm.auth_user_id is not null
   loop
     v_el := public.notify_ui_locale(new.workspace_id, r.uid) = 'el';
@@ -454,8 +452,7 @@ begin
     from public.workspace_members
    where workspace_id = new.workspace_id
      and employee_id = new.assigned_to
-     and disabled_at is null and deleted_at is null
-     and account_deleted_at is null
+     and disabled_at is null and account_deleted_at is null
      and auth_user_id is not null
    limit 1;
   if v_uid is null then
@@ -525,8 +522,7 @@ begin
     from public.workspace_members
    where workspace_id = v_workspace_id
      and employee_id = new.assigned_to
-     and disabled_at is null and deleted_at is null
-     and account_deleted_at is null
+     and disabled_at is null and account_deleted_at is null
      and auth_user_id is not null
    limit 1;
   if v_uid is null then
@@ -579,8 +575,7 @@ begin
     select m.auth_user_id as uid
       from public.workspace_members m
      where m.workspace_id = new.workspace_id
-       and m.disabled_at is null and m.deleted_at is null
-       and m.account_deleted_at is null
+       and m.disabled_at is null and m.account_deleted_at is null
        and lower(coalesce(m.role, '')) in ('owner', 'manager', 'general_manager')
        and m.auth_user_id is not null
        and m.auth_user_id is distinct from v_subject_uid
@@ -634,8 +629,7 @@ begin
     select m.auth_user_id as uid
       from public.workspace_members m
      where m.workspace_id = new.workspace_id
-       and m.disabled_at is null and m.deleted_at is null
-       and m.account_deleted_at is null
+       and m.disabled_at is null and m.account_deleted_at is null
        and lower(coalesce(m.role, '')) in ('owner', 'manager', 'general_manager')
        and m.auth_user_id is not null
        and m.auth_user_id is distinct from v_subject_uid
@@ -688,8 +682,7 @@ begin
     select wm.auth_user_id as uid
       from public.workspace_members wm
      where wm.workspace_id = new.workspace_id
-       and wm.disabled_at is null and wm.deleted_at is null
-       and wm.account_deleted_at is null
+       and wm.disabled_at is null and wm.account_deleted_at is null
        and wm.auth_user_id is not null
   loop
     v_el := public.notify_ui_locale(new.workspace_id, r.uid) = 'el';
@@ -738,8 +731,7 @@ begin
     select wm.auth_user_id as uid
       from public.workspace_members wm
      where wm.workspace_id = new.workspace_id
-       and wm.disabled_at is null and wm.deleted_at is null
-       and wm.account_deleted_at is null
+       and wm.disabled_at is null and wm.account_deleted_at is null
        and lower(coalesce(wm.role, '')) in ('owner', 'manager', 'general_manager')
        and wm.auth_user_id is not null
   loop
@@ -825,8 +817,7 @@ begin
         left join public.workspace_members wm
           on wm.workspace_id = ps.workspace_id
          and wm.employee_id = ps.employee_id
-         and wm.disabled_at is null and wm.deleted_at is null
-         and wm.account_deleted_at is null
+         and wm.disabled_at is null and wm.account_deleted_at is null
        where ps.workspace_id = w.workspace_id
          and ps.shift_date = v_today
          and ps.employee_id is not null
@@ -875,8 +866,7 @@ begin
           select auth_user_id
             from public.workspace_members
            where workspace_id = w.workspace_id
-             and disabled_at is null and deleted_at is null
-             and account_deleted_at is null
+             and disabled_at is null and account_deleted_at is null
              and lower(coalesce(role, '')) in ('owner', 'manager', 'general_manager')
              and auth_user_id is not null
              and auth_user_id is distinct from m.uid
@@ -948,8 +938,7 @@ begin
   for w in
     select distinct workspace_id
       from public.workspace_members
-     where disabled_at is null and deleted_at is null
-       and account_deleted_at is null
+     where disabled_at is null and account_deleted_at is null
   loop
     v_tz := public.notify_workspace_tz(w.workspace_id);
     v_local := now() at time zone v_tz;
@@ -970,8 +959,7 @@ begin
       select auth_user_id as uid
         from public.workspace_members
        where workspace_id = w.workspace_id
-         and disabled_at is null and deleted_at is null
-         and account_deleted_at is null
+         and disabled_at is null and account_deleted_at is null
          and lower(coalesce(role, '')) in ('owner', 'manager', 'general_manager')
          and auth_user_id is not null
     loop
