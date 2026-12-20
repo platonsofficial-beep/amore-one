@@ -678,7 +678,7 @@ export function StockStorageCenter({
 
       {showUnavailable && status !== 'loading' && status !== 'error' ? (
         <div className="stock-department-banner" role="status" data-testid="stock-departments-unavailable">
-          {DEPARTMENTS_UNAVAILABLE_MESSAGE}
+          {t(DEPARTMENTS_UNAVAILABLE_MESSAGE)}
         </div>
       ) : null}
 

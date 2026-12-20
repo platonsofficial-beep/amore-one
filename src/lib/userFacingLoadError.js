@@ -18,8 +18,23 @@ export function isLoadFailureMessage(value) {
   return isTechnicalErrorText(value) || isPlainLoadFailure(value)
 }
 
+// Whole sentences per subject: an English subject dropped into the Greek
+// template read «Δεν φορτώθηκε the schedule». Unknown subjects (already
+// localized by the caller) keep the template.
+const LOAD_ERROR_BY_SUBJECT = {
+  'the schedule': "Couldn't load the schedule. Check your connection and try again.",
+  operations: "Couldn't load operations. Check your connection and try again.",
+  'task templates': "Couldn't load task templates. Check your connection and try again.",
+  insights: "Couldn't load insights. Check your connection and try again.",
+  suppliers: "Couldn't load suppliers. Check your connection and try again.",
+  orders: "Couldn't load orders. Check your connection and try again.",
+  'seating hours': "Couldn't load seating hours. Check your connection and try again.",
+}
+
 export function formatUserFacingLoadError(subject = 'this') {
   const name = `${subject ?? ''}`.trim() || 'this'
+  const sentence = LOAD_ERROR_BY_SUBJECT[name.toLowerCase()]
+  if (sentence) return t(sentence)
   return t("Couldn't load {{name}}. Check your connection and try again.", { name })
 }
 

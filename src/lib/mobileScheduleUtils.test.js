@@ -171,20 +171,77 @@ describe('mobileScheduleUtils', () => {
     const { shouldShowScheduleDraftChangesBanner } = await import('./mobileScheduleUtils')
 
     expect(shouldShowScheduleDraftChangesBanner({
+      canEditSchedule: true,
       hasUnpublishedChanges: true,
       isWeekPublished: true,
       isCompactLandscape: true,
     })).toBe(false)
     expect(shouldShowScheduleDraftChangesBanner({
+      canEditSchedule: true,
       hasUnpublishedChanges: true,
       isWeekPublished: true,
       isCompactLandscape: false,
     })).toBe(true)
     expect(shouldShowScheduleDraftChangesBanner({
+      canEditSchedule: true,
       hasUnpublishedChanges: false,
       isWeekPublished: true,
       isCompactLandscape: false,
     })).toBe(false)
+  })
+
+  it('never shows draft banners to staff, on any screen', async () => {
+    const {
+      shouldShowScheduleDraftBanner,
+      shouldShowScheduleDraftChangesBanner,
+    } = await import('./mobileScheduleUtils')
+
+    // Tablet/desktop staff (canEditSchedule false) match the phone:
+    // no «Draft schedule — Only managers can see this» banner.
+    expect(shouldShowScheduleDraftBanner({ canEditSchedule: false, isWeekPublished: false })).toBe(false)
+    expect(shouldShowScheduleDraftBanner({ canEditSchedule: true, isWeekPublished: false })).toBe(true)
+    expect(shouldShowScheduleDraftBanner({ canEditSchedule: true, isWeekPublished: true })).toBe(false)
+    expect(shouldShowScheduleDraftChangesBanner({
+      canEditSchedule: false,
+      hasUnpublishedChanges: true,
+      isWeekPublished: true,
+      isCompactLandscape: false,
+    })).toBe(false)
+    // Safe default: unknown role gets no draft banner.
+    expect(shouldShowScheduleDraftBanner({ isWeekPublished: false })).toBe(false)
+    expect(shouldShowScheduleDraftChangesBanner({
+      hasUnpublishedChanges: true,
+      isWeekPublished: true,
+    })).toBe(false)
+  })
+
+  it('words the publication pill by role', async () => {
+    const {
+      resolveSchedulePublicationBadgeState,
+      resolveSchedulePublicationLabelKey,
+    } = await import('./mobileScheduleUtils')
+
+    expect(resolveSchedulePublicationLabelKey({ canEditSchedule: true, isWeekPublished: false }))
+      .toBe('Draft schedule')
+    expect(resolveSchedulePublicationLabelKey({
+      canEditSchedule: true, isWeekPublished: true, hasUnpublishedChanges: true,
+    })).toBe('Draft changes')
+    expect(resolveSchedulePublicationLabelKey({ canEditSchedule: true, isWeekPublished: true }))
+      .toBe('Published')
+    // Staff: phone wording, draft changes invisible.
+    expect(resolveSchedulePublicationLabelKey({ canEditSchedule: false, isWeekPublished: false }))
+      .toBe('Schedule not published')
+    expect(resolveSchedulePublicationLabelKey({
+      canEditSchedule: false, isWeekPublished: true, hasUnpublishedChanges: true,
+    })).toBe('Published')
+    expect(resolveSchedulePublicationBadgeState({
+      canEditSchedule: false, isWeekPublished: true, hasUnpublishedChanges: true,
+    })).toBe('published')
+    expect(resolveSchedulePublicationBadgeState({
+      canEditSchedule: true, isWeekPublished: true, hasUnpublishedChanges: true,
+    })).toBe('pending')
+    expect(resolveSchedulePublicationBadgeState({ canEditSchedule: false, isWeekPublished: false }))
+      .toBe('draft')
   })
 
   it('uses a single-line time separator on compact landscape cards', async () => {

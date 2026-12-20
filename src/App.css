@@ -221,6 +221,27 @@
   line-height: 1;
 }
 
+/* Staff/host sign out pinned to the sidebar foot. The nav list scrolls
+   inside the sidebar so the button stays visible and tappable in the
+   short landscape rail without covering the last nav item. */
+.app-shell.is-host-account:not(.is-mobile-shell) .nav-links,
+.app-shell.is-staff-account:not(.is-mobile-shell) .nav-links {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.sidebar-signout-btn {
+  margin-top: auto;
+  flex: 0 0 auto;
+  background: var(--one-surface-muted);
+}
+
+.sidebar-signout-btn:hover {
+  background: var(--one-gold-soft);
+}
+
 .module-section-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -53090,6 +53111,33 @@ summary:focus-visible {
     min-width: 44px;
   }
 
+  /* Sign out keeps its word under the icon in the rail: an unlabelled
+     power glyph is too easy to miss when it is the only way out. */
+  .app-shell.is-host-account:not(.is-mobile-shell) .sidebar-signout-btn,
+  .app-shell.is-staff-account:not(.is-mobile-shell) .sidebar-signout-btn {
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 2px;
+    min-height: 52px;
+  }
+
+  .app-shell.is-host-account:not(.is-mobile-shell) .sidebar-signout-btn > span:last-child,
+  .app-shell.is-staff-account:not(.is-mobile-shell) .sidebar-signout-btn > span:last-child {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
+    text-align: center;
+    font-size: 0.56rem;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+  }
+
   .app-shell.is-personal-view:not(.is-mobile-shell) .main-panel {
     padding: 8px 10px;
     gap: 8px;
@@ -55450,8 +55498,11 @@ summary:focus-visible {
 .manager-portrait-reservations .manager-portrait-day-metrics {
   grid-column: 1 / -1;
 }
-/* The floating ?/bell sit above the banner, not beside this header, so the
-   header's reserved right padding only squeezed Add into the middle. */
+/* The floating chat/?/bell sit above this header (the content top padding
+   already clears them), so the reserved right padding from helpMode.css
+   only squeezed the metrics row and the create buttons into ~218px on a
+   390px phone. The has-header-chat selector must outrank that reserve. */
+.app-shell.is-mobile-shell.has-header-chat .manager-portrait-reservations .manager-portrait-screen-header,
 .app-shell.is-mobile-shell .manager-portrait-reservations .manager-portrait-screen-header,
 .mobile-manager-app .manager-portrait-reservations .manager-portrait-screen-header,
 .manager-portrait-reservations .manager-portrait-screen-header {
@@ -55463,17 +55514,27 @@ summary:focus-visible {
   text-overflow: ellipsis;
   font-size: clamp(0.78rem, 3.6vw, 0.85rem);
 }
+/* Busy nights (120 guests, 25/49 tables…) must wrap to a second line
+   instead of clipping the last word («μέσα» / inside). Each metric stays
+   whole: icon + number + word never break mid-word. */
 .manager-portrait-reservations .manager-portrait-day-metrics.host-queue-service-summary {
-  flex-wrap: nowrap;
-  white-space: nowrap;
-  gap: 0 8px;
+  flex-wrap: wrap;
+  white-space: normal;
+  justify-content: flex-start;
+  gap: 2px 10px;
   font-size: clamp(0.7rem, 3.3vw, 0.85rem);
 }
 .manager-portrait-reservations .manager-portrait-day-metrics .host-queue-metric {
   gap: 2px;
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 .manager-portrait-reservations .manager-portrait-day-metrics .host-queue-metric-label {
   font-size: 0.85em;
+  color: var(--one-text-muted);
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 /* Host portrait reuses the owner list but sits outside the owner shell's
    16px side padding; give it the same breathing room. */

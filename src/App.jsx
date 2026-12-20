@@ -670,6 +670,9 @@ import {
   isMobileScheduleCompactLandscape,
   shouldUseShortScheduleDayNames,
   shouldFillScheduleGridWidth,
+  resolveSchedulePublicationBadgeState,
+  resolveSchedulePublicationLabelKey,
+  shouldShowScheduleDraftBanner,
   shouldShowScheduleDraftChangesBanner,
   shouldUseFluidScheduleDayColumns,
   SCHEDULE_GRID_COMPACT_MIN_DAY_COLUMN_WIDTH,
@@ -4417,9 +4420,18 @@ function ScheduleView({
     employees,
   }), [employees, visibleWeekShifts, weekSummary.totalHours])
 
-  const schedulePublicationLabel = isWeekPublished
-    ? (hasUnpublishedChanges ? t("Draft changes") : t('Published'))
-    : t("Draft schedule")
+  // Staff wording matches the phone («Schedule not published»); the draft
+  // wording is for schedulers only, on every screen size.
+  const schedulePublicationLabel = t(resolveSchedulePublicationLabelKey({
+    canEditSchedule,
+    isWeekPublished,
+    hasUnpublishedChanges,
+  }))
+  const schedulePublicationBadgeState = resolveSchedulePublicationBadgeState({
+    canEditSchedule,
+    isWeekPublished,
+    hasUnpublishedChanges,
+  })
 
   const employeeWeekScheduleView = useMemo(
     () => buildEmployeeWeekScheduleView({
@@ -5907,7 +5919,7 @@ function ScheduleView({
           {renderScheduleExitButton()}
         </div>
         <span
-          className={`schedule-status-badge mobile-manager-schedule-status ${isWeekPublished ? (hasUnpublishedChanges ? 'pending' : 'published') : 'draft'}`}
+          className={`schedule-status-badge mobile-manager-schedule-status ${schedulePublicationBadgeState}`}
         >
           {schedulePublicationLabel}
         </span>
@@ -5992,7 +6004,7 @@ function ScheduleView({
           onOpen={onOpenRequestLeave}
         />
 
-        <span className={`schedule-status-badge schedule-header-control-surface ${isWeekPublished ? (hasUnpublishedChanges ? 'pending' : 'published') : 'draft'}`}>
+        <span className={`schedule-status-badge schedule-header-control-surface ${schedulePublicationBadgeState}`}>
           {schedulePublicationLabel}
         </span>
 
@@ -6067,6 +6079,7 @@ function ScheduleView({
       {scheduleHeader}
 
       {shouldShowScheduleDraftChangesBanner({
+        canEditSchedule,
         hasUnpublishedChanges,
         isWeekPublished,
         isCompactLandscape: isScheduleCompactLandscape,
@@ -6076,7 +6089,7 @@ function ScheduleView({
         </div>
       ) : null}
 
-      {!isWeekPublished ? (
+      {shouldShowScheduleDraftBanner({ canEditSchedule, isWeekPublished }) ? (
         <div className="staff-status-banner schedule-draft-banner schedule-workspace-banner">
           <strong>{t("Draft schedule")}</strong>
           <span>{t("Only managers can see this until published.")}</span>
@@ -26634,6 +26647,23 @@ function App() {
             </button>
           ))}
         </nav>
+
+        {/* Staff/host on a landscape phone get this desktop shell with the
+            topbar hidden on Schedule, so the account menu (and its sign
+            out) never renders. A sidebar sign out keeps logout reachable
+            in every orientation; sticky CSS keeps it visible in the rail. */}
+        {isStaffHostAccount ? (
+          <button
+            type="button"
+            className="nav-link sidebar-signout-btn"
+            aria-label={t("Sign out")}
+            title={t("Sign out")}
+            onClick={handleMobileSignOut}
+          >
+            <span className="nav-icon" aria-hidden="true">⏻</span>
+            <span>{t("Sign out")}</span>
+          </button>
+        ) : null}
       </aside>
       ) : null}
 

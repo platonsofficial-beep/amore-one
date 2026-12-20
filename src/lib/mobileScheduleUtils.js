@@ -117,13 +117,58 @@ export function shouldFillScheduleGridWidth({
   return viewportWidth >= 760
 }
 
-/** Phone/tablet landscape already shows a Draft changes pill, so the banner is redundant. */
+/**
+ * Phone/tablet landscape already shows a Draft changes pill, so the banner is
+ * redundant there. Staff never see it on any screen: unpublished changes are
+ * a scheduler matter, and staff only ever receive published shifts.
+ */
 export function shouldShowScheduleDraftChangesBanner({
+  canEditSchedule = false,
   hasUnpublishedChanges = false,
   isWeekPublished = false,
   isCompactLandscape = false,
 } = {}) {
-  return Boolean(hasUnpublishedChanges && isWeekPublished && !isCompactLandscape)
+  return Boolean(canEditSchedule && hasUnpublishedChanges && isWeekPublished && !isCompactLandscape)
+}
+
+/**
+ * The «Draft schedule — Only managers can see this» banner is for schedulers
+ * only. On the phone staff see «Schedule not published» instead; tablet and
+ * desktop must match, so staff never get the draft banner.
+ */
+export function shouldShowScheduleDraftBanner({
+  canEditSchedule = false,
+  isWeekPublished = false,
+} = {}) {
+  return Boolean(canEditSchedule && !isWeekPublished)
+}
+
+/**
+ * Header status pill wording by role. Schedulers see draft / draft changes /
+ * published. Staff see only what applies to them: published, or not published
+ * yet (the same words as the phone schedule). Draft changes stay invisible.
+ */
+export function resolveSchedulePublicationLabelKey({
+  canEditSchedule = false,
+  isWeekPublished = false,
+  hasUnpublishedChanges = false,
+} = {}) {
+  if (!canEditSchedule) {
+    return isWeekPublished ? 'Published' : 'Schedule not published'
+  }
+  if (!isWeekPublished) return 'Draft schedule'
+  return hasUnpublishedChanges ? 'Draft changes' : 'Published'
+}
+
+/** Pill colour state matching resolveSchedulePublicationLabelKey. */
+export function resolveSchedulePublicationBadgeState({
+  canEditSchedule = false,
+  isWeekPublished = false,
+  hasUnpublishedChanges = false,
+} = {}) {
+  if (!isWeekPublished) return 'draft'
+  if (canEditSchedule && hasUnpublishedChanges) return 'pending'
+  return 'published'
 }
 
 /** En dash keeps the range on one card line. Desktop keeps the spaced hyphen. */
