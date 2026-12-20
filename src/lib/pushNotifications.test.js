@@ -204,6 +204,69 @@ describe('push notification helpers', () => {
       .toBe('Για σήμερα · 1 βήμα')
   })
 
+  it('localizes every live stored template into Greek', () => {
+    setLocale('el')
+    const cases = [
+      [{ type: 'attendance_unscheduled_clock_out', title: 'Unscheduled clock-out', body: 'Maria clocked out at 23:10 (not on the schedule).' },
+        { title: 'Λήξη βάρδιας εκτός προγράμματος', body: 'Ο/Η Maria έκανε λήξη βάρδιας στις 23:10 (δεν ήταν στο πρόγραμμα).' }],
+      [{ type: 'attendance_exception', title: 'Attendance needs review', body: 'Maria: missed clock out' },
+        { title: 'Παρουσία για έλεγχο', body: 'Maria: Ξέχασε λήξη βάρδιας' }],
+      [{ type: 'announcement', title: 'Announcement', body: 'New announcement' },
+        { title: 'Ανακοίνωση', body: 'Νέα ανακοίνωση' }],
+      [{ type: 'chat_message', title: 'New message', body: 'Γεια σας' },
+        { title: 'Νέο μήνυμα', body: 'Γεια σας' }],
+      [{ type: 'checklist_assigned', title: 'Checklist: Opening', body: 'You have checklist steps to complete.' },
+        { title: 'Λίστα ελέγχου: Opening', body: 'Έχεις βήματα λίστας ελέγχου να ολοκληρώσεις.' }],
+      [{ type: 'schedule_published', title: 'Schedule published', body: 'The rota for 21 Dec – 27 Dec is published.' },
+        { title: 'Το πρόγραμμα δημοσιεύτηκε', body: 'Το πρόγραμμα 21 Δεκ – 27 Δεκ δημοσιεύτηκε.' }],
+      [{ type: 'task_assigned', title: 'Prep the bar', body: 'Due 20 Dec 17:00' },
+        { title: 'Prep the bar', body: 'Έως 20 Δεκ 17:00' }],
+      [{ type: 'task_assigned', title: 'Task assigned', body: 'New task assigned to you.' },
+        { title: 'Σου ανατέθηκε εργασία', body: 'Σου ανατέθηκε νέα εργασία.' }],
+      [{ type: 'clockin_reminder_20', title: 'Shift starting soon', body: 'Your shift starts at 18:00. Tap to clock in.' },
+        { title: 'Η βάρδιά σου ξεκινάει σύντομα', body: 'Η βάρδιά σου ξεκινάει στις 18:00. Πάτα για έναρξη βάρδιας.' }],
+      [{ type: 'clockin_reminder_20_manager', title: 'Shift starting soon', body: 'Maria starts at 18:00 and has not clocked in yet.' },
+        { title: 'Βάρδια ξεκινάει σύντομα', body: 'Ο/Η Maria ξεκινάει στις 18:00 και δεν έχει κάνει ακόμα έναρξη βάρδιας.' }],
+      [{ type: 'clockin_reminder_10', title: 'Shift starting in 10 minutes', body: 'Your shift starts at 18:00. Tap to clock in.' },
+        { title: 'Η βάρδιά σου ξεκινάει σε 10 λεπτά', body: 'Η βάρδιά σου ξεκινάει στις 18:00. Πάτα για έναρξη βάρδιας.' }],
+      [{ type: 'hours_review_digest', title: 'Hours to review', body: '3 attendance items from yesterday need review.' },
+        { title: 'Ώρες για έλεγχο', body: '3 εγγραφές παρουσίας από χθες θέλουν έλεγχο.' }],
+      [{ type: 'hours_review_digest', title: 'Hours to review', body: '1 attendance item from yesterday need review.' },
+        { title: 'Ώρες για έλεγχο', body: '1 εγγραφή παρουσίας από χθες θέλει έλεγχο.' }],
+      [{ type: 'reservation_created', title: 'New reservation request', body: 'Nikos Papas · 4 guests · 20 Dec 19:30' },
+        { title: 'Νέο αίτημα κράτησης', body: 'Nikos Papas · 4 άτομα · 20 Δεκ 19:30' }],
+      [{ type: 'reservation_created', title: 'New reservation confirmed', body: 'Nikos Papas · 1 guests · 20 Dec 19:30' },
+        { title: 'Νέα κράτηση επιβεβαιώθηκε', body: 'Nikos Papas · 1 άτομο · 20 Δεκ 19:30' }],
+    ]
+    for (const [item, expected] of cases) {
+      expect(localizeNotificationText(item)).toEqual(expected)
+    }
+  })
+
+  it('localizes stored Greek templates back into English', () => {
+    setLocale('en')
+    const cases = [
+      [{ type: 'schedule_published', title: 'Το πρόγραμμα δημοσιεύτηκε', body: 'Το πρόγραμμα 21 Δεκ – 27 Δεκ δημοσιεύτηκε.' },
+        { title: 'Schedule published', body: 'The rota for 21 Dec – 27 Dec is published.' }],
+      [{ type: 'task_assigned', title: 'Prep the bar', body: 'Έως 20 Δεκ 17:00' },
+        { title: 'Prep the bar', body: 'Due 20 Dec 17:00' }],
+      [{ type: 'clockin_reminder_20_manager', title: 'Βάρδια ξεκινάει σύντομα', body: 'Maria ξεκινάει στις 18:00 και δεν έχει κάνει ακόμα έναρξη βάρδιας.' },
+        { title: 'A shift is starting soon', body: 'Maria starts at 18:00 and has not clocked in yet.' }],
+      [{ type: 'attendance_exception', title: 'Παρουσία για έλεγχο', body: 'Maria: Ξέχασε λήξη βάρδιας' },
+        { title: 'Attendance needs review', body: 'Maria: Missed clock out' }],
+      [{ type: 'reservation_created', title: 'Νέο αίτημα κράτησης', body: 'Nikos Papas · 4 άτομα · 20 Δεκ 19:30' },
+        { title: 'New reservation request', body: 'Nikos Papas · 4 guests · 20 Dec 19:30' }],
+      [{ type: 'checklist_assigned', title: 'Λίστα ελέγχου', body: 'Έχεις βήματα λίστας ελέγχου να ολοκληρώσεις.' },
+        { title: 'Checklist', body: 'You have checklist steps to complete.' }],
+    ]
+    for (const [item, expected] of cases) {
+      expect(localizeNotificationText(item)).toEqual(expected)
+    }
+    // Typed content is never re-worded, whichever language it is in.
+    expect(localizeNotificationText({ type: 'chat_message', title: 'Maria · #bar', body: 'Τα λέμε στις 18:00' }))
+      .toEqual({ title: 'Maria · #bar', body: 'Τα λέμε στις 18:00' })
+  })
+
   it('builds the open url and reads the notif id', () => {
     expect(buildNotificationOpenUrl('/', 'abc')).toBe('/?notif=abc')
     expect(buildNotificationOpenUrl('/team?week=1', 'abc')).toBe('/team?week=1&notif=abc')

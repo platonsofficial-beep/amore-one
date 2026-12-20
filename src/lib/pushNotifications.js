@@ -338,14 +338,66 @@ export function deniedNotificationHelp() {
  */
 const NOTIFICATION_TITLE_KEYS = {
   'New Time clock request': 'New Time clock request',
+  'Νέο αίτημα ρολογιού': 'New Time clock request',
   'Time clock request': 'Time clock request',
+  'Αίτημα ρολογιού': 'Time clock request',
   'Hours to review': 'Hours to review',
+  'Ώρες για έλεγχο': 'Hours to review',
   'Urgent announcement': 'Urgent announcement',
+  'Επείγουσα ανακοίνωση': 'Urgent announcement',
   'New announcement': 'New announcement',
+  'Νέα ανακοίνωση': 'New announcement',
+  'Announcement': 'Announcement',
+  'Ανακοίνωση': 'Announcement',
   'New task': 'New task',
+  'Νέα εργασία': 'New task',
   'New task for you': 'New task for you',
+  'Νέα εργασία για εσένα': 'New task for you',
   'Online reservation': 'Online reservation',
+  'Online κράτηση': 'Online reservation',
   'Schedule published': 'Schedule published',
+  'Το πρόγραμμα δημοσιεύτηκε': 'Schedule published',
+  'Unscheduled clock-out': 'Unscheduled clock-out',
+  'Λήξη βάρδιας εκτός προγράμματος': 'Unscheduled clock-out',
+  'Attendance needs review': 'Attendance needs review',
+  'Παρουσία για έλεγχο': 'Attendance needs review',
+  'New message': 'New message',
+  'Νέο μήνυμα': 'New message',
+  'Task assigned': 'Task assigned',
+  'Σου ανατέθηκε εργασία': 'Task assigned',
+  'New reservation confirmed': 'New reservation confirmed',
+  'Νέα κράτηση επιβεβαιώθηκε': 'New reservation confirmed',
+  'New reservation request': 'New reservation request',
+  'Νέο αίτημα κράτησης': 'New reservation request',
+  'Shift starting in 10 minutes': 'Shift starting in 10 minutes',
+  'Η βάρδιά σου ξεκινάει σε 10 λεπτά': 'Shift starting in 10 minutes',
+}
+
+const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const MONTHS_EL = ['Ιαν', 'Φεβ', 'Μαρ', 'Απρ', 'Μαΐ', 'Ιουν', 'Ιουλ', 'Αυγ', 'Σεπ', 'Οκτ', 'Νοε', 'Δεκ']
+
+// '20 Dec' / '20 Δεκ' in whichever language the app is showing now.
+function localizeDayLabel(day, monthName) {
+  const enIndex = MONTHS_EN.indexOf(monthName)
+  const monthIndex = enIndex >= 0 ? enIndex : MONTHS_EL.indexOf(monthName)
+  if (monthIndex < 0) return `${day} ${monthName}`
+  return new Date(Date.UTC(2024, monthIndex, Number(day)))
+    .toLocaleDateString(uiLocale('en-GB'), { day: 'numeric', month: 'short', timeZone: 'UTC' })
+}
+
+const EXCEPTION_KIND_KEYS = {
+  'missed clock out': 'Missed clock out',
+  'Ξέχασε λήξη βάρδιας': 'Missed clock out',
+  'outside clock in': 'Outside clock in',
+  'Έναρξη βάρδιας εκτός σημείου': 'Outside clock in',
+  'outside clock out': 'Outside clock out',
+  'Λήξη βάρδιας εκτός σημείου': 'Outside clock out',
+  'edit request': 'Time change',
+  'Αλλαγή ώρας': 'Time change',
+}
+
+function localizeStoredName(name) {
+  return name === 'A team member' || name === 'Ένα μέλος της ομάδας' ? t('A team member') : name
 }
 
 export function localizeNotificationText(item) {
@@ -355,37 +407,101 @@ export function localizeNotificationText(item) {
   let localizedBody = body
 
   const clockIn = /^(.+) hasn't clocked in$/.exec(title)
+    || /^Ο\/Η (.+) δεν έχει κάνει έναρξη βάρδιας$/.exec(title)
   if (clockIn) {
-    localizedTitle = t("{{name}} hasn't clocked in", { name: clockIn[1] })
+    localizedTitle = t("{{name}} hasn't clocked in", { name: localizeStoredName(clockIn[1]) })
+  } else if (title === 'Shift starting soon' || title === 'Η βάρδιά σου ξεκινάει σύντομα'
+    || title === 'Βάρδια ξεκινάει σύντομα') {
+    // Same English title for the employee and the manager heads-up;
+    // Greek tells them apart, so the type decides.
+    localizedTitle = item?.type === 'clockin_reminder_20_manager'
+      ? t('A shift is starting soon')
+      : t('Shift starting soon')
   } else if (NOTIFICATION_TITLE_KEYS[title]) {
     localizedTitle = t(NOTIFICATION_TITLE_KEYS[title])
   } else {
-    const checklist = /^Checklist: (.+)$/.exec(title)
+    const checklist = /^Checklist: (.+)$/.exec(title) || /^Λίστα ελέγχου: (.+)$/.exec(title)
     const newTaskDept = /^New task for (.+)$/.exec(title)
     if (checklist) localizedTitle = t('Checklist: {{name}}', { name: checklist[1] })
+    else if (title === 'Λίστα ελέγχου') localizedTitle = t('Checklist: {{name}}', { name: t('Checklist') }).replace(/:.*$/, '')
     else if (newTaskDept) localizedTitle = t('New task for {{name}}', { name: translateKnownLabel(newTaskDept[1]) })
   }
 
   const shiftStarted = /^Shift started at (\d{1,2}:\d{2}), (\d+) min ago\.?$/.exec(body)
+    || /^Η βάρδια ξεκίνησε στις (\d{1,2}:\d{2}), πριν από (\d+) λεπτά\.$/.exec(body)
   const dueAt = /^(.+) · due (\d{1,2}:\d{2})$/.exec(body)
+    || /^(.+) · έως (\d{1,2}:\d{2})$/.exec(body)
+  const dueDay = /^Due (\d{1,2}) (\w{3}) (\d{1,2}:\d{2})$/.exec(body)
+    || /^Έως (\d{1,2}) (\S{3,4}) (\d{1,2}:\d{2})$/.exec(body)
   const checklistBody = /^For today · (\d+) steps?$/.exec(body)
+    || /^Για σήμερα · (\d+) βήμα(?:τα)?$/.exec(body)
   const hoursUnscheduled = /^(.+) worked (\d{1,2}:\d{2})–(\d{1,2}:\d{2}) without a scheduled shift\. Tap to accept or decline\.$/.exec(body)
+    || /^(?:Ο\/Η )?(.+) δούλεψε (\d{1,2}:\d{2})–(\d{1,2}:\d{2}) χωρίς προγραμματισμένη βάρδια\. Πάτα για αποδοχή ή απόρριψη\.$/.exec(body)
   const hoursDigest = /^(\d+) entries for (\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \((\d+) unscheduled\)$/.exec(body)
-  if (body === 'Announcement') {
+    || /^(\d+) εγγραφ(?:ή|ές) για (\d{1,2}) (\S{3,4}) \((\d+) χωρίς πρόγραμμα\)$/.exec(body)
+  const unscheduledOut = /^(.+) clocked out at (\d{1,2}:\d{2}) \(not on the schedule\)\.$/.exec(body)
+    || /^(.+) έκανε λήξη βάρδιας στις (\d{1,2}:\d{2}) \(δεν ήταν στο πρόγραμμα\)\.$/.exec(body)
+  const scheduleBody = /^The rota for (\d{1,2}) (\w{3}) – (\d{1,2}) (\w{3}) is published\.$/.exec(body)
+    || /^Το πρόγραμμα (\d{1,2}) (\S{3,4}) – (\d{1,2}) (\S{3,4}) δημοσιεύτηκε\.$/.exec(body)
+  const shiftSoon = /^Your shift starts at (\d{1,2}:\d{2})\. Tap to clock in\.$/.exec(body)
+    || /^Η βάρδιά σου ξεκινάει στις (\d{1,2}:\d{2})\. Πάτα για έναρξη βάρδιας\.$/.exec(body)
+  const managerSoon = /^(.+) starts at (\d{1,2}:\d{2}) and has not clocked in yet\.$/.exec(body)
+    || /^(.+) ξεκινάει στις (\d{1,2}:\d{2}) και δεν έχει κάνει ακόμα έναρξη βάρδιας\.$/.exec(body)
+  const digest = /^(\d+) attendance items? from yesterday need review\.$/.exec(body)
+    || /^(\d+) εγγραφ(?:ή παρουσίας από χθες θέλει|ές παρουσίας από χθες θέλουν) έλεγχο\.$/.exec(body)
+  const reservationBody = /^(.+) · (\d+) guests · (\d{1,2}) (\w{3}) (\d{1,2}:\d{2})$/.exec(body)
+    || /^(.+) · (\d+) άτομ(?:ο|α) · (\d{1,2}) (\S{3,4}) (\d{1,2}:\d{2})$/.exec(body)
+  const exceptionBody = /^(.+): (.+)$/.exec(body)
+
+  if (body === 'Announcement' || body === 'Ανακοίνωση') {
     localizedBody = t('Announcement')
+  } else if (body === 'New announcement' || body === 'Νέα ανακοίνωση') {
+    localizedBody = t('New announcement')
+  } else if (body === 'You have checklist steps to complete.'
+    || body === 'Έχεις βήματα λίστας ελέγχου να ολοκληρώσεις.') {
+    localizedBody = t('You have checklist steps to complete.')
+  } else if (body === 'New task assigned to you.' || body === 'Σου ανατέθηκε νέα εργασία.') {
+    localizedBody = t('New task assigned to you.')
+  } else if (unscheduledOut) {
+    localizedBody = t('{{name}} clocked out at {{time}} (not on the schedule).', {
+      name: localizeStoredName(unscheduledOut[1]),
+      time: unscheduledOut[2],
+    })
+  } else if (scheduleBody) {
+    localizedBody = t('The rota for {{range}} is published.', {
+      range: `${localizeDayLabel(scheduleBody[1], scheduleBody[2])} – ${localizeDayLabel(scheduleBody[3], scheduleBody[4])}`,
+    })
+  } else if (shiftSoon) {
+    localizedBody = t('Your shift starts at {{time}}. Tap to clock in.', { time: shiftSoon[1] })
+  } else if (managerSoon) {
+    localizedBody = t('{{name}} starts at {{time}} and has not clocked in yet.', {
+      name: localizeStoredName(managerSoon[1]),
+      time: managerSoon[2],
+    })
+  } else if (digest) {
+    localizedBody = t('{{count}} attendance item from yesterday need review.', {
+      count: Number(digest[1]),
+    })
+  } else if (reservationBody) {
+    localizedBody = t('{{name}} · {{count}} guests · {{day}}', {
+      name: reservationBody[1],
+      count: Number(reservationBody[2]),
+      day: `${localizeDayLabel(reservationBody[3], reservationBody[4])} ${reservationBody[5]}`,
+    })
+  } else if (dueDay) {
+    localizedBody = t('Due {{day}}', {
+      day: `${localizeDayLabel(dueDay[1], dueDay[2])} ${dueDay[3]}`,
+    })
   } else if (hoursUnscheduled) {
     localizedBody = t('{{name}} worked {{from}}–{{to}} without a scheduled shift. Tap to accept or decline.', {
-      name: hoursUnscheduled[1] === 'A team member' ? t('A team member') : hoursUnscheduled[1],
+      name: localizeStoredName(hoursUnscheduled[1]),
       from: hoursUnscheduled[2],
       to: hoursUnscheduled[3],
     })
   } else if (hoursDigest) {
-    const monthIndex = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].indexOf(hoursDigest[3])
-    const dayLabel = new Date(Date.UTC(2024, monthIndex, Number(hoursDigest[2])))
-      .toLocaleDateString(uiLocale('en-GB'), { day: 'numeric', month: 'short', timeZone: 'UTC' })
     localizedBody = t('{{count}} entries for {{day}} ({{unscheduled}} unscheduled)', {
       count: Number(hoursDigest[1]),
-      day: dayLabel,
+      day: localizeDayLabel(hoursDigest[2], hoursDigest[3]),
       unscheduled: Number(hoursDigest[4]),
     })
   } else if (shiftStarted) {
@@ -397,6 +513,9 @@ export function localizeNotificationText(item) {
     localizedBody = t('{{title}} · due {{time}}', { title: dueAt[1], time: dueAt[2] })
   } else if (checklistBody) {
     localizedBody = t('For today · {{count}} step', { count: Number(checklistBody[1]) })
+  } else if (item?.type === 'attendance_exception' && exceptionBody
+    && EXCEPTION_KIND_KEYS[exceptionBody[2]]) {
+    localizedBody = `${localizeStoredName(exceptionBody[1])}: ${t(EXCEPTION_KIND_KEYS[exceptionBody[2]])}`
   }
 
   return { title: localizedTitle, body: localizedBody }

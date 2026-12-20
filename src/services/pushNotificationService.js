@@ -2,6 +2,7 @@ import { explainBeforePermission } from '../lib/permissionNotice'
 import '../components/privacy/privacy.css'
 import { supabase } from '../lib/supabaseClient'
 import { urlBase64ToUint8Array } from '../lib/pushNotifications'
+import { syncUiLocale } from './uiLocaleService'
 
 const NOTIFICATION_COLUMNS = 'id,type,title,body,url,data,created_at,read_at'
 const PREFERENCE_COLUMNS = 'type,push_enabled,inapp_enabled,quiet_enabled,quiet_start,quiet_end,timezone'
@@ -85,6 +86,9 @@ export async function enableWebPush({ workspaceId, requestPermission = true }) {
   }
 
   const id = await registerPushSubscription({ workspaceId, subscription })
+  // The database writes push text in the reader's language; make sure it
+  // knows this person's language before the first push can arrive.
+  syncUiLocale()
   return { ok: true, permission: 'granted', subscription, id }
 }
 
