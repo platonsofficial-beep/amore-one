@@ -15,7 +15,10 @@ export function HostLoadNotice({
   if (!raw) return null
 
   const failed = isHostLoadFailureMessage(raw)
-  const text = failed ? (formatHostLoadError(raw) || HOST_LOAD_FAILED_COPY) : raw
+  // The stored failure copy is the English sentinel ("Couldn't load");
+  // translate at render so the banner matches the Retry button's language.
+  // Unknown server text falls through t() unchanged.
+  const text = failed ? t(formatHostLoadError(raw) || HOST_LOAD_FAILED_COPY) : raw
 
   return (
     <div

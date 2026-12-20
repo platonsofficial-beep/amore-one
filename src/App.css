@@ -55509,10 +55509,22 @@ summary:focus-visible {
   padding-right: 0;
 }
 .manager-portrait-reservations .manager-portrait-day-summary {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* Full sentence, never ellipsis-truncated: the load-failed line
+     («Η σύνοψη σέρβις φαίνεται όταν φορτώσουν οι κρατήσεις.») wraps
+     to a second line on 360/390px phones instead of clipping. */
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: break-word;
   font-size: clamp(0.78rem, 3.6vw, 0.85rem);
+}
+/* Split-layout twin of the day-summary line: same full-sentence wrap,
+   never ellipsis-truncated. */
+.mobile-host-reservations .host-queue-list-metrics:not(.host-queue-service-summary) {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: break-word;
 }
 /* Busy nights (120 guests, 25/49 tables…) must wrap to a second line
    instead of clipping the last word («μέσα» / inside). Each metric stays

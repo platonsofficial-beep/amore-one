@@ -622,7 +622,7 @@ export function buildHostQueueEmptyState({
 } = {}) {
   if (loadFailed) {
     return {
-      title: "Couldn't load reservations",
+      title: t("Couldn't load reservations"),
       copy: t("Retry to load the queue. An empty list is not confirmed."),
       showClearFilters: false,
       loadFailed: true,

@@ -57,7 +57,7 @@ export function MobileManagerApp({
   const [isTakeOpen, setIsTakeOpen] = useState(false)
   const noticeBanner = noticeMessage ? (
     <div className="mobile-notice-banner auth-banner auth-banner-error" role="alert">
-      <p>{noticeMessage}</p>
+      <p>{t(noticeMessage)}</p>
       {onDismissNotice ? (
         <button type="button" className="mobile-notice-dismiss" onClick={onDismissNotice} aria-label={t("Dismiss")}>
           ✕

@@ -12769,7 +12769,7 @@ function MobileReservationsHostShellBody({
     return (
       <div className="host-station-error-boundary" role="alert">
         <h3>{t("Host Station could not load.")}</h3>
-        <p>{formatHostLoadError(publishedLayoutLoadError) || "Couldn't load"}</p>
+        <p>{t(formatHostLoadError(publishedLayoutLoadError) || "Couldn't load")}</p>
         <div className="host-station-error-actions">
           <button type="button" className="host-station-error-retry" onClick={() => reload()}>
             {t("Retry")}

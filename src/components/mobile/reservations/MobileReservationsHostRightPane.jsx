@@ -42,7 +42,7 @@ export function MobileReservationsHostRightPane({
     return (
       <div className="mobile-host-reservations-right-pane">
         <div className="host-station-error-boundary" role="alert">
-          <h3>{layoutMessage || "Couldn't load"}</h3>
+          <h3>{t(layoutMessage || "Couldn't load")}</h3>
           <p>{t("The floor plan did not load. This is not an empty layout.")}</p>
           {typeof onRetryLayout === 'function' ? (
             <div className="host-station-error-actions">
