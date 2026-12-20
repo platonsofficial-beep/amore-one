@@ -11,9 +11,12 @@ import {
   cleanupPurchaseOrderDocuments,
   previewPurchaseOrderCleanup,
 } from '../../services/stockOrderCleanupService'
-import { t } from '../../i18n/i18n'
+import { t, useLocale } from '../../i18n/i18n'
+import {
+  isPurchaseOrderCleanupConfirmPhrase,
+  purchaseOrderCleanupConfirmPhrase,
+} from '../../lib/stockOrderCleanupPhrase'
 
-export const PURCHASE_ORDER_CLEANUP_CONFIRM_PHRASE = 'DELETE PURCHASE ORDERS'
 
 function friendlyCleanupError(error) {
   if (error instanceof StockOrderCleanupError) {
@@ -50,6 +53,8 @@ export function StockOrderCleanupDialog({
   onCompleted,
 }) {
   const { user, session } = useAuth()
+  const locale = useLocale()
+  const confirmPhrase = purchaseOrderCleanupConfirmPhrase(locale)
   const [phase, setPhase] = useState('loading') // loading | ready | empty | executing | success
   const [preview, setPreview] = useState(null)
   const [result, setResult] = useState(null)
@@ -70,8 +75,8 @@ export function StockOrderCleanupDialog({
   }
 
   const confirmExact = (
-    `${confirmText}` === PURCHASE_ORDER_CLEANUP_CONFIRM_PHRASE
-    || readInputValue(confirmRef) === PURCHASE_ORDER_CLEANUP_CONFIRM_PHRASE
+    isPurchaseOrderCleanupConfirmPhrase(confirmText)
+    || isPurchaseOrderCleanupConfirmPhrase(readInputValue(confirmRef))
   )
   const hasOrders = (preview?.totalOrders ?? 0) > 0
   const showReceiveWarning = (preview?.ordersWithReceive ?? 0) > 0
@@ -160,7 +165,7 @@ export function StockOrderCleanupDialog({
 
     const liveConfirm = readInputValue(confirmRef) || `${confirmText}`.trim()
     const livePassword = syncPasswordFromDom()
-    const liveConfirmExact = liveConfirm === PURCHASE_ORDER_CLEANUP_CONFIRM_PHRASE
+    const liveConfirmExact = isPurchaseOrderCleanupConfirmPhrase(liveConfirm)
 
     if (phase !== 'ready' || !preview || !hasOrders) {
       setError(t('Purchase order preview is not ready yet.'))
@@ -168,7 +173,7 @@ export function StockOrderCleanupDialog({
     }
 
     if (!liveConfirmExact) {
-      setError(t('Type {{phrase}} exactly to continue.', { phrase: PURCHASE_ORDER_CLEANUP_CONFIRM_PHRASE }))
+      setError(t('Type {{phrase}} exactly to continue.', { phrase: confirmPhrase }))
       return
     }
 
@@ -319,11 +324,7 @@ export function StockOrderCleanupDialog({
 
                   <label className="form-field stock-order-cleanup-confirm-field">
                     <span>
-                      Type
-                      {' '}
-                      <strong>{PURCHASE_ORDER_CLEANUP_CONFIRM_PHRASE}</strong>
-                      {' '}
-                      to confirm
+                      {t('Type {{word}} to confirm', { word: confirmPhrase })}
                     </span>
                     <input
                       ref={confirmRef}

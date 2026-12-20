@@ -5,7 +5,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
-import { PURCHASE_ORDER_CLEANUP_CONFIRM_PHRASE, StockOrderCleanupDialog } from './StockOrderCleanupDialog'
+import { StockOrderCleanupDialog } from './StockOrderCleanupDialog'
+import {
+  PURCHASE_ORDER_CLEANUP_CONFIRM_PHRASE,
+  PURCHASE_ORDER_CLEANUP_CONFIRM_PHRASE_EL,
+  isPurchaseOrderCleanupConfirmPhrase,
+  purchaseOrderCleanupConfirmPhrase,
+} from '../../lib/stockOrderCleanupPhrase'
+import { setLocale } from '../../i18n/i18n'
 import { StockOrdersView } from './StockOrdersView'
 import { StockOrderCleanupError } from '../../services/stockOrderCleanupService'
 
@@ -108,6 +115,7 @@ async function fillConfirmAndPassword({
 afterEach(() => {
   document.body.innerHTML = ''
   vi.clearAllMocks()
+  setLocale('en')
 })
 
 beforeEach(() => {
@@ -420,6 +428,33 @@ describe('StockOrderCleanupDialog execution path (P8.16.21a)', () => {
     expect(signInMock).toHaveBeenCalledWith('owner@amore.test', 'autofilled-secret')
     expect(cleanupMock).toHaveBeenCalledTimes(1)
 
+    cleanup()
+  })
+})
+
+
+describe('cleanup confirmation phrase language', () => {
+  it('shows Greek phrase in Greek UI and English phrase in English UI', () => {
+    expect(purchaseOrderCleanupConfirmPhrase('el')).toBe('ΔΙΑΓΡΑΦΗ ΠΑΡΑΓΓΕΛΙΩΝ')
+    expect(purchaseOrderCleanupConfirmPhrase('en')).toBe('DELETE PURCHASE ORDERS')
+  })
+
+  it('accepts either language phrase, rejects anything else', () => {
+    expect(isPurchaseOrderCleanupConfirmPhrase(PURCHASE_ORDER_CLEANUP_CONFIRM_PHRASE_EL)).toBe(true)
+    expect(isPurchaseOrderCleanupConfirmPhrase(PURCHASE_ORDER_CLEANUP_CONFIRM_PHRASE)).toBe(true)
+    expect(isPurchaseOrderCleanupConfirmPhrase('delete purchase orders')).toBe(false)
+    expect(isPurchaseOrderCleanupConfirmPhrase('')).toBe(false)
+  })
+
+  it('renders the Greek phrase in Greek UI', async () => {
+    setLocale('el')
+    const { cleanup } = render(createElement(StockOrderCleanupDialog, {
+      workspaceId: 'ws-1',
+      onClose: vi.fn(),
+    }))
+    await waitForPreview()
+    expect(getDialog()?.textContent).toContain('ΔΙΑΓΡΑΦΗ ΠΑΡΑΓΓΕΛΙΩΝ')
+    expect(getDialog()?.textContent).not.toContain('DELETE PURCHASE ORDERS')
     cleanup()
   })
 })
