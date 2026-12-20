@@ -26303,7 +26303,7 @@ function App() {
       ) : null}
       {subscriptionUi.locked ? (
           <SubscriptionLockScreen
-          manager={subscriptionUi.manager}
+          manager={subscriptionUi.owner}
           venueName={workspace?.name || t("This venue")}
           notice={subscriptionNotice}
           showPortal={subscriptionUi.hasStripeCustomer}
@@ -27260,7 +27260,7 @@ function App() {
               workspaceId: activeWorkspaceId || '',
             }}
             notificationSettings={notificationSettingsPanel}
-            billingSection={subscriptionUi.enabled && subscriptionUi.manager ? (
+            billingSection={subscriptionUi.enabled && subscriptionUi.owner ? (
               <PlansBillingSection
                 venueName={workspace?.name || ''}
                 notice={subscriptionNotice}

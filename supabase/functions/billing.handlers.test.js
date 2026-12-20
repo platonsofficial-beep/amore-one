@@ -326,7 +326,7 @@ describe('create checkout session auth', () => {
     expect(response.status).toBe(401)
   })
 
-  it('reuses the stored Stripe customer for a manager', async () => {
+  it('reuses the stored Stripe customer for the owner', async () => {
     const calls = installFetch((call) => {
       if (call.href.includes('/auth/v1/user')) return json({ id: 'user-1', email: 'owner@example.test' })
       if (call.href.includes('/workspace_members?')) return json([{ role: 'owner' }])
@@ -356,12 +356,14 @@ describe('create checkout session auth', () => {
     expect(params.get('subscription_data[metadata][plan]')).toBe('pro')
     expect(params.get('subscription_data[metadata][interval]')).toBe('month6')
     expect(calls.some((call) => call.href.includes('/v1/customers'))).toBe(false)
+    const memberCall = calls.find((call) => call.href.includes('/workspace_members?'))
+    expect(decodeURIComponent(memberCall.href)).toContain('role=eq.owner')
   })
 
   it('creates a Stripe customer once and stores it when the account has none', async () => {
     const calls = installFetch((call) => {
       if (call.href.includes('/auth/v1/user')) return json({ id: 'user-1', email: 'owner@example.test' })
-      if (call.href.includes('/workspace_members?')) return json([{ role: 'manager' }])
+      if (call.href.includes('/workspace_members?')) return json([{ role: 'owner' }])
       if (call.method === 'GET' && call.href.includes('/billing_account_venues?')) {
         return json([{
           billing_account_id: 'acct-1',
@@ -390,7 +392,7 @@ describe('create checkout session auth', () => {
     expect(created.get('metadata[workspace_id]')).toBe('ws-1')
   })
 
-  it('returns 403 when the signed-in user is not a manager of that venue', async () => {
+  it('returns 403 when the signed-in user is not the owner of that venue', async () => {
     installFetch((call) => {
       if (call.href.includes('/auth/v1/user')) return json({ id: 'user-1', email: 'host@example.test' })
       if (call.href.includes('/workspace_members?')) return json([])

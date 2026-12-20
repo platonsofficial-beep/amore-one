@@ -5692,5 +5692,7 @@
   "The map could not load. You can still tap to place the pin, or type the coordinates below.": "Ο χάρτης δεν φορτώθηκε. Μπορείς να πατήσεις για να βάλεις την καρφίτσα, ή να γράψεις τις συντεταγμένες από κάτω.",
   "The profile pin could not be copied to the clock. Set the venue location in Settings, Venue setup.": "Η καρφίτσα του προφίλ δεν αντιγράφηκε στο ρολόι. Όρισε την τοποθεσία καταστήματος στις Ρυθμίσεις, Στήσιμο.",
   "This pin is the same point staff must be at to clock in and out. Typing the address does not move it — move it on the map in Settings, Venue setup.": "Αυτή η καρφίτσα είναι το ίδιο σημείο όπου πρέπει να βρίσκεται το προσωπικό για έναρξη και λήξη βάρδιας. Το γράψιμο της διεύθυνσης δεν τη μετακινεί — μετακίνησέ την στον χάρτη στις Ρυθμίσεις, Στήσιμο.",
-  "Venue location map": "Χάρτης τοποθεσίας καταστήματος"
+  "Venue location map": "Χάρτης τοποθεσίας καταστήματος",
+  "Ask the venue owner. Nothing has been deleted.": "Ρώτα τον ιδιοκτήτη του καταστήματος. Δεν σβήστηκε τίποτα.",
+  "Couldn't load the subscription status. Check your connection and reopen the app.": "Δεν φορτώθηκε η κατάσταση της συνδρομής. Έλεγξε τη σύνδεσή σου και ξανάνοιξε την εφαρμογή."
 }

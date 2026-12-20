@@ -72,7 +72,7 @@ describe('subscription screens', () => {
     view.unmount()
   })
 
-  it('shows the pay screen to managers and the ask-your-manager screen to staff', () => {
+  it('shows the pay screen to the owner and the ask-the-owner screen to everyone else', () => {
     const owner = render(createElement(SubscriptionLockScreen, {
       manager: true,
       venueName: 'AMORE.NICOSIA',
@@ -90,7 +90,7 @@ describe('subscription screens', () => {
       onSignOut: () => {},
     }))
     expect(staff.container.textContent).toContain('Your venue’s subscription needs renewing')
-    expect(staff.container.textContent).toContain('Ask your manager')
+    expect(staff.container.textContent).toContain('Ask the venue owner')
     expect(staff.container.textContent).not.toContain('€29')
     staff.unmount()
   })

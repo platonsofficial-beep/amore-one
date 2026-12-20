@@ -5692,5 +5692,7 @@
   "The map could not load. You can still tap to place the pin, or type the coordinates below.": "The map could not load. You can still tap to place the pin, or type the coordinates below.",
   "The profile pin could not be copied to the clock. Set the venue location in Settings, Venue setup.": "The profile pin could not be copied to the clock. Set the venue location in Settings, Venue setup.",
   "This pin is the same point staff must be at to clock in and out. Typing the address does not move it — move it on the map in Settings, Venue setup.": "This pin is the same point staff must be at to clock in and out. Typing the address does not move it — move it on the map in Settings, Venue setup.",
-  "Venue location map": "Venue location map"
+  "Venue location map": "Venue location map",
+  "Ask the venue owner. Nothing has been deleted.": "Ask the venue owner. Nothing has been deleted.",
+  "Couldn't load the subscription status. Check your connection and reopen the app.": "Couldn't load the subscription status. Check your connection and reopen the app."
 }

@@ -32,7 +32,7 @@ async function stripeCustomerForWorkspace(req, workspaceId) {
     select: 'role',
     workspace_id: `eq.${workspaceId}`,
     auth_user_id: `eq.${userId}`,
-    role: 'in.(owner,general_manager,manager)',
+    role: 'eq.owner', // owner-only billing (Platon, 2026-12-20)
   })
   const memberResponse = await fetch(`${url}/rest/v1/workspace_members?${memberQuery}`, {
     headers: { apikey: serviceKey, authorization: `Bearer ${serviceKey}` },

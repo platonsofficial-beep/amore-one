@@ -40,6 +40,7 @@ import {
   shouldUseHostStationLanding,
   shouldUseHostStationShell,
   shouldUseReservationsHostDedicatedShell,
+  isOwnerRole,
 } from './permissions'
 import { canApproveLeave, canCreateLeave, canViewLeaveQueue } from './leave/leavePermissionUtils'
 
@@ -461,5 +462,14 @@ describe('permissions', () => {
       expect(canLinkMembershipEmployee('host')).toBe(false)
       expect(canAccessModule('host', 'settings')).toBe(false)
     })
+  })
+
+  it('billing is owner-only: manager, host and staff are not owners', () => {
+    expect(isOwnerRole('owner')).toBe(true)
+    expect(isOwnerRole('manager')).toBe(false)
+    expect(isOwnerRole('general_manager')).toBe(false)
+    expect(isOwnerRole('host')).toBe(false)
+    expect(isOwnerRole('staff')).toBe(false)
+    expect(isOwnerRole('')).toBe(false)
   })
 })
