@@ -1,5 +1,5 @@
 -- =====================================================================
--- MANUAL EXECUTION ONLY — NOT APPLIED (v3, corrected 2026-12-20).
+-- MANUAL EXECUTION ONLY — NOT APPLIED (v4, corrected 2026-12-20).
 -- Run only after Platon approves. Project: ONE (Supabase
 -- mndttehmvkgenylxvjzj). Platon's decision 2026-12-20: unknown
 -- language = English until first app open
@@ -70,6 +70,10 @@
 --      only, same dedupe key the booking RPC would use, so no
 --      duplicates if that RPC is fixed later. The booking RPC itself
 --      is NOT touched.
+-- v4: notify_clockin_reminders returns integer live (count of
+-- notifications enqueued); v3 declared void, which CREATE OR
+-- REPLACE cannot apply over the live integer function. This
+-- version matches the live return type and returns the count.
 -- Idempotent: safe to run twice. Rollback: restore previous
 -- definitions / drop the new reservation trigger; column/RPCs are
 -- harmless.
@@ -150,7 +154,7 @@ begin
       and c.column_name = req.col
   );
   if v_missing is not null then
-    raise exception 'push_notifications_locale v3 pre-check failed, missing columns: %', v_missing;
+    raise exception 'push_notifications_locale v4 pre-check failed, missing columns: %', v_missing;
   end if;
 
   for r in
@@ -169,7 +173,7 @@ begin
     ) as req(sig)
   loop
     if to_regprocedure(r.sig) is null then
-      raise exception 'push_notifications_locale v3 pre-check failed, missing function: %', r.sig;
+      raise exception 'push_notifications_locale v4 pre-check failed, missing function: %', r.sig;
     end if;
   end loop;
 
@@ -190,7 +194,7 @@ begin
       where t.tgrelid = ('public.' || r.tbl)::regclass
         and t.tgname = r.trg and not t.tgisinternal
     ) then
-      raise exception 'push_notifications_locale v3 pre-check failed, missing trigger % on %', r.trg, r.tbl;
+      raise exception 'push_notifications_locale v4 pre-check failed, missing trigger % on %', r.trg, r.tbl;
     end if;
   end loop;
 end
@@ -782,8 +786,11 @@ create trigger reservations_notify_online_created
 -- Clock-in reminders on published_shifts. Recipient login comes from
 -- workspace_members.employee_id; shifts whose employee has no linked
 -- login still produce the manager heads-up, just no personal reminder.
+-- Returns integer, as live: how many notifications were enqueued
+-- (employee 20', manager heads-up and employee 10' combined;
+-- deduped/conflicting enqueues returning null are not counted).
 create or replace function public.notify_clockin_reminders()
-returns void
+returns integer
 language plpgsql
 security definer
 set search_path = public
@@ -800,6 +807,8 @@ declare
   v_label text;
   v_el boolean;
   v_clocked_in boolean;
+  v_sent integer := 0;
+  v_id uuid;
 begin
   for w in
     select distinct workspace_id
@@ -857,7 +866,7 @@ begin
            limit 1
         ), true) then
           v_el := public.notify_ui_locale(w.workspace_id, m.uid) = 'el';
-          perform public.notify_enqueue(
+          select public.notify_enqueue(
             w.workspace_id, m.uid, 'clockin_reminder_20',
             case when v_el then 'Η βάρδιά σου ξεκινάει σύντομα'
                  else 'Shift starting soon' end,
@@ -869,7 +878,8 @@ begin
             jsonb_build_object('shift_start', v_start_at),
             'clockin_reminder_20:' || w.workspace_id::text || ':' || m.employee_id::text
               || ':' || to_char(v_start_at, 'YYYYMMDDHH24MI')
-          );
+          ) into v_id;
+          if v_id is not null then v_sent := v_sent + 1; end if;
         end if;
         for mgr in
           select auth_user_id
@@ -881,7 +891,7 @@ begin
              and auth_user_id is distinct from m.uid
         loop
           v_el := public.notify_ui_locale(w.workspace_id, mgr.auth_user_id) = 'el';
-          perform public.notify_enqueue(
+          select public.notify_enqueue(
             w.workspace_id, mgr.auth_user_id, 'clockin_reminder_20_manager',
             case when v_el then 'Βάρδια ξεκινάει σύντομα'
                  else 'Shift starting soon' end,
@@ -896,7 +906,8 @@ begin
             jsonb_build_object('employee_id', m.employee_id, 'shift_start', v_start_at),
             'clockin_reminder_20_manager:' || w.workspace_id::text || ':' || m.employee_id::text
               || ':' || mgr.auth_user_id::text || ':' || to_char(v_start_at, 'YYYYMMDDHH24MI')
-          );
+          ) into v_id;
+          if v_id is not null then v_sent := v_sent + 1; end if;
         end loop;
       end if;
 
@@ -909,7 +920,7 @@ begin
          limit 1
       ), true) then
         v_el := public.notify_ui_locale(w.workspace_id, m.uid) = 'el';
-        perform public.notify_enqueue(
+        select public.notify_enqueue(
           w.workspace_id, m.uid, 'clockin_reminder_10',
           case when v_el then 'Η βάρδιά σου ξεκινάει σε 10 λεπτά'
                else 'Shift starting in 10 minutes' end,
@@ -921,10 +932,12 @@ begin
           jsonb_build_object('shift_start', v_start_at),
           'clockin_reminder_10:' || w.workspace_id::text || ':' || m.employee_id::text
             || ':' || to_char(v_start_at, 'YYYYMMDDHH24MI')
-        );
+        ) into v_id;
+        if v_id is not null then v_sent := v_sent + 1; end if;
       end if;
     end loop;
   end loop;
+  return v_sent;
 end;
 $$;
 
