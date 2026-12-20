@@ -31,21 +31,25 @@ describe('loadWorkspaceSubscription', () => {
   it('maps the RPC row and never exposes Stripe ids', async () => {
     rpc.mockResolvedValue({
       data: [{
-        plan: null,
-        billing_interval: null,
+        plan: 'pro',
+        billing_interval: 'month',
         status: 'past_due',
         trial_ends_at: '2026-12-01T00:00:00Z',
         current_period_end: '2027-01-01T00:00:00Z',
-        grace_until: '2026-12-27T00:00:00Z',
-        cancel_at_period_end: true,
-        quantity: 1,
+        grace_started_at: '2026-12-20T00:00:00Z',
+        grace_reason: 'payment',
+        free_forever: false,
         has_stripe_customer: true,
       }],
       error: null,
     })
     const row = await loadWorkspaceSubscription('ws-1')
     expect(row.status).toBe('past_due')
-    expect(row.graceUntil).toBe('2026-12-27T00:00:00Z')
+    expect(row.plan).toBe('pro')
+    expect(row.interval).toBe('month')
+    expect(row.graceStartedAt).toBe('2026-12-20T00:00:00Z')
+    expect(row.graceReason).toBe('payment')
+    expect(row.freeForever).toBe(false)
     expect(row.hasStripeCustomer).toBe(true)
     expect(JSON.stringify(row)).not.toMatch(/stripe_(customer|subscription|price)_id/)
     expect(from).not.toHaveBeenCalled()
@@ -57,16 +61,25 @@ describe('loadWorkspaceSubscription', () => {
       error: { code: 'PGRST202', message: 'Could not find the function' },
     })
     const chain = fallbackChain({
-      data: { status: 'active', current_period_end: '2027-01-01T00:00:00Z', trial_end: null, grace_until: null, cancel_at_period_end: false, quantity: 1 },
+      data: {
+        plan: 'start', billing_interval: 'year', status: 'active',
+        trial_ends_at: null, current_period_end: '2027-01-01T00:00:00Z',
+        grace_started_at: null, grace_reason: null, free_forever: true,
+      },
       error: null,
     })
     from.mockReturnValue(chain)
     const row = await loadWorkspaceSubscription('ws-1')
     expect(row.status).toBe('active')
+    expect(row.plan).toBe('start')
+    expect(row.freeForever).toBe(true)
     expect(row.hasStripeCustomer).toBe(false)
     const selected = chain.select.mock.calls[0][0]
     expect(selected).not.toMatch(/stripe/)
-    expect(selected).not.toMatch(/\bplan\b|trial_ends_at|free_forever/)
+    expect(selected).toContain('plan')
+    expect(selected).toContain('trial_ends_at')
+    expect(selected).toContain('free_forever')
+    expect(selected).not.toMatch(/trial_end\b|grace_until|cancel_at_period_end|quantity/)
   })
 
   it('retries once, then throws instead of silently unlocking', async () => {

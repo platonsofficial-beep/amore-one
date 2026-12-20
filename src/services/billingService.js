@@ -17,13 +17,10 @@ function mapVenueRow(row) {
     plan: row.plan ?? null,
     interval: row.billing_interval ?? null,
     status: row.status,
-    trialEndsAt: row.trial_ends_at ?? row.trial_end ?? null,
+    trialEndsAt: row.trial_ends_at ?? null,
     currentPeriodEnd: row.current_period_end ?? null,
     graceStartedAt: row.grace_started_at ?? null,
     graceReason: row.grace_reason ?? null,
-    graceUntil: row.grace_until ?? null,
-    cancelAtPeriodEnd: row.cancel_at_period_end === true,
-    quantity: row.quantity ?? null,
     freeForever: row.free_forever === true,
     // Boolean only, and only true for the billing owner (RPC-enforced).
     // Stripe ids never travel to the client.
@@ -47,8 +44,9 @@ function isMissingRpcError(error) {
  * has-stripe-customer boolean; nobody gets Stripe ids.
  *
  * Before that SQL is applied the RPC is missing and we fall back to a
- * direct select of the LIVE columns only (status/dates — never Stripe
- * ids, never the plan/trial columns that exist only in repo schema).
+ * direct select of the real live columns only (plan/status/dates —
+ * never Stripe ids). Live schema verified 2026-12-20 via
+ * information_schema; it matches supabase/subscriptions_schema.sql.
  * In that window hasStripeCustomer stays false, so the portal button
  * appears only after the SQL lands. Deploy order: client first, SQL
  * immediately after.
@@ -80,7 +78,7 @@ export async function loadWorkspaceSubscription(workspaceId) {
 
     const { data, error } = await supabase
       .from('billing_account_venues')
-      .select('status, current_period_end, trial_end, grace_until, cancel_at_period_end, quantity')
+      .select('plan, billing_interval, status, trial_ends_at, current_period_end, grace_started_at, grace_reason, free_forever')
       .eq('workspace_id', id)
       .maybeSingle()
     if (!error) return data ? mapVenueRow(data) : null

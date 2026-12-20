@@ -98,9 +98,6 @@ export function resolveSubscriptionAccess(row, now = new Date(), graceDays = SUB
   const trialEnd = row.trialEndsAt ? new Date(row.trialEndsAt) : null
   const graceStart = row.graceStartedAt ? new Date(row.graceStartedAt) : null
   const graceReason = row.graceReason ?? null
-  // Live billing rows carry an explicit grace_until instead of
-  // grace_started_at/grace_reason (verified live 2026-12-20).
-  const graceUntil = row.graceUntil ? new Date(row.graceUntil) : null
 
   if (status === 'active' && periodEnd && nowDate < periodEnd) {
     return access('active', true, null, 'none', null)
@@ -108,12 +105,6 @@ export function resolveSubscriptionAccess(row, now = new Date(), graceDays = SUB
 
   if (status === 'trialing' && trialEnd && nowDate < trialEnd) {
     return access('trial', true, daysLeftUntil(trialEnd, nowDate), 'managers', 'trial')
-  }
-
-  if (graceUntil && nowDate < graceUntil
-    && ['past_due', 'unpaid', 'incomplete', 'canceled'].includes(status)) {
-    return access('grace', true, daysLeftUntil(graceUntil, nowDate), 'managers',
-      status === 'canceled' ? 'trial' : 'payment')
   }
 
   if (graceStart && (graceReason === 'payment' || status === 'past_due')) {
