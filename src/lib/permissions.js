@@ -304,6 +304,12 @@ export function isManagerRole(role) {
   return MANAGEMENT_ROLES.has(normalizeWorkspaceRole(roleOf(role), 'staff'))
 }
 
+// Billing/payments are owner-only (Platon, 2026-12-20). No general_manager
+// role exists live, and managers must not see or invoke billing.
+export function isOwnerRole(role) {
+  return normalizeWorkspaceRole(roleOf(role), 'staff') === 'owner'
+}
+
 export function isHostMobileRole(role) {
   return isHostRole(roleOf(role))
 }

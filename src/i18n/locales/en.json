@@ -5794,5 +5794,7 @@
   "Skipped lines must be counted before posting. Skipped lines are not treated as zero.": "Skipped lines must be counted before posting. Skipped lines are not treated as zero.",
   "Workspace is still loading. Please refresh if this continues.": "Workspace is still loading. Please refresh if this continues.",
   "Inventory Unit must be a physical unit such as Bottle, Can, Piece, Kilogram or Liter. Packaging belongs in Packaging Note.": "Inventory Unit must be a physical unit such as Bottle, Can, Piece, Kilogram or Liter. Packaging belongs in Packaging Note.",
-  "Inventory Unit must be a physical unit such as Bottle or Can. Put size (e.g. 700 ml) in the Size field. Packaging belongs in Packaging Note.": "Inventory Unit must be a physical unit such as Bottle or Can. Put size (e.g. 700 ml) in the Size field. Packaging belongs in Packaging Note."
+  "Inventory Unit must be a physical unit such as Bottle or Can. Put size (e.g. 700 ml) in the Size field. Packaging belongs in Packaging Note.": "Inventory Unit must be a physical unit such as Bottle or Can. Put size (e.g. 700 ml) in the Size field. Packaging belongs in Packaging Note.",
+  "Ask the venue owner. Nothing has been deleted.": "Ask the venue owner. Nothing has been deleted.",
+  "Couldn't load the subscription status. Check your connection and reopen the app.": "Couldn't load the subscription status. Check your connection and reopen the app."
 }

@@ -18,7 +18,7 @@ export function SubscriptionLockScreen({
         <div className="subscription-staff-card">
           <img className="subscription-lock-mark" src="/brand/one-mark.svg" alt="" />
           <h1 id="subscription-lock-title">{t("Your venue’s subscription needs renewing")}</h1>
-          <p>{t("Ask your manager. Nothing has been deleted.")}</p>
+          <p>{t("Ask the venue owner. Nothing has been deleted.")}</p>
           <button type="button" className="subscription-sign-out" onClick={onSignOut}>
             {t("Sign out")}
           </button>

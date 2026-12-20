@@ -5794,5 +5794,7 @@
   "Skipped lines must be counted before posting. Skipped lines are not treated as zero.": "Οι παραλειμμένες γραμμές πρέπει να μετρηθούν πριν την καταχώρηση. Οι παραλειμμένες γραμμές δεν θεωρούνται μηδέν.",
   "Workspace is still loading. Please refresh if this continues.": "Ο χώρος εργασίας φορτώνει ακόμα. Ανανέωσε αν συνεχιστεί.",
   "Inventory Unit must be a physical unit such as Bottle, Can, Piece, Kilogram or Liter. Packaging belongs in Packaging Note.": "Η μονάδα αποθέματος πρέπει να είναι φυσική μονάδα, όπως Μπουκάλι, Κουτί, Τεμάχιο, Κιλό ή Λίτρο. Η συσκευασία μπαίνει στη Σημείωση συσκευασίας.",
-  "Inventory Unit must be a physical unit such as Bottle or Can. Put size (e.g. 700 ml) in the Size field. Packaging belongs in Packaging Note.": "Η μονάδα αποθέματος πρέπει να είναι φυσική μονάδα, όπως Μπουκάλι ή Κουτί. Βάλε το μέγεθος (π.χ. 700 ml) στο πεδίο Μεγέθους. Η συσκευασία μπαίνει στη Σημείωση συσκευασίας."
+  "Inventory Unit must be a physical unit such as Bottle or Can. Put size (e.g. 700 ml) in the Size field. Packaging belongs in Packaging Note.": "Η μονάδα αποθέματος πρέπει να είναι φυσική μονάδα, όπως Μπουκάλι ή Κουτί. Βάλε το μέγεθος (π.χ. 700 ml) στο πεδίο Μεγέθους. Η συσκευασία μπαίνει στη Σημείωση συσκευασίας.",
+  "Ask the venue owner. Nothing has been deleted.": "Ρώτα τον ιδιοκτήτη του καταστήματος. Δεν σβήστηκε τίποτα.",
+  "Couldn't load the subscription status. Check your connection and reopen the app.": "Δεν φορτώθηκε η κατάσταση της συνδρομής. Έλεγξε τη σύνδεσή σου και ξανάνοιξε την εφαρμογή."
 }

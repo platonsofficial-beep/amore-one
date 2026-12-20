@@ -5,7 +5,8 @@ import {
   encodeStripeForm,
 } from '../_shared/stripeBilling.js'
 
-const MANAGER_ROLES = 'in.(owner,general_manager,manager)'
+// Billing/payments are owner-only (Platon, 2026-12-20).
+const OWNER_ROLE = 'eq.owner'
 
 function env(name) {
   return globalThis.Deno?.env?.get?.(name) ?? ''
@@ -26,7 +27,7 @@ function serviceHeaders(serviceKey, extra = {}) {
   }
 }
 
-async function requireManager(authorization, workspaceId) {
+async function requireOwner(authorization, workspaceId) {
   const url = env('SUPABASE_URL')
   const anon = env('SUPABASE_ANON_KEY')
   const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY')
@@ -48,7 +49,7 @@ async function requireManager(authorization, workspaceId) {
     select: 'role',
     workspace_id: `eq.${workspaceId}`,
     auth_user_id: `eq.${userId}`,
-    role: MANAGER_ROLES,
+    role: OWNER_ROLE,
   })
   const memberResponse = await fetch(`${url}/rest/v1/workspace_members?${memberQuery}`, {
     headers: serviceHeaders(serviceKey),
@@ -58,7 +59,7 @@ async function requireManager(authorization, workspaceId) {
   }
   const members = await memberResponse.json()
   if (!members?.length) {
-    return { error: jsonResponse({ error: 'Only a manager can choose a plan.' }, 403) }
+    return { error: jsonResponse({ error: 'Only the venue owner can choose a plan.' }, 403) }
   }
   return { userId, email: `${user?.email ?? ''}`.trim() }
 }
@@ -128,7 +129,7 @@ export async function handleCheckout(req) {
     return jsonResponse({ error: 'Sign in to choose a plan.' }, 401)
   }
   try {
-    const manager = await requireManager(authorization, workspaceId)
+    const manager = await requireOwner(authorization, workspaceId)
     if (manager.error) return manager.error
     assertStripeConfigured(env('STRIPE_SECRET_KEY'))
     const appUrl = env('PUBLIC_APP_URL').replace(/\/$/, '')

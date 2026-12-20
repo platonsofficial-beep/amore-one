@@ -185,4 +185,14 @@ describe('subscription grace', () => {
       currentPeriodEnd: '2026-12-20T12:00:00.000Z',
     }, { phase: 'active' }, now)).toBe(false)
   })
+
+  it('honours the live grace_until column for a failed payment', () => {
+    const now = new Date('2026-12-20T12:00:00.000Z')
+    const row = { status: 'past_due', graceUntil: '2026-12-24T12:00:00.000Z' }
+    expect(resolveSubscriptionAccess(row, now)).toMatchObject({
+      phase: 'grace', allowsWrites: true, reason: 'payment', daysLeft: 4,
+    })
+    expect(resolveSubscriptionAccess(row, new Date('2026-12-25T12:00:00.000Z')))
+      .toMatchObject({ phase: 'locked', allowsWrites: false, reason: 'payment' })
+  })
 })
