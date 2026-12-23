@@ -9,6 +9,7 @@ import {
   newStockRequestId, receiveNewStock, recordNewBreakage, setMemberDepartment, setReceivingAccess,
   setStorageDepartments, transferNewStock, uploadNewStockInvoicePhoto,
 } from '../../services/stockNewMovementService'
+import { buildLibraryRows, filterLibraryRows, libraryStatusCounts } from '../../lib/stockLibrary'
 import './newStock.css'
 
 const UNIT_PRESETS = [
@@ -60,7 +61,7 @@ export function NewStockView({
   workspaceId, orders = [], isOwner = false, canManage = false, canReceive = false,
   onBackToOld, onOrdersChanged, isSaving = false,
 }) {
-  const [tab, setTab] = useState('storages')
+  const [tab, setTab] = useState('library')
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [notice, setNotice] = useState('')
@@ -88,13 +89,13 @@ export function NewStockView({
 
   const effectiveCanReceive = isOwner || canManage || canReceive || Boolean(data?.canReceive)
   const tabs = [
-    ['storages', 'Storages'],
+    ['library', 'Library'], ['storages', 'Storages'],
     ...(canManage || effectiveCanReceive ? [['orders', 'Orders']] : []),
     ['transfer', 'Transfer'], ['count', 'Counting'], ['history', 'History'],
     ...(isOwner ? [['setup', 'Stock setup']] : []),
   ]
   useEffect(() => {
-    if (tab === 'orders' && !canManage && !effectiveCanReceive) setTab('storages')
+    if (tab === 'orders' && !canManage && !effectiveCanReceive) setTab('library')
   }, [tab, canManage, effectiveCanReceive])
 
   const itemById = useMemo(() => new Map((data?.items || []).map((i) => [i.id, i])), [data])
@@ -236,8 +237,8 @@ export function NewStockView({
   return (
     <section className="new-stock">
       <header className="new-stock-header">
-        <div><p className="eyebrow">{t('Stock')}</p><h2>{t('Your storages')}</h2>
-          <p>{t('Tap a storage to see what is inside.')}</p></div>
+        <div><p className="eyebrow">{t('Stock')}</p><h2>{t(tab === 'library' ? 'Library' : 'Your storages')}</h2>
+          <p>{t(tab === 'library' ? 'All your products in one place. Filter them however you want.' : 'Tap a storage to see what is inside.')}</p></div>
         {isOwner ? <button type="button" className="ghost-btn" disabled={isSaving} onClick={onBackToOld}>{t('Back to old stock')}</button> : null}
       </header>
       {canManage && low.length ? (
@@ -285,6 +286,12 @@ export function NewStockView({
             }}>{t(label)}</button>
         ))}
       </nav>
+
+      {tab === 'library' ? (
+        <LibraryPanel data={data} showPrices={isOwner || canManage}
+          onTransfer={(itemId) => { setTransfer((v) => ({ ...v, itemId })); setTab('transfer') }}
+          onCount={(storageId) => { setCountStorage(storageId || ''); setCountValues({}); setTab('count') }} />
+      ) : null}
 
       {tab === 'storages' ? (
         <>
@@ -427,6 +434,129 @@ export function NewStockView({
         </div>
       ) : null}
     </section>
+  )
+}
+
+
+function LibraryPanel({ data, showPrices, onTransfer, onCount }) {
+  const empty = { search: '', storageId: '', departmentId: '', supplier: '', category: '', unit: '', position: '', target: '', price: '', quantity: '', status: 'all', sort: 'name' }
+  const [filters, setFilters] = useState(empty)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const [openId, setOpenId] = useState('')
+  const rows = useMemo(function () { return buildLibraryRows(data || {}) }, [data])
+  const counts = useMemo(function () { return libraryStatusCounts(rows, filters) }, [rows, filters])
+  const visible = useMemo(function () { return filterLibraryRows(rows, filters) }, [rows, filters])
+  const suppliers = [...new Set(rows.map(function (r) { return r.supplier }).filter(Boolean))].sort()
+  const categories = [...new Set(rows.map(function (r) { return r.category }).filter(Boolean))].sort()
+  const units = [...new Set(rows.map(function (r) { return r.unit }).filter(Boolean))].sort()
+  const set = function (key, value) { setFilters(function (v) { return { ...v, [key]: value } }) }
+  const activeCount = Object.entries(filters).filter(function ([key, value]) {
+    return key === 'status' ? value !== 'all' : key === 'sort' ? value !== 'name' : Boolean(value)
+  }).length
+  const statuses = [['all', 'All'], ['low', 'Low'], ['out', 'Out of stock'], ['expiring', 'Expiring'], ['duplicate', 'Duplicates'], ['recent', 'Recently moved']]
+  const money = function (v) { return new Intl.NumberFormat(localeTag(), { style: 'currency', currency: 'EUR' }).format(v) }
+  const select = function (label, key, options) {
+    return (
+      <label>{t(label)}<select value={filters[key]} onChange={function (e) { set(key, e.target.value) }}>
+        {options.map(function ([value, text]) { return <option key={value} value={value}>{text}</option> })}
+      </select></label>
+    )
+  }
+  return (
+    <div className="new-stock-library">
+      <label className="new-stock-library-search">{t('Search products')}
+        <input value={filters.search} placeholder={t('Name or supplier…')}
+          onChange={function (e) { set('search', e.target.value) }} />
+        <small>{t('Search finds name, supplier, category, unit, storage and department.')}</small></label>
+      <div className="new-stock-library-status" role="group" aria-label={t('Library')}>
+        {statuses.map(function ([id, label]) {
+          return (
+            <button key={id} type="button" aria-pressed={filters.status === id}
+              className={filters.status === id ? 'is-selected' : ''} onClick={function () { set('status', id) }}>
+              {t(label)} ({counts[id]})</button>
+          )
+        })}
+      </div>
+      <div className="new-stock-library-meta">
+        <strong>{t('Showing')} {visible.length} {t('of')} {rows.length} {t('products')}</strong>
+        <span className="new-stock-library-meta-actions">
+          <button type="button" className="ghost-btn" aria-expanded={moreOpen}
+            onClick={function () { setMoreOpen(!moreOpen) }}>
+            {t('More filters')}{activeCount ? ` (${activeCount})` : ''} {moreOpen ? '−' : '+'}</button>
+          {activeCount ? <button type="button" className="ghost-btn"
+            onClick={function () { setFilters(empty) }}>{t('Clear all')} ({activeCount})</button> : null}
+        </span>
+      </div>
+      {moreOpen ? (
+        <div className="new-stock-library-filters">
+          {select('Storage', 'storageId', [['', t('All storages')], ...(data?.storages || []).map(function (s) { return [s.id, s.name] })])}
+          {select('Department', 'departmentId', [['', t('All departments')], ...(data?.departments || []).map(function (d) { return [d.id, d.name] })])}
+          {select('Supplier', 'supplier', [['', t('All suppliers')], ['__none__', t('No supplier')], ...suppliers.map(function (name) { return [name, name] })])}
+          {select('Category', 'category', [['', t('All categories')], ...categories.map(function (name) { return [name, name] })])}
+          {select('Unit', 'unit', [['', t('All units')], ...units.map(function (name) { return [name, name] })])}
+          {select('Where', 'position', [['', t('Front and back')], ['service', t('Service storages')], ['back', t('Back storages')]])}
+          {select('Target', 'target', [['', t('With or without target')], ['has', t('Has target')], ['none', t('No target')]])}
+          {select('Quantity', 'quantity', [['', t('Any quantity')], ['0-0', '0'], ['1-5', '1–5'], ['6-20', '6–20'], ['21-50', '21–50'], ['51-999999', '51+']])}
+          {showPrices ? select('Cost price', 'price', [['', t('Any price')], ['none', t('No price')], ['0-1', '€0–1'], ['1-5', '€1–5'], ['5-20', '€5–20'], ['20-999999', '€20+']]) : null}
+          {select('Sort', 'sort', [['name', t('Name A–Z')], ['quantity-desc', t('Quantity, most first')], ['quantity-asc', t('Quantity, least first')],
+            ['recent', t('Recently moved first')],
+            ...(showPrices ? [['price-desc', t('Price, highest first')], ['price-asc', t('Price, lowest first')]] : [])])}
+        </div>
+      ) : null}
+      <div className="new-stock-library-list">
+        {visible.map(function (row) {
+          const open = openId === row.id
+          return (
+            <article key={row.id} className={`new-stock-library-item${open ? ' is-open' : ''}`}>
+              <button type="button" className="new-stock-library-head" aria-expanded={open}
+                onClick={function () { setOpenId(open ? '' : row.id) }}>
+                <span className="new-stock-library-name"><strong>{row.name}</strong>
+                  <small>{[row.category || t('No category'), row.supplier || t('No supplier'), row.unit].filter(Boolean).join(' · ')}</small>
+                  <span className="new-stock-library-badges">
+                    {row.isLow ? <em>{t('Low')}</em> : null}
+                    {row.isOut ? <em>{t('Out of stock')}</em> : null}
+                    {row.isExpiring ? <em>{t('Expires soon')} {new Date(`${row.nearestExpiry}T12:00:00`).toLocaleDateString(localeTag())}</em> : null}
+                    {row.isDuplicate ? <em>{t('Same name as another product')}</em> : null}
+                    {row.isRecentlyMoved ? <em>{t('Recently moved')}</em> : null}
+                  </span></span>
+                <span className="new-stock-library-total"><strong>{formatQuantity(row.total)}</strong>
+                  <small>{t('total')}{row.unit ? ` · ${row.unit}` : ''}</small></span>
+                <span className="new-stock-library-arrow" aria-hidden="true" />
+              </button>
+              {open ? (
+                <div className="new-stock-library-detail">
+                  <p>{[row.category || t('No category'), row.supplier || t('No supplier'),
+                    row.packagingNote ? `${t('Packaging note')}: ${row.packagingNote}` : '',
+                    showPrices && row.costPrice != null ? `${t('Cost price')}: ${money(row.costPrice)}` : '',
+                    row.lastMovedAt ? `${t('Last movement')}: ${new Date(row.lastMovedAt).toLocaleDateString(localeTag())}` : ''].filter(Boolean).join(' · ')}</p>
+                  {row.breakdown.length ? row.breakdown.map(function (line) {
+                    return (
+                      <div key={line.storageId} className="new-stock-row">
+                        <span>{line.storageName}
+                          <small>{line.departments.map(function (d) { return d.name }).join(' · ') || t('Only you (owner)')}
+                            {' · '}{t(line.position === 'back' ? 'Back storages' : 'Service storages')}</small></span>
+                        <strong>{formatQuantity(line.quantity)}{line.target != null ? ` / ${formatQuantity(line.target)}` : ''}</strong>
+                      </div>
+                    )
+                  }) : <p>{t('Not in any storage yet.')}</p>}
+                  {row.expiries.map(function (e) {
+                    return (
+                      <p key={e.id} className="new-stock-expiry">{t('expires')} {new Date(`${e.expiry_date}T12:00:00`).toLocaleDateString(localeTag())}
+                        {' · '}{formatQuantity(e.quantity_remaining)}</p>
+                    )
+                  })}
+                  <div className="new-stock-actions">
+                    <button type="button" className="ghost-btn" onClick={function () { onTransfer(row.id) }}>{t('Transfer')}</button>
+                    <button type="button" className="ghost-btn" onClick={function () { onCount(row.breakdown[0]?.storageId) }}>{t('Counting')}</button>
+                  </div>
+                </div>
+              ) : null}
+            </article>
+          )
+        })}
+        {!visible.length ? <p className="new-stock-notice">{t('No products with these filters.')}</p> : null}
+      </div>
+    </div>
   )
 }
 

@@ -140,7 +140,7 @@ export function markNewOrderSent({ requestId = newStockRequestId(), workspaceId,
 export async function fetchNewStockHome(workspaceId) {
   if (isOffline()) throw new Error(t(OFFLINE_MESSAGE))
   const currentUserId = (await supabase.auth.getUser().catch(() => null))?.data?.user?.id || null
-  const [storages, balances, pars, items, departments, discrepancies, expiries, suppliers, members, employees, memberDepartments, storageDepartments, receivingAccess, orders, orderItems] = await Promise.all([
+  const [storages, balances, pars, items, departments, discrepancies, expiries, suppliers, members, employees, memberDepartments, storageDepartments, receivingAccess, orders, orderItems, itemMeta, itemCosts, movements] = await Promise.all([
     supabase.from('workspace_storages').select('id,name,location_key,department_id,is_supply,stock_position,active,sort_order').eq('workspace_id', workspaceId).eq('active', true).order('sort_order'),
     supabase.from('stock_item_location_balances').select('stock_item_id,workspace_storage_id,quantity').eq('workspace_id', workspaceId),
     supabase.from('stock_item_storage_pars').select('stock_item_id,workspace_storage_id,par_quantity,target_kind').eq('workspace_id', workspaceId),
@@ -156,13 +156,19 @@ export async function fetchNewStockHome(workspaceId) {
     supabase.from('stock_member_receiving_access').select('workspace_member_id,active').eq('workspace_id', workspaceId),
     supabase.from('stock_orders').select('id,supplier,status,destination_storage_id,created_at,sent_at').eq('workspace_id', workspaceId).in('status', ['draft', 'sent']).order('created_at', { ascending: false }),
     supabase.from('stock_order_items').select('id,order_id,stock_item_id,item_name,quantity,received_quantity,unit,expiry_date'),
+    supabase.from('stock_items').select('id,supplier_id,packaging_note,expiry_alert_days').eq('workspace_id', workspaceId).eq('active', true),
+    supabase.from('stock_items').select('id,cost_price').eq('workspace_id', workspaceId).eq('active', true),
+    supabase.from('stock_movements').select('stock_item_id,created_at').eq('workspace_id', workspaceId).order('created_at', { ascending: false }).limit(1000),
   ])
+  const metaById = new Map((itemMeta.error ? [] : (itemMeta.data || [])).map((r) => [r.id, r]))
+  const costById = new Map((itemCosts.error ? [] : (itemCosts.data || [])).map((r) => [r.id, r.cost_price]))
   const failed = [storages, balances, pars, items, departments, discrepancies, expiries].find((r) => r.error)
   if (failed) throw new Error(failed.error.message)
   return {
     storages: storages.data || [], balances: balances.data || [], pars: pars.data || [],
-    items: items.data || [], departments: departments.data || [],
+    items: (items.data || []).map((item) => ({ ...item, ...(metaById.get(item.id) || {}), cost_price: costById.has(item.id) ? costById.get(item.id) : null })), departments: departments.data || [],
     discrepancies: discrepancies.data || [], expiries: expiries.data || [], canReceive: Boolean((receivingAccess.data || []).some((r) => r.active && (members.data || []).some((m) => m.id === r.workspace_member_id && m.auth_user_id === currentUserId))),
+    movements: movements.error ? [] : (movements.data || []),
     suppliers: suppliers.error ? [] : (suppliers.data || []),
     members: members.error ? [] : (members.data || []),
     employees: employees.error ? [] : (employees.data || []),
