@@ -22,7 +22,7 @@ describe('new stock movements', () => {
   })
 })
 
-import { clampZoom, lowStockLines, parseCountQuantity, pinchZoom, venueStockPreset } from './stockNewMovements'
+import { clampZoom, departmentExists, duplicateProductGroups, duplicateProductIds, lowStockLines, missingDepartmentNames, parseCountQuantity, pinchZoom, productDisplayName, stockSetupHeadingKey, venueStockPreset } from './stockNewMovements'
 describe('next stock', () => {
   it('blank count is not zero, zero counts', () => {
     expect(parseCountQuantity('')).toBeNull()
@@ -50,5 +50,32 @@ describe('next stock', () => {
     expect(venueStockPreset('hotel').departments).toContain('Housekeeping')
     expect(clampZoom(9)).toBe(4)
     expect(pinchZoom(1, 100, 200)).toBe(2)
+  })
+  it('setup heading is dynamic and never calls stocked venue empty', () => {
+    expect(stockSetupHeadingKey({})).toBe('Empty stock — set up your venue')
+    expect(stockSetupHeadingKey({ storages: [{ id: 'bar' }] })).toBe('Almost ready — add your products.')
+    expect(stockSetupHeadingKey({ items: [{ id: 'gin' }], storages: [{ id: 'bar' }] }))
+      .toBe('Your stock is already set up — add or change what you need.')
+    expect(stockSetupHeadingKey({ balances: [{ quantity: 3 }] }))
+      .toBe('Your stock is already set up — add or change what you need.')
+  })
+  it('restaurant preset shows only Service missing when Bar and Kitchen exist', () => {
+    const existing = [{ name: 'Bar' }, { name: 'Kitchen' }]
+    expect(missingDepartmentNames(venueStockPreset('restaurant').departments, existing)).toEqual(['Service'])
+    expect(departmentExists(' service ', [{ name: 'Service' }])).toBe(true)
+    expect(missingDepartmentNames(['Service', 'service', 'Bar'], existing)).toEqual(['Service'])
+  })
+  it('duplicate product names stay separate and get distinguishing labels', () => {
+    const items = [
+      { id: '11111111-1111-4111-8111-111111111111', name: 'Gin', supplier: 'Supplier A', unit: 'bottle' },
+      { id: '22222222-2222-4222-8222-222222222222', name: ' gin ', supplier: 'Supplier B', unit: 'bottle' },
+      { id: '33333333-3333-4333-8333-333333333333', name: 'Vodka', supplier: 'Supplier A', unit: 'bottle' },
+    ]
+    expect(duplicateProductGroups(items)).toHaveLength(1)
+    const duplicateIds = duplicateProductIds(items)
+    expect([...duplicateIds]).toEqual([items[0].id, items[1].id])
+    expect(productDisplayName(items[0], duplicateIds)).toBe('Gin · Supplier A · bottle · #1111')
+    expect(productDisplayName(items[1], duplicateIds)).toBe('gin · Supplier B · bottle · #2222')
+    expect(productDisplayName(items[2], duplicateIds)).toBe('Vodka')
   })
 })

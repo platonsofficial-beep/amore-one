@@ -144,7 +144,7 @@ export async function fetchNewStockHome(workspaceId) {
     supabase.from('workspace_storages').select('id,name,location_key,department_id,is_supply,stock_position,active,sort_order').eq('workspace_id', workspaceId).eq('active', true).order('sort_order'),
     supabase.from('stock_item_location_balances').select('stock_item_id,workspace_storage_id,quantity').eq('workspace_id', workspaceId),
     supabase.from('stock_item_storage_pars').select('stock_item_id,workspace_storage_id,par_quantity,target_kind').eq('workspace_id', workspaceId),
-    supabase.from('stock_items').select('id,name,unit,supplier,active').eq('workspace_id', workspaceId).eq('active', true).order('name'),
+    supabase.from('stock_items').select('id,name,unit,supplier,category,storage_location,active').eq('workspace_id', workspaceId).eq('active', true).order('name'),
     supabase.from('workspace_departments').select('id,name,active').eq('workspace_id', workspaceId).eq('active', true),
     supabase.from('stock_discrepancies').select('id,stock_item_id,workspace_storage_id,difference_quantity,note,created_at').eq('workspace_id', workspaceId).eq('status', 'open').order('created_at', { ascending: false }),
     supabase.from('stock_expiry_batches').select('id,stock_item_id,workspace_storage_id,quantity_remaining,expiry_date').eq('workspace_id', workspaceId).gt('quantity_remaining', 0).order('expiry_date'),

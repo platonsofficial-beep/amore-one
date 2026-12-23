@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { localeTag, t } from '../../i18n/i18n'
-import { clampZoom, fillEquation, firstLowBackStorageId, lowStockLines, parseCountQuantity, parseStockQuantity, pinchZoom, VENUE_STOCK_PRESETS, venueStockPreset } from '../../lib/stockNewMovements'
+import { clampZoom, departmentExists, duplicateProductGroups, duplicateProductIds, fillEquation, firstLowBackStorageId, lowStockLines, missingDepartmentNames, parseCountQuantity, parseStockQuantity, pinchZoom, productDisplayName, stockSetupHeadingKey, VENUE_STOCK_PRESETS, venueStockPreset } from '../../lib/stockNewMovements'
 import { buildStockOrderMailtoUrl, buildStockOrderPrintHtml, buildStockOrderSendMessage, buildStockOrderSendSubject, buildStockOrderViberUrl, buildStockOrderWhatsAppUrl, formatStockOrderSendText, openStockOrderExternalLink, openStockOrderPrintWindow } from '../../lib/stockOrderSend'
 import { localeTag as currentLocaleTag } from '../../i18n/i18n'
 import {
@@ -67,6 +67,9 @@ export function NewStockView({
   }, [tab, canManage, effectiveCanReceive])
 
   const itemById = useMemo(() => new Map((data?.items || []).map((i) => [i.id, i])), [data])
+  const duplicateIds = useMemo(() => duplicateProductIds(data?.items || []), [data])
+  const duplicateGroups = useMemo(() => duplicateProductGroups(data?.items || []), [data])
+  const itemLabel = useCallback((item) => productDisplayName(item, duplicateIds), [duplicateIds])
   const deptById = useMemo(() => new Map((data?.departments || []).map((d) => [d.id, d.name])), [data])
   const balance = useCallback((itemId, storageId) => Number(
     data?.balances.find((b) => b.stock_item_id === itemId && b.workspace_storage_id === storageId)?.quantity || 0,
@@ -149,7 +152,8 @@ export function NewStockView({
             const expiry = (data?.expiries || []).find((e) => e.stock_item_id === b.stock_item_id && e.workspace_storage_id === storage.id)
             return (
               <div key={`${b.stock_item_id}-${b.workspace_storage_id}`} className="new-stock-row">
-                <span>{itemById.get(b.stock_item_id)?.name || ''}
+                <span>{itemLabel(itemById.get(b.stock_item_id))}
+                  {duplicateIds.has(b.stock_item_id) ? <small className="new-stock-duplicate">{t('Same name as another product')}</small> : null}
                   {expiry ? <small className="new-stock-expiry"> {t('expires')} {new Date(`${expiry.expiry_date}T12:00:00`).toLocaleDateString(localeTag())}</small> : null}
                 </span>
                 <strong>{formatQuantity(b.quantity)}{target(b.stock_item_id, storage.id) != null ? ` / ${formatQuantity(target(b.stock_item_id, storage.id))}` : ''}</strong>
@@ -225,9 +229,16 @@ export function NewStockView({
               setCountStorage(d.workspace_storage_id); setCountValues({ [d.stock_item_id]: '' }); setTab('count')
             }}>{t('Count')} {itemById.get(d.stock_item_id)?.name || ''}</button>))}</span></div>
       ) : null}
+      {tab === 'storages' && duplicateGroups.length ? (
+        <div className="new-stock-alert"><div>
+          <strong>{t('Products with the same name')}</strong>
+          <span>{duplicateGroups.map((group) => `${group[0].name.trim()} ×${group.length}`).join(' · ')}</span>
+          <span>{t('Nothing is hidden. Each one stays separate, with its supplier and unit next to it.')}</span>
+        </div></div>
+      ) : null}
       {isOwner && data && !data.storages.length ? (
         <button type="button" className="new-stock-alert" onClick={function () { setTab('setup') }}>
-          <strong>{t('Empty stock — set up your venue')}</strong>
+          <strong>{t(stockSetupHeadingKey(data))}</strong>
           <span>{t('Departments, storages, suppliers and products, step by step.')}</span>
         </button>
       ) : null}
@@ -269,7 +280,7 @@ export function NewStockView({
           <h3>{t('Fill from the back')}</h3>
           <p>{t('You count the shelves. Write what you took.')}</p>
           <label>{t('Product')}<select required value={transfer.itemId} onChange={(e) => setTransfer({ ...transfer, itemId: e.target.value })}>
-            <option value="" />{(data?.items || []).map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</select></label>
+            <option value="" />{(data?.items || []).map((i) => <option key={i.id} value={i.id}>{itemLabel(i)}</option>)}</select></label>
           <label>{t('From')}<select required value={transfer.sourceId} onChange={(e) => setTransfer({ ...transfer, sourceId: e.target.value })}>
             <option value="" />{(data?.storages || []).filter(function (s) { return s.id !== transfer.destinationId }).map(function (s) { return ( <option key={s.id} value={s.id}>{s.name}</option>) })}</select></label>
           <label>{t('To')}<select required value={transfer.destinationId} onChange={(e) => setTransfer({ ...transfer, destinationId: e.target.value })}>
@@ -389,12 +400,13 @@ export function NewStockView({
 }
 
 function BreakageForm({ data, busy, onSubmit }) {
+  const duplicateIds = duplicateProductIds(data?.items || [])
   const [values, setValues] = useState({ stockItemId: '', storageId: '', quantity: '', reason: '' })
   const valid = values.stockItemId && values.storageId && parseStockQuantity(values.quantity) && values.reason.trim()
   return (
     <div>
       <label>{t('Product')}<select value={values.stockItemId} onChange={(e) => setValues({ ...values, stockItemId: e.target.value })}>
-        <option value="" />{(data?.items || []).map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</select></label>
+        <option value="" />{(data?.items || []).map((i) => <option key={i.id} value={i.id}>{productDisplayName(i, duplicateIds)}</option>)}</select></label>
       <label>{t('Storage')}<select value={values.storageId} onChange={(e) => setValues({ ...values, storageId: e.target.value })}>
         <option value="" />{(data?.storages || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
       <label>{t('Quantity')}<input inputMode="decimal" value={values.quantity} onChange={(e) => setValues({ ...values, quantity: e.target.value })} /></label>
@@ -405,6 +417,7 @@ function BreakageForm({ data, busy, onSubmit }) {
 }
 
 function ReceiveForm({ data, orders = [], busy, selectedStorage, onSubmit }) {
+  const duplicateIds = duplicateProductIds(data?.items || [])
   const [orderId, setOrderId] = useState('')
   const [lines, setLines] = useState([])
   const [invoiceFile, setInvoiceFile] = useState(null)
@@ -452,11 +465,11 @@ function ReceiveForm({ data, orders = [], busy, selectedStorage, onSubmit }) {
       {order ? (
         <div className="new-stock-inline-add">
           <label>{t('Different product instead?')}<select value={extraItemId} onChange={function (e) { setExtraItemId(e.target.value) }}>
-            <option value="" />{(data?.items || []).map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</select></label>
+            <option value="" />{(data?.items || []).map((i) => <option key={i.id} value={i.id}>{productDisplayName(i, duplicateIds)}</option>)}</select></label>
           <button type="button" className="ghost-btn" disabled={!extraItemId} onClick={() => {
             const item = (data?.items || []).find((i) => i.id === extraItemId)
             setLines([...lines, { key: `extra-${extraItemId}-${lines.length}`, orderItemId: null,
-              stockItemId: extraItemId, name: item?.name || '', ordered: 0, received: 0, quantity: '', expiryDate: '' }])
+              stockItemId: extraItemId, name: productDisplayName(item, duplicateIds), ordered: 0, received: 0, quantity: '', expiryDate: '' }])
             setExtraItemId('')
           }}>{t('Add product')}</button>
         </div>
@@ -524,6 +537,7 @@ function InvoiceZoom({ src }) {
 }
 
 function CountPanel({ data, busy, storageId, setStorageId, values, setValues, balance, onSubmit }) {
+  const duplicateIds = duplicateProductIds(data?.items || [])
   const storage = (data?.storages || []).find((s) => s.id === storageId) || (data?.storages || [])[0]
   const rows = storage ? (data?.items || []).map((item) => ({ item, recorded: balance(item.id, storage.id) }))
     .filter(({ item, recorded }) => recorded > 0 || (data?.pars || []).some((p) => p.stock_item_id === item.id && p.workspace_storage_id === storage.id)
@@ -539,10 +553,12 @@ function CountPanel({ data, busy, storageId, setStorageId, values, setValues, ba
         const discrepancy = (data?.discrepancies || []).some((d) => d.stock_item_id === item.id && d.workspace_storage_id === storage.id)
         return (
           <div key={item.id} className={`new-stock-row${discrepancy ? ' is-red' : ''}`}>
-            <span>{item.name}<small>{t('recorded')} {formatQuantity(recorded)}
+            <span>{productDisplayName(item, duplicateIds)}
+              {duplicateIds.has(item.id) ? <small className="new-stock-duplicate">{t('Same name as another product')}</small> : null}
+              <small>{t('recorded')} {formatQuantity(recorded)}
               {value != null ? ` · ${t('counted')} ${formatQuantity(value)} · ${value - recorded >= 0 ? '+' : ''}${formatQuantity(value - recorded)}` : ''}
               {discrepancy ? ` · ${t('Something does not agree at the back, check it')}` : ''}</small></span>
-            <input aria-label={item.name} inputMode="decimal" value={values[item.id] || ''}
+            <input aria-label={productDisplayName(item, duplicateIds)} inputMode="decimal" value={values[item.id] || ''}
               onChange={(e) => setValues({ ...values, [item.id]: e.target.value })} />
           </div>
         )
@@ -594,29 +610,39 @@ function SetupPanel({ data, busy, run, workspaceId }) {
   const [storage, setStorage] = useState({ name: '', position: 'service', departmentIds: [] })
   const [supplier, setSupplier] = useState({ companyName: '', email: '', phone: '', contactPerson: '' })
   const [product, setProduct] = useState({ name: '', unit: '', storageId: '', supplierId: '', newSupplierName: '', newSupplierEmail: '', newSupplierPhone: '', target: '', openingQuantity: '', costPrice: '', expiryAlertDays: '', packagingNote: '' })
-  const duplicate = (data?.items || []).some((i) => i.name.trim().toLocaleLowerCase() === product.name.trim().toLocaleLowerCase() && product.name.trim())
+  const duplicateIds = duplicateProductIds(data?.items || [])
+  const duplicateItems = product.name.trim() ? (data?.items || []).filter((i) => i.name.trim().replace(/\s+/g, ' ').toLocaleLowerCase() === product.name.trim().replace(/\s+/g, ' ').toLocaleLowerCase()) : []
+  const missingDepartments = missingDepartmentNames(checkedDepts, data?.departments || [])
+  const duplicateSummary = duplicateItems.map((item) => productDisplayName(item, duplicateIds)).join(' · ')
+  const customDepartmentExists = departmentExists(customDept, data?.departments || [])
   const toggle = function (list, value) { return list.includes(value) ? list.filter(function (x) { return x !== value }) : [...list, value] }
   return (
     <div className="new-stock-form"><h3>{t('Stock setup')}</h3>
-      <p>{t('Empty stock — set up your venue')}</p>
+      <p>{t(stockSetupHeadingKey(data || {}))}</p>
       <h4>{t('Venue category')}</h4>
       <label>{t('Category')}<select value={venueKey} onChange={(e) => { setVenueKey(e.target.value); setCheckedDepts(venueStockPreset(e.target.value).departments) }}>
         {VENUE_STOCK_PRESETS.map((preset) => <option key={preset.key} value={preset.key}>{t(preset.label)}</option>)}</select></label>
-      <div className="new-stock-checks">{venueStockPreset(venueKey).departments.map((name) => (
-        <label key={name}><input type="checkbox" checked={checkedDepts.includes(name)}
-          onChange={() => setCheckedDepts(toggle(checkedDepts, name))} /> {name}</label>))}</div>
-      <button type="button" className="primary-btn" disabled={busy || !checkedDepts.length} onClick={() => {
-        run(`depts:${venueKey}:${checkedDepts.join('|')}`, async () => {
-          for (const name of checkedDepts) await createNewDepartment({ workspaceId, name })
+      <div className="new-stock-checks">{venueStockPreset(venueKey).departments.map((name) => {
+        const exists = departmentExists(name, data?.departments || [])
+        return (
+          <label key={name}><input type="checkbox" checked={exists || checkedDepts.includes(name)} disabled={exists}
+            onChange={() => setCheckedDepts(toggle(checkedDepts, name))} /> {name}
+            <small className={exists ? 'new-stock-department-exists' : 'new-stock-duplicate'}>{exists ? t('Already exists') : t('Missing')}</small></label>
+        )
+      })}</div>
+      <button type="button" className="primary-btn" disabled={busy || !missingDepartments.length} onClick={() => {
+        run(`depts:${venueKey}:${missingDepartments.join('|')}`, async () => {
+          for (const name of missingDepartments) await createNewDepartment({ workspaceId, name })
         }, t('Departments ready.'))
-      }}>{t('Create departments')}</button>
+      }}>{missingDepartments.length ? `${t('Create missing departments')}: ${missingDepartments.join(', ')}` : t('All selected departments already exist.')}</button>
       <div className="new-stock-inline-add">
         <label>{t('New department')}<input value={customDept} onChange={function (e) { setCustomDept(e.target.value) }} /></label>
-        <button type="button" className="ghost-btn" disabled={busy || !customDept.trim()} onClick={() => {
+        <button type="button" className="ghost-btn" disabled={busy || !customDept.trim() || customDepartmentExists} onClick={() => {
           run(`dept:${customDept}`, () => createNewDepartment({ workspaceId, name: customDept }), t('Departments ready.'),
             function () { setCustomDept('') })
         }}>{t('Add')}</button>
       </div>
+      {customDepartmentExists ? <p className="new-stock-notice">{t('Already exists')}</p> : null}
       <p>{t('Departments')}: {(data?.departments || []).map(function (d) { return d.name }).join(' · ') || t('Nothing here yet.')}</p>
       <hr /><h4>{t('New storage')}</h4>
       <label>{t('Name')}<input value={storage.name} onChange={(e) => setStorage({ ...storage, name: e.target.value })} /></label>
@@ -639,7 +665,7 @@ function SetupPanel({ data, busy, run, workspaceId }) {
       }}>{t('Create supplier')}</button>
       <hr /><h4>{t('New product')}</h4>
       <label>{t('Product')}<input value={product.name} onChange={(e) => setProduct({ ...product, name: e.target.value })} /></label>
-      {duplicate ? <p className="new-stock-notice">{t('A product with this name already exists.')}</p> : null}
+      {duplicateItems.length ? <p className="new-stock-notice">{t('A product with this name already exists.')} {duplicateSummary}</p> : null}
       <label>{t('Storage')}<select value={product.storageId} onChange={(e) => setProduct({ ...product, storageId: e.target.value })}>
         <option value="" />{(data?.storages || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
       <label>{t('Unit')}<input value={product.unit} onChange={(e) => setProduct({ ...product, unit: e.target.value })} /></label>

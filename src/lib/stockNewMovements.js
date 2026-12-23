@@ -25,6 +25,63 @@ export function venueStockPreset(key) {
   return VENUE_STOCK_PRESETS.find((p) => p.key === key) || VENUE_STOCK_PRESETS[0]
 }
 
+const normalizeStockName = (value) => `${value ?? ''}`.trim().replace(/\s+/g, ' ').toLocaleLowerCase()
+
+/** Setup wording follows the real data: never call a stocked venue empty. */
+export function stockSetupHeadingKey(data = {}) {
+  const hasProducts = (data.items || []).length > 0
+  const hasQuantities = (data.balances || []).some((b) => Number(b.quantity || 0) !== 0)
+  if (hasProducts || hasQuantities) return 'Your stock is already set up — add or change what you need.'
+  if ((data.storages || []).length || (data.departments || []).length || (data.suppliers || []).length) {
+    return 'Almost ready — add your products.'
+  }
+  return 'Empty stock — set up your venue'
+}
+
+/** Preset departments that are selected but do not exist yet (case-insensitive). */
+export function missingDepartmentNames(selected = [], existing = []) {
+  const existingNames = new Set((existing || []).map((d) => normalizeStockName(d?.name ?? d)).filter(Boolean))
+  const seen = new Set()
+  return (selected || []).filter((name) => {
+    const key = normalizeStockName(name)
+    if (!key || existingNames.has(key) || seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
+export function departmentExists(name, existing = []) {
+  const key = normalizeStockName(name)
+  return Boolean(key) && (existing || []).some((d) => normalizeStockName(d?.name ?? d) === key)
+}
+
+/** Duplicate names stay visible; these helpers only label them apart. */
+export function duplicateProductGroups(items = []) {
+  const groups = new Map()
+  ;(items || []).forEach((item) => {
+    const key = normalizeStockName(item?.name)
+    if (!key) return
+    if (!groups.has(key)) groups.set(key, [])
+    groups.get(key).push(item)
+  })
+  return [...groups.values()].filter((group) => group.length > 1)
+}
+
+export function duplicateProductIds(items = []) {
+  return new Set(duplicateProductGroups(items).flatMap((group) => group.map((item) => item.id)))
+}
+
+export function productDisplayName(item, duplicateIds = new Set()) {
+  const name = `${item?.name || ''}`.trim()
+  if (!item || !duplicateIds.has(item.id)) return name
+  const details = [item.supplier, item.unit, item.category, item.storage_location]
+    .map((value) => `${value ?? ''}`.trim())
+    .filter((value, index, all) => value && normalizeStockName(value) !== normalizeStockName(name)
+      && all.findIndex((other) => normalizeStockName(other) === normalizeStockName(value)) === index)
+  const shortId = `${item.id || ''}`.replace(/[^a-z0-9]/gi, '').slice(-4)
+  return [name, ...details, shortId ? `#${shortId}` : ''].filter(Boolean).join(' · ')
+}
+
 /** Invoice zoom transform helpers (pinch/buttons), clamped. */
 export function clampZoom(scale) {
   return Math.min(4, Math.max(1, Number(scale) || 1))

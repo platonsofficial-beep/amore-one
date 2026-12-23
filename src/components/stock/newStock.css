@@ -68,3 +68,6 @@
 }
 
 .new-stock-alert>div>span{display:block;margin-top:4px}
+.new-stock-duplicate{color:var(--one-gold);font-weight:700}
+.new-stock-department-exists{color:var(--one-text-muted)}
+.new-stock-checks label{flex-wrap:wrap}
