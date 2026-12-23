@@ -32,7 +32,8 @@ alter table public.stock_movements add constraint stock_movements_origin_workflo
  'inventory_count_reversal','spreadsheet_import','transfer','migration','repair',
  'quick_take','quick_take_undo',
  'stock_new_transfer','stock_new_order','stock_new_receive','stock_new_breakage',
- 'stock_new_count','stock_new_setup','stock_new_order_sent','take_from_supply'));
+ 'stock_new_count','stock_new_setup','stock_new_order_sent','take_from_supply',
+ 'bar_refill','daily_close','weekly_count','adjustment','opening_count','delivery','bar_close'));
 
 -- Counting: blank quantity = not counted (skipped, never zero). Counted lines
 -- set the balance, log who/when, and close open discrepancies for that exact
