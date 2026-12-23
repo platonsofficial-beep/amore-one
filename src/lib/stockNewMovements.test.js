@@ -21,3 +21,34 @@ describe('new stock movements', () => {
     expect(firstLowBackStorageId([], [])).toBe('')
   })
 })
+
+import { clampZoom, lowStockLines, parseCountQuantity, pinchZoom, venueStockPreset } from './stockNewMovements'
+describe('next stock', () => {
+  it('blank count is not zero, zero counts', () => {
+    expect(parseCountQuantity('')).toBeNull()
+    expect(parseCountQuantity('0')).toBe(0)
+    expect(parseCountQuantity('2,5')).toBe(2.5)
+  })
+  it('Kraft 0/1 and Onions 3/10 alert agrees with proposal, incoming subtracted', () => {
+    const lines = lowStockLines({
+      backStorageIds: ['main'],
+      pars: [
+        { stock_item_id: 'kraft', workspace_storage_id: 'main', par_quantity: 1, target_kind: 'fill' },
+        { stock_item_id: 'onions', workspace_storage_id: 'main', par_quantity: 10, target_kind: 'fill' },
+      ],
+      balances: [
+        { stock_item_id: 'kraft', workspace_storage_id: 'main', quantity: 0 },
+        { stock_item_id: 'onions', workspace_storage_id: 'main', quantity: 3 },
+      ],
+      orders: [{ status: 'sent', destination_storage_id: 'main', items: [
+        { stock_item_id: 'onions', quantity: 7, received_quantity: 0 },
+      ] }],
+    })
+    expect(lines).toEqual([expect.objectContaining({ stockItemId: 'kraft', missing: 1, incoming: 0 })])
+  })
+  it('venue presets and zoom clamp', () => {
+    expect(venueStockPreset('hotel').departments).toContain('Housekeeping')
+    expect(clampZoom(9)).toBe(4)
+    expect(pinchZoom(1, 100, 200)).toBe(2)
+  })
+})

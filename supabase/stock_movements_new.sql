@@ -229,9 +229,12 @@ begin
    from public.stock_orders o join public.stock_order_items oi on oi.order_id=o.id
    where o.workspace_id=p_workspace_id and o.destination_storage_id=p_storage_id
     and o.status='sent' and oi.stock_item_id=p.stock_item_id) inc on true
+  join public.workspace_storages ws on ws.id=p.workspace_storage_id
   where p.workspace_id=p_workspace_id and p.workspace_storage_id=p_storage_id
-   and coalesce(p.target_kind,'order')='order'
-   and p.par_quantity>coalesce(b.quantity,0)+coalesce(inc.incoming,0)
+   -- Back storage pars are order targets whatever legacy target_kind says;
+   -- alert and proposal must agree (Kraft 0/1, Onions 3/10 in Main Storage).
+   and (ws.stock_position='back' or ws.is_supply or coalesce(p.target_kind,'order')='order')
+   and p.par_quantity>coalesce(b.quantity,0)
  ) x;
  return v_result;
 end $$;

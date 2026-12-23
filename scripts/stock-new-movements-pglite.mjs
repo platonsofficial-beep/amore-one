@@ -19,18 +19,18 @@ create role anon; create role authenticated;
 create table public.workspaces(id uuid primary key, stock_ui_version text not null default 'old');
 create table public.workspace_members(id uuid primary key, workspace_id uuid references public.workspaces(id),
  auth_user_id uuid, role text, display_name text, disabled_at timestamptz, account_deleted_at timestamptz);
-create table public.workspace_departments(id uuid primary key, workspace_id uuid, name text, active boolean default true);
-create table public.workspace_storages(id uuid primary key, workspace_id uuid, name text, location_key text,
- department_id uuid, active boolean default true, is_supply boolean default false);
-create table public.stock_items(id uuid primary key, workspace_id uuid, name text, unit text default '',
- supplier text default '', current_quantity numeric(12,3) default 0, active boolean default true, updated_at timestamptz default now());
+create table public.workspace_departments(id uuid primary key default gen_random_uuid(), workspace_id uuid, name text, active boolean default true, sort_order int default 0, unique(workspace_id,name));
+create table public.workspace_storages(id uuid primary key default gen_random_uuid(), workspace_id uuid, name text, location_key text,
+ department_id uuid, active boolean default true, is_supply boolean default false, storage_type text default 'other', sort_order int default 0);
+create table public.stock_items(id uuid primary key default gen_random_uuid(), workspace_id uuid, name text, unit text default '',
+ supplier text default '', supplier_id uuid, category text default 'Other', item_type text default 'Other', packaging_note text, minimum_quantity numeric default 0, target_quantity numeric, cost_price numeric default 0, storage_location text default '', current_quantity numeric(12,3) default 0, active boolean default true, updated_at timestamptz default now());
 create table public.stock_item_location_balances(id uuid primary key default gen_random_uuid(),
  workspace_id uuid, stock_item_id uuid, workspace_storage_id uuid, location_key text,
  quantity numeric(12,3) default 0 check(quantity>=0), quantity_version bigint default 1,
  updated_by uuid, created_at timestamptz default now(), updated_at timestamptz default now(),
  unique(workspace_id,stock_item_id,workspace_storage_id));
 create table public.stock_item_storage_pars(id uuid primary key default gen_random_uuid(),
- workspace_id uuid, stock_item_id uuid, workspace_storage_id uuid, par_quantity numeric(12,3),
+ workspace_id uuid, stock_item_id uuid, workspace_storage_id uuid, par_quantity numeric(12,3), updated_by uuid, created_at timestamptz default now(), updated_at timestamptz default now(),
  unique(workspace_id,stock_item_id,workspace_storage_id));
 create table public.stock_movements(id uuid primary key default gen_random_uuid(), workspace_id uuid,
  item_id uuid, type text, quantity numeric(12,3), note text default '', created_by uuid,
@@ -44,7 +44,8 @@ create table public.stock_orders(id uuid primary key default gen_random_uuid(), 
  created_at timestamptz default now(), updated_at timestamptz default now());
 create table public.stock_order_items(id uuid primary key default gen_random_uuid(), order_id uuid,
  stock_item_id uuid, item_name text default '', quantity numeric(12,3), received_quantity numeric(12,3) default 0,
- unit text default '');
+ unit text default '', expiry_date date);
+create table public.suppliers(id uuid primary key default gen_random_uuid(), workspace_id uuid, company_name text, email text default '', phone text default '', contact_person text default '', active boolean default true);
 create table public.stock_order_invoices(id uuid primary key default gen_random_uuid(), workspace_id uuid,
  order_id uuid unique, supplier_name text default '', invoice_number text default '',
  created_by uuid, created_at timestamptz default now(), updated_at timestamptz default now());
@@ -72,9 +73,11 @@ insert into public.stock_item_storage_pars(workspace_id,stock_item_id,workspace_
 
 const foundation = await readFile(new URL('../supabase/stock_rules_foundation.sql', import.meta.url), 'utf8')
 const movements = await readFile(new URL('../supabase/stock_movements_new.sql', import.meta.url), 'utf8')
+const next = await readFile(new URL('../supabase/stock_next.sql', import.meta.url), 'utf8')
 for (let i = 0; i < 2; i++) {
   await db.exec(foundation)
   await db.exec(movements)
+  await db.exec(next)
 }
 console.log('SQL applied twice OK')
 
@@ -124,3 +127,53 @@ assert(r.discrepancy_id && Number(r.source_after) === 0, 'discrepancy passes red
 const history = await rpc('stock_new_history', `'${ws}',null,null,null,null,200`)
 assert(history.length >= 8 && history[0].created_by_name === 'Platon' && history[0].created_at, 'history who/when')
 console.log('ALL PASS', { history: history.length })
+
+
+// Next: Kraft 0/1 + Onions 3/10 in Main Storage, incoming covers onions.
+const mainStorage = '99999999-9999-4999-8999-999999999999'
+const kraft = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+const onions = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+await db.exec(`
+insert into public.workspace_storages(id,workspace_id,name,location_key,department_id,active,is_supply,stock_position)
+ values('${mainStorage}','${ws}','Main Storage','Main Storage','${dept}',true,true,'back');
+insert into public.stock_items(id,workspace_id,name,unit,supplier,current_quantity) values
+ ('${kraft}','${ws}','Kraft','pcs','Food',0),('${onions}','${ws}','Onions','kg','Food',3);
+insert into public.stock_item_location_balances(workspace_id,stock_item_id,workspace_storage_id,location_key,quantity) values
+ ('${ws}','${kraft}','${mainStorage}','Main Storage',0),('${ws}','${onions}','${mainStorage}','Main Storage',3);
+insert into public.stock_item_storage_pars(workspace_id,stock_item_id,workspace_storage_id,par_quantity,target_kind) values
+ ('${ws}','${kraft}','${mainStorage}',1,'fill'),('${ws}','${onions}','${mainStorage}',10,'fill');
+insert into public.stock_orders(id,workspace_id,supplier,status,destination_storage_id)
+ values('cccccccc-cccc-4ccc-8ccc-cccccccccccc','${ws}','Food','sent','${mainStorage}');
+insert into public.stock_order_items(order_id,stock_item_id,item_name,quantity,received_quantity,unit)
+ values('cccccccc-cccc-4ccc-8ccc-cccccccccccc','${onions}','Onions',7,0,'kg');
+insert into public.stock_discrepancies(workspace_id,stock_item_id,workspace_storage_id,kind,difference_quantity)
+ values('${ws}','${kraft}','${mainStorage}','transfer',1);
+`)
+proposal = await rpc('stock_new_order_proposal', `'${ws}','${mainStorage}'`)
+assert(proposal.length === 2, 'proposal shows Kraft and waiting Onions')
+assert(Number(proposal.find((x) => x.name === 'Kraft').missing) === 1, 'Kraft missing 1')
+assert(Number(proposal.find((x) => x.name === 'Onions').incoming) === 7
+  && Number(proposal.find((x) => x.name === 'Onions').missing) === 0, 'Onions incoming 7 missing 0')
+
+// Counting blank skipped, zero counted, discrepancy closes only counted item.
+r = await rpc('stock_new_count', `'${req(20)}','${ws}','${mainStorage}','[{"stock_item_id":"${kraft}","quantity":0},{"stock_item_id":"${onions}","quantity":null}]'::jsonb,'night count'`)
+assert(r.counted === 1 && r.skipped === 1 && r.discrepancies_closed === 1, 'count blank skipped discrepancy closed')
+let onionQty = await one(`select quantity from public.stock_item_location_balances where stock_item_id='${onions}'`)
+assert(Number(onionQty.quantity) === 3, 'blank count did not zero onions')
+
+// Empty setup: department, storage, inline supplier product, settings, send.
+let kitchenDept = await rpc('stock_new_create_department', `'${ws}','Kitchen'`)
+let kitchenStorage = await rpc('stock_new_create_storage', `'${ws}','Kitchen Storage','back','["${kitchenDept.id}"]'::jsonb`)
+let product = await rpc('stock_new_create_product', `'${req(21)}','${ws}','${kitchenStorage.id}','Chicken','kg',null,'{"company_name":"Meat Co","email":"orders@meat.test","phone":"+35799111222"}'::jsonb,10,5.5,4.2,1,'crate'`)
+assert(product.item_id && product.supplier_id, 'setup product inline supplier')
+let chickenQty = await one(`select quantity from public.stock_item_location_balances where stock_item_id='${product.item_id}'`)
+assert(Number(chickenQty.quantity) === 5.5, 'setup opening quantity')
+await rpc('stock_new_set_member_department', `'${ws}','${member}','${kitchenDept.id}',2`)
+await rpc('stock_new_set_receiving_access', `'${ws}','${member}',true`)
+await rpc('stock_new_set_storage_departments', `'${ws}','${kitchenStorage.id}','["${kitchenDept.id}","${dept}"]'::jsonb`)
+let shared = await one(`select count(*)::int n from public.workspace_storage_departments where workspace_storage_id='${kitchenStorage.id}'`)
+assert(shared.n === 2, 'shared storage departments')
+let draft = await rpc('stock_new_create_order', `'${req(22)}','${ws}','${mainStorage}','Food','[{"stock_item_id":"${kraft}","quantity":1,"proposed_quantity":1}]'::jsonb,false,''`)
+let sent = await rpc('stock_new_mark_order_sent', `'${req(23)}','${ws}','${draft.order_id}','whatsapp'`)
+assert(sent.status === 'sent' && sent.channel === 'whatsapp', 'order marked sent WhatsApp')
+console.log('NEXT ALL PASS')

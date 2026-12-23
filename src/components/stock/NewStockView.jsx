@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { localeTag, t } from '../../i18n/i18n'
-import { fillEquation, firstLowBackStorageId, parseStockQuantity } from '../../lib/stockNewMovements'
+import { clampZoom, fillEquation, firstLowBackStorageId, lowStockLines, parseCountQuantity, parseStockQuantity, pinchZoom, VENUE_STOCK_PRESETS, venueStockPreset } from '../../lib/stockNewMovements'
+import { buildStockOrderMailtoUrl, buildStockOrderPrintHtml, buildStockOrderSendMessage, buildStockOrderSendSubject, buildStockOrderViberUrl, buildStockOrderWhatsAppUrl, formatStockOrderSendText, openStockOrderExternalLink, openStockOrderPrintWindow } from '../../lib/stockOrderSend'
+import { localeTag as currentLocaleTag } from '../../i18n/i18n'
 import {
-  createNewStockOrder, fetchNewStockHome, getNewOrderProposal, getNewStockHistory,
-  newStockRequestId, receiveNewStock, recordNewBreakage, transferNewStock, uploadNewStockInvoicePhoto,
+  countNewStock, createNewDepartment, createNewProduct, createNewStockOrder, createNewStorage,
+  createNewSupplier, fetchNewStockHome, getNewOrderProposal, getNewStockHistory, markNewOrderSent,
+  newStockRequestId, receiveNewStock, recordNewBreakage, setMemberDepartment, setReceivingAccess,
+  setStorageDepartments, transferNewStock, uploadNewStockInvoicePhoto,
 } from '../../services/stockNewMovementService'
 import './newStock.css'
 
@@ -39,6 +43,9 @@ export function NewStockView({
   const [historySearch, setHistorySearch] = useState('')
   const [historyStorage, setHistoryStorage] = useState('')
   const [historyDay, setHistoryDay] = useState('')
+  const [countStorage, setCountStorage] = useState('')
+  const [countValues, setCountValues] = useState({})
+  const [sendOrderId, setSendOrderId] = useState('')
   const requestsRef = useRef(new Map())
 
   const load = useCallback(async () => {
@@ -52,7 +59,8 @@ export function NewStockView({
   const tabs = [
     ['storages', 'Storages'],
     ...(canManage || effectiveCanReceive ? [['orders', 'Orders']] : []),
-    ['transfer', 'Transfer'], ['history', 'History'],
+    ['transfer', 'Transfer'], ['count', 'Counting'], ['history', 'History'],
+    ...(isOwner ? [['setup', 'Stock setup']] : []),
   ]
   useEffect(() => {
     if (tab === 'orders' && !canManage && !effectiveCanReceive) setTab('storages')
@@ -69,10 +77,10 @@ export function NewStockView({
   }, [data])
   const service = (data?.storages || []).filter((s) => s.stock_position !== 'back' && !s.is_supply)
   const back = (data?.storages || []).filter((s) => s.stock_position === 'back' || s.is_supply)
-  const low = back.flatMap((s) => (data?.pars || [])
-    .filter((p) => p.workspace_storage_id === s.id && (!p.target_kind || p.target_kind === 'order')
-      && Number(p.par_quantity) > balance(p.stock_item_id, s.id))
-    .map((p) => ({ storage: s, par: p, missing: Number(p.par_quantity) - balance(p.stock_item_id, s.id) })))
+  const low = lowStockLines({
+    pars: data?.pars || [], balances: data?.balances || [], orders: data?.orders || [],
+    backStorageIds: back.map((s) => s.id),
+  }).map((x) => ({ ...x, storage: back.find((s) => s.id === x.storageId) }))
   const soonExpiries = (data?.expiries || []).filter((e) => {
     const days = (new Date(`${e.expiry_date}T12:00:00`) - new Date()) / 86400000
     return days <= 30
@@ -87,13 +95,14 @@ export function NewStockView({
     if (busy) return
     setBusy(true); setNotice('')
     try {
-      await action(requestIdFor(key))
+      const result = await action(requestIdFor(key))
       requestsRef.current.delete(key)
       setNotice(success)
       await load()
-      if (after) await after()
+      if (after) await after(result)
       if (onOrdersChanged) await onOrdersChanged()
-    } catch (e) { setNotice(friendlyError(e)) } finally { setBusy(false) }
+      return result
+    } catch (e) { setNotice(friendlyError(e)); return null } finally { setBusy(false) }
   }
 
   const equation = fillEquation({ target: target(transfer.itemId, transfer.destinationId), taken: transfer.quantity })
@@ -209,8 +218,18 @@ export function NewStockView({
         </div>
       ) : null}
       {data?.discrepancies?.length ? (
-        <div className="new-stock-alert is-red"><strong>{t('Something does not agree at the back, check it')}</strong>
+        <div className="new-stock-alert is-red"><div><strong>{t('Something does not agree at the back, check it')}</strong>
           <span>{discrepancyNames}</span></div>
+          <span className="new-stock-alert-actions">{data.discrepancies.slice(0, 3).map((d) => (
+            <button key={d.id} type="button" className="ghost-btn" onClick={() => {
+              setCountStorage(d.workspace_storage_id); setCountValues({ [d.stock_item_id]: '' }); setTab('count')
+            }}>{t('Count')} {itemById.get(d.stock_item_id)?.name || ''}</button>))}</span></div>
+      ) : null}
+      {isOwner && data && !data.storages.length ? (
+        <button type="button" className="new-stock-alert" onClick={function () { setTab('setup') }}>
+          <strong>{t('Empty stock — set up your venue')}</strong>
+          <span>{t('Departments, storages, suppliers and products, step by step.')}</span>
+        </button>
       ) : null}
       {notice ? <p className="new-stock-notice" role="status">{notice}</p> : null}
       {loading && !data ? <p className="new-stock-notice">{t('Loading stock…')}</p> : null}
@@ -301,14 +320,17 @@ export function NewStockView({
                   const key = `order:${selectedStorage}:${supplier}:${JSON.stringify(validLines.map((l) => [l.stock_item_id, l.orderedQuantity]))}`
                   run(key, (requestId) => createNewStockOrder({
                     requestId, workspaceId, destinationStorageId: selectedStorage,
-                    supplier: supplier === t('No supplier') ? '' : supplier, lines: validLines, send: true,
-                  }), t('Order sent.'), function () { return openOrders(selectedStorage) })
-                }}>{t('Order from')} {supplier}</button>
+                    supplier: supplier === t('No supplier') ? '' : supplier, lines: validLines, send: false,
+                  }), t('Order ready. Send it to the supplier.'), async function (result) {
+                    if (result?.order_id) setSendOrderId(result.order_id)
+                    return openOrders(selectedStorage)
+                  })
+                }}>{t('Prepare order')} · {supplier}</button>
             </div>
           )) : null}
           {canManage && !proposal.length ? <p>{t('Nothing to order here.')}</p> : null}
           {effectiveCanReceive ? (
-            <ReceiveForm data={data} orders={orders} busy={busy} selectedStorage={selectedStorage}
+            <ReceiveForm data={data} orders={data?.orders?.length ? data.orders : orders} busy={busy} selectedStorage={selectedStorage}
               onSubmit={(values) => {
                 const key = `receive:${JSON.stringify({ ...values, invoiceFile: values.invoiceFile?.name || '' })}`
                 run(key, async (requestId) => receiveNewStock({
@@ -318,6 +340,29 @@ export function NewStockView({
               }} />
           ) : null}
         </div>
+      ) : null}
+
+      {tab === 'orders' && canManage ? (
+        <SendOrderPanel data={data} busy={busy} sendOrderId={sendOrderId} setSendOrderId={setSendOrderId}
+          onMarkSent={(order, channel) => {
+            const key = `sent:${order.id}:${channel}`
+            run(key, (requestId) => markNewOrderSent({ requestId, workspaceId, orderId: order.id, channel }),
+              t('I sent it'), function () { setSendOrderId(''); return openOrders(selectedStorage) })
+          }} />
+      ) : null}
+
+      {tab === 'count' ? (
+        <CountPanel data={data} busy={busy} storageId={countStorage} setStorageId={setCountStorage}
+          values={countValues} setValues={setCountValues} balance={balance}
+          onSubmit={(storageId, lines) => {
+            const key = `count:${storageId}:${JSON.stringify(lines)}`
+            run(key, (requestId) => countNewStock({ requestId, workspaceId, storageId, lines }),
+              t('Counting complete'), function () { setCountValues({}) })
+          }} />
+      ) : null}
+
+      {tab === 'setup' && isOwner ? (
+        <SetupPanel data={data} busy={busy} run={run} workspaceId={workspaceId} />
       ) : null}
 
       {tab === 'history' ? (
@@ -360,33 +405,303 @@ function BreakageForm({ data, busy, onSubmit }) {
 }
 
 function ReceiveForm({ data, orders = [], busy, selectedStorage, onSubmit }) {
-  const [values, setValues] = useState({ orderId: '', orderItemId: '', stockItemId: '', quantity: '', expiryDate: '', invoiceFile: null })
-  const order = orders.find((o) => o.id === values.orderId) || null
-  const valid = values.orderId && (values.orderItemId || values.stockItemId) && parseStockQuantity(values.quantity)
-  const preview = values.invoiceFile ? URL.createObjectURL(values.invoiceFile) : ''
+  const [orderId, setOrderId] = useState('')
+  const [lines, setLines] = useState([])
+  const [invoiceFile, setInvoiceFile] = useState(null)
+  const [extraItemId, setExtraItemId] = useState('')
+  const order = orders.find((o) => o.id === orderId) || null
+  const preview = useMemo(() => (invoiceFile ? URL.createObjectURL(invoiceFile) : ''), [invoiceFile])
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
+  function chooseOrder(id) {
+    setOrderId(id)
+    const next = orders.find((o) => o.id === id)
+    setLines((next?.items || []).map((i) => ({
+      key: i.id, orderItemId: i.id, stockItemId: i.stock_item_id || i.stockItemId || null,
+      name: i.item_name || i.itemName || '', ordered: Number(i.quantity || 0),
+      received: Number(i.received_quantity ?? i.receivedQuantity ?? 0),
+      quantity: String(Math.max(0, Number(i.quantity || 0) - Number(i.received_quantity ?? i.receivedQuantity ?? 0))),
+      expiryDate: i.expiry_date || '',
+    })))
+  }
+  const valid = orderId && lines.some(function (l) { return parseCountQuantity(l.quantity) !== 0 })
   return (
     <div><hr /><h3>{t('It arrived — pass it in')}</h3>
       <p>{t('Photograph the invoice, check what really arrived, then pass it in.')}</p>
-      <label>{t('Order')}<select value={values.orderId} onChange={(e) => setValues({ ...values, orderId: e.target.value, orderItemId: '' })}>
+      <label>{t('Order')}<select value={orderId} onChange={function (e) { chooseOrder(e.target.value) }}>
         <option value="" />{orders.filter(function (o) { return o.status === 'sent' }).map(function (o) { return (
           <option key={o.id} value={o.id}>{o.supplier || o.id}</option>) })}</select></label>
-      <label>{t('Order line')}<select value={values.orderItemId} onChange={(e) => setValues({ ...values, orderItemId: e.target.value, stockItemId: '' })}>
-        <option value="" />{(order?.items || []).map((i) => (
-          <option key={i.id} value={i.id}>{i.itemName} · {formatQuantity(i.receivedQuantity)}/{formatQuantity(i.quantity)}</option>))}</select></label>
-      <label>{t('Different product instead?')}<select value={values.stockItemId} onChange={(e) => setValues({ ...values, stockItemId: e.target.value, orderItemId: '' })}>
-        <option value="" />{(data?.items || []).map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</select></label>
-      <label>{t('What really arrived?')}<input inputMode="decimal" value={values.quantity} onChange={(e) => setValues({ ...values, quantity: e.target.value })} /></label>
-      <label>{t('Expiry date')}<input type="date" value={values.expiryDate} onChange={(e) => setValues({ ...values, expiryDate: e.target.value })} /></label>
       <label>{t('Invoice photo')}<input type="file" accept="image/*" capture="environment"
-        onChange={(e) => setValues({ ...values, invoiceFile: e.target.files?.[0] || null })} /></label>
-      {preview ? <img className="new-stock-invoice-preview" src={preview} alt={t('Invoice photo')} /> : null}
-      {!valid ? <p>{t('Choose an order, a line and how much really arrived.')}</p> : null}
+        onChange={function (e) { setInvoiceFile(e.target.files?.[0] || null) }} /></label>
+      {preview ? <InvoiceZoom src={preview} /> : null}
+      {order ? <h4>{t('What really arrived?')}</h4> : null}
+      {lines.map((line, index) => {
+        const diff = parseCountQuantity(line.quantity) == null ? null
+          : Math.round((line.received + parseCountQuantity(line.quantity) - line.ordered) * 1000) / 1000
+        return (
+          <div key={line.key} className="new-stock-receive-line">
+            <span>{line.name}<small>{t('ordered')} {formatQuantity(line.ordered)} · {t('already received')} {formatQuantity(line.received)}
+              {diff != null && diff !== 0 ? ` · ${diff < 0 ? `${t('missing')} ${formatQuantity(-diff)}` : `+${formatQuantity(diff)} ${t('extra')}`}` : ''}</small></span>
+            <input aria-label={line.name} inputMode="decimal" value={line.quantity}
+              onChange={(e) => setLines(lines.map((x, i) => i === index ? { ...x, quantity: e.target.value } : x))} />
+            <input aria-label={t('Expiry date')} type="date" value={line.expiryDate}
+              onChange={(e) => setLines(lines.map((x, i) => i === index ? { ...x, expiryDate: e.target.value } : x))} />
+            <button type="button" className="ghost-btn" onClick={() => setLines(lines.filter((_, i) => i !== index))}>{t('Remove')}</button>
+          </div>
+        )
+      })}
+      {order ? (
+        <div className="new-stock-inline-add">
+          <label>{t('Different product instead?')}<select value={extraItemId} onChange={function (e) { setExtraItemId(e.target.value) }}>
+            <option value="" />{(data?.items || []).map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</select></label>
+          <button type="button" className="ghost-btn" disabled={!extraItemId} onClick={() => {
+            const item = (data?.items || []).find((i) => i.id === extraItemId)
+            setLines([...lines, { key: `extra-${extraItemId}-${lines.length}`, orderItemId: null,
+              stockItemId: extraItemId, name: item?.name || '', ordered: 0, received: 0, quantity: '', expiryDate: '' }])
+            setExtraItemId('')
+          }}>{t('Add product')}</button>
+        </div>
+      ) : null}
+      {!valid ? <p>{t('Choose an order and write what really arrived. Blank lines stay open.')}</p> : null}
       <button type="button" className="primary-btn" disabled={busy || !valid} onClick={() => onSubmit({
-        orderId: values.orderId, invoiceFile: values.invoiceFile,
+        orderId, invoiceFile,
         destinationStorageId: order?.destination_storage_id || order?.destinationStorageId || selectedStorage,
-        lines: [{ orderItemId: values.orderItemId || null, stockItemId: values.stockItemId || null,
-          quantity: values.quantity, expiryDate: values.expiryDate || null }],
+        lines: lines.filter((l) => parseCountQuantity(l.quantity) !== 0).map((l) => ({
+          orderItemId: l.orderItemId, stockItemId: l.stockItemId,
+          quantity: l.quantity, expiryDate: l.expiryDate || null,
+        })),
       })}>{t('Pass them into the back storage')}</button>
+    </div>
+  )
+}
+
+function InvoiceZoom({ src }) {
+  const [open, setOpen] = useState(false)
+  const [scale, setScale] = useState(1)
+  const [offset, setOffset] = useState({ x: 0, y: 0 })
+  const gesture = useRef(null)
+  function reset() { setScale(1); setOffset({ x: 0, y: 0 }) }
+  if (!open) return (
+    <button type="button" className="new-stock-invoice-thumb" onClick={function () { setOpen(true) }}>
+      <img className="new-stock-invoice-preview" src={src} alt={t('Invoice photo')} />
+      <span>{t('Zoom')}</span>
+    </button>
+  )
+  return (
+    <div className="new-stock-zoom" role="dialog" aria-label={t('Invoice photo')}>
+      <div className="new-stock-zoom-bar">
+        <button type="button" className="ghost-btn" onClick={() => setScale(clampZoom(scale - 0.25))}>{t('Zoom out')}</button>
+        <span>{Math.round(scale * 100)}%</span>
+        <button type="button" className="ghost-btn" onClick={() => setScale(clampZoom(scale + 0.25))}>{t('Zoom in')}</button>
+        <button type="button" className="ghost-btn" onClick={reset}>{t('Zoom to 100%')}</button>
+        <button type="button" className="ghost-btn" onClick={() => { reset(); setOpen(false) }}>{t('Close')}</button>
+      </div>
+      <div className="new-stock-zoom-stage"
+        onTouchStart={(e) => {
+          if (e.touches.length === 2) {
+            const dx = e.touches[0].clientX - e.touches[1].clientX
+            const dy = e.touches[0].clientY - e.touches[1].clientY
+            gesture.current = { distance: Math.hypot(dx, dy), scale }
+          } else if (e.touches.length === 1) {
+            gesture.current = { x: e.touches[0].clientX - offset.x, y: e.touches[0].clientY - offset.y }
+          }
+        }}
+        onTouchMove={(e) => {
+          e.preventDefault()
+          if (e.touches.length === 2 && gesture.current?.distance) {
+            const dx = e.touches[0].clientX - e.touches[1].clientX
+            const dy = e.touches[0].clientY - e.touches[1].clientY
+            setScale(pinchZoom(gesture.current.scale, gesture.current.distance, Math.hypot(dx, dy)))
+          } else if (e.touches.length === 1 && gesture.current?.x != null) {
+            setOffset({ x: e.touches[0].clientX - gesture.current.x, y: e.touches[0].clientY - gesture.current.y })
+          }
+        }}
+        onDoubleClick={() => (scale > 1 ? reset() : setScale(2))}>
+        <img src={src} alt={t('Invoice photo')} draggable={false}
+          style={{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})` }} />
+      </div>
+    </div>
+  )
+}
+
+function CountPanel({ data, busy, storageId, setStorageId, values, setValues, balance, onSubmit }) {
+  const storage = (data?.storages || []).find((s) => s.id === storageId) || (data?.storages || [])[0]
+  const rows = storage ? (data?.items || []).map((item) => ({ item, recorded: balance(item.id, storage.id) }))
+    .filter(({ item, recorded }) => recorded > 0 || (data?.pars || []).some((p) => p.stock_item_id === item.id && p.workspace_storage_id === storage.id)
+      || (data?.discrepancies || []).some((d) => d.stock_item_id === item.id && d.workspace_storage_id === storage.id)) : []
+  const counted = rows.filter(function ({ item }) { return parseCountQuantity(values[item.id]) != null })
+  return (
+    <div className="new-stock-form"><h3>{t('Counting')}</h3>
+      <p>{t('Write what you counted. Blank means you did not count it — it never becomes zero.')}</p>
+      <label>{t('Storage')}<select value={storage?.id || ''} onChange={(e) => { setStorageId(e.target.value); setValues({}) }}>
+        {(data?.storages || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+      {rows.map(({ item, recorded }) => {
+        const value = parseCountQuantity(values[item.id])
+        const discrepancy = (data?.discrepancies || []).some((d) => d.stock_item_id === item.id && d.workspace_storage_id === storage.id)
+        return (
+          <div key={item.id} className={`new-stock-row${discrepancy ? ' is-red' : ''}`}>
+            <span>{item.name}<small>{t('recorded')} {formatQuantity(recorded)}
+              {value != null ? ` · ${t('counted')} ${formatQuantity(value)} · ${value - recorded >= 0 ? '+' : ''}${formatQuantity(value - recorded)}` : ''}
+              {discrepancy ? ` · ${t('Something does not agree at the back, check it')}` : ''}</small></span>
+            <input aria-label={item.name} inputMode="decimal" value={values[item.id] || ''}
+              onChange={(e) => setValues({ ...values, [item.id]: e.target.value })} />
+          </div>
+        )
+      })}
+      {!rows.length ? <p>{t('Nothing here yet.')}</p> : null}
+      <button type="button" className="primary-btn" disabled={busy || !storage || counted.length === 0}
+        onClick={() => onSubmit(storage.id, rows.map(({ item }) => ({ stockItemId: item.id, quantity: values[item.id] || '' })))}>
+        {t('Save count')} ({counted.length})</button>
+    </div>
+  )
+}
+
+function SendOrderPanel({ data, busy, sendOrderId, setSendOrderId, onMarkSent }) {
+  const drafts = (data?.orders || []).filter((o) => o.status === 'draft')
+  const order = drafts.find((o) => o.id === sendOrderId) || drafts[0]
+  if (!order) return null
+  const supplier = (data?.suppliers || []).find((s) => s.company_name === order.supplier)
+  const sendOrder = { supplier: order.supplier, items: (order.items || []).map((i) => ({
+    itemName: i.item_name, quantity: i.quantity, unit: i.unit,
+  })) }
+  const language = currentLocaleTag()
+  const subject = buildStockOrderSendSubject(sendOrder, '', language)
+  const body = formatStockOrderSendText(sendOrder, { supplierName: order.supplier, language })
+  const message = buildStockOrderSendMessage(sendOrder, { supplierName: order.supplier, language })
+  const mailto = buildStockOrderMailtoUrl(supplier?.email || '', { subject, body })
+  const whatsapp = buildStockOrderWhatsAppUrl(supplier?.phone || '', message)
+  return (
+    <div className="new-stock-form"><h3>{t('Send order')}</h3>
+      <label>{t('Order')}<select value={order.id} onChange={(e) => setSendOrderId(e.target.value)}>
+        {drafts.map((o) => <option key={o.id} value={o.id}>{o.supplier || o.id}</option>)}</select></label>
+      <pre className="new-stock-order-text">{message}</pre>
+      {!supplier?.email && !supplier?.phone ? <p>{t('Add an email or phone on this supplier to send the order. Print still works.')}</p> : null}
+      <div className="new-stock-actions new-stock-send-actions">
+        <button type="button" className="ghost-btn" disabled={!mailto} onClick={() => openStockOrderExternalLink(mailto)}>{t('Email')}</button>
+        <button type="button" className="ghost-btn" disabled={!whatsapp} onClick={() => openStockOrderExternalLink(whatsapp)}>{t('WhatsApp')}</button>
+        <button type="button" className="ghost-btn" onClick={() => openStockOrderExternalLink(buildStockOrderViberUrl(message))}>{t('Viber')}</button>
+        <button type="button" className="ghost-btn" onClick={() => openStockOrderPrintWindow(buildStockOrderPrintHtml({ title: subject, body }))}>{t('Print')}</button>
+      </div>
+      <button type="button" className="primary-btn" disabled={busy}
+        onClick={() => onMarkSent(order, 'other')}>{t('I sent it')}</button>
+    </div>
+  )
+}
+
+function SetupPanel({ data, busy, run, workspaceId }) {
+  const [venueKey, setVenueKey] = useState('restaurant')
+  const [checkedDepts, setCheckedDepts] = useState(() => venueStockPreset('restaurant').departments)
+  const [customDept, setCustomDept] = useState('')
+  const [storage, setStorage] = useState({ name: '', position: 'service', departmentIds: [] })
+  const [supplier, setSupplier] = useState({ companyName: '', email: '', phone: '', contactPerson: '' })
+  const [product, setProduct] = useState({ name: '', unit: '', storageId: '', supplierId: '', newSupplierName: '', newSupplierEmail: '', newSupplierPhone: '', target: '', openingQuantity: '', costPrice: '', expiryAlertDays: '', packagingNote: '' })
+  const duplicate = (data?.items || []).some((i) => i.name.trim().toLocaleLowerCase() === product.name.trim().toLocaleLowerCase() && product.name.trim())
+  const toggle = function (list, value) { return list.includes(value) ? list.filter(function (x) { return x !== value }) : [...list, value] }
+  return (
+    <div className="new-stock-form"><h3>{t('Stock setup')}</h3>
+      <p>{t('Empty stock — set up your venue')}</p>
+      <h4>{t('Venue category')}</h4>
+      <label>{t('Category')}<select value={venueKey} onChange={(e) => { setVenueKey(e.target.value); setCheckedDepts(venueStockPreset(e.target.value).departments) }}>
+        {VENUE_STOCK_PRESETS.map((preset) => <option key={preset.key} value={preset.key}>{t(preset.label)}</option>)}</select></label>
+      <div className="new-stock-checks">{venueStockPreset(venueKey).departments.map((name) => (
+        <label key={name}><input type="checkbox" checked={checkedDepts.includes(name)}
+          onChange={() => setCheckedDepts(toggle(checkedDepts, name))} /> {name}</label>))}</div>
+      <button type="button" className="primary-btn" disabled={busy || !checkedDepts.length} onClick={() => {
+        run(`depts:${venueKey}:${checkedDepts.join('|')}`, async () => {
+          for (const name of checkedDepts) await createNewDepartment({ workspaceId, name })
+        }, t('Departments ready.'))
+      }}>{t('Create departments')}</button>
+      <div className="new-stock-inline-add">
+        <label>{t('New department')}<input value={customDept} onChange={function (e) { setCustomDept(e.target.value) }} /></label>
+        <button type="button" className="ghost-btn" disabled={busy || !customDept.trim()} onClick={() => {
+          run(`dept:${customDept}`, () => createNewDepartment({ workspaceId, name: customDept }), t('Departments ready.'),
+            function () { setCustomDept('') })
+        }}>{t('Add')}</button>
+      </div>
+      <p>{t('Departments')}: {(data?.departments || []).map(function (d) { return d.name }).join(' · ') || t('Nothing here yet.')}</p>
+      <hr /><h4>{t('New storage')}</h4>
+      <label>{t('Name')}<input value={storage.name} onChange={(e) => setStorage({ ...storage, name: e.target.value })} /></label>
+      <label>{t('Where?')}<select value={storage.position} onChange={(e) => setStorage({ ...storage, position: e.target.value })}>
+        <option value="service">{t('Service storages')}</option><option value="back">{t('Back storages')}</option></select></label>
+      <div className="new-stock-checks">{(data?.departments || []).map((d) => (
+        <label key={d.id}><input type="checkbox" checked={storage.departmentIds.includes(d.id)}
+          onChange={() => setStorage({ ...storage, departmentIds: toggle(storage.departmentIds, d.id) })} /> {d.name}</label>))}</div>
+      <button type="button" className="primary-btn" disabled={busy || !storage.name.trim()} onClick={() => {
+        run(`storage:${JSON.stringify(storage)}`, () => createNewStorage({ workspaceId, ...storage }), t('Storage ready.'),
+          function () { setStorage({ name: '', position: 'service', departmentIds: [] }) })
+      }}>{t('Create storage')}</button>
+      <hr /><h4>{t('New supplier')}</h4>
+      <label>{t('Company')}<input value={supplier.companyName} onChange={(e) => setSupplier({ ...supplier, companyName: e.target.value })} /></label>
+      <label>{t('Email')}<input value={supplier.email} onChange={(e) => setSupplier({ ...supplier, email: e.target.value })} /></label>
+      <label>{t('Phone')}<input value={supplier.phone} onChange={(e) => setSupplier({ ...supplier, phone: e.target.value })} /></label>
+      <button type="button" className="primary-btn" disabled={busy || !supplier.companyName.trim()} onClick={() => {
+        run(`supplier:${JSON.stringify(supplier)}`, () => createNewSupplier({ workspaceId, ...supplier }), t('Supplier ready.'),
+          function () { setSupplier({ companyName: '', email: '', phone: '', contactPerson: '' }) })
+      }}>{t('Create supplier')}</button>
+      <hr /><h4>{t('New product')}</h4>
+      <label>{t('Product')}<input value={product.name} onChange={(e) => setProduct({ ...product, name: e.target.value })} /></label>
+      {duplicate ? <p className="new-stock-notice">{t('A product with this name already exists.')}</p> : null}
+      <label>{t('Storage')}<select value={product.storageId} onChange={(e) => setProduct({ ...product, storageId: e.target.value })}>
+        <option value="" />{(data?.storages || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+      <label>{t('Unit')}<input value={product.unit} onChange={(e) => setProduct({ ...product, unit: e.target.value })} /></label>
+      <label>{t('Supplier')}<select value={product.supplierId} onChange={(e) => setProduct({ ...product, supplierId: e.target.value })}>
+        <option value="" />{(data?.suppliers || []).map((s) => <option key={s.id} value={s.id}>{s.company_name}</option>)}</select></label>
+      {!product.supplierId ? (<>
+        <label>{t('Or new supplier now')}<input value={product.newSupplierName} onChange={(e) => setProduct({ ...product, newSupplierName: e.target.value })} /></label>
+        <label>{t('Email')}<input value={product.newSupplierEmail} onChange={(e) => setProduct({ ...product, newSupplierEmail: e.target.value })} /></label>
+        <label>{t('Phone')}<input value={product.newSupplierPhone} onChange={(e) => setProduct({ ...product, newSupplierPhone: e.target.value })} /></label>
+      </>) : null}
+      <label>{t('Target')}<input inputMode="decimal" value={product.target} onChange={(e) => setProduct({ ...product, target: e.target.value })} /></label>
+      <label>{t('Opening quantity')}<input inputMode="decimal" value={product.openingQuantity} onChange={(e) => setProduct({ ...product, openingQuantity: e.target.value })} /></label>
+      <label>{t('Cost price')}<input inputMode="decimal" value={product.costPrice} onChange={(e) => setProduct({ ...product, costPrice: e.target.value })} /></label>
+      <label>{t('Expiry alert days')}<input inputMode="numeric" value={product.expiryAlertDays} onChange={(e) => setProduct({ ...product, expiryAlertDays: e.target.value })} /></label>
+      <label>{t('Packaging note')}<input value={product.packagingNote} onChange={(e) => setProduct({ ...product, packagingNote: e.target.value })} /></label>
+      <button type="button" className="primary-btn" disabled={busy || !product.name.trim() || !product.storageId} onClick={() => {
+        run(`product:${JSON.stringify(product)}`, (requestId) => createNewProduct({
+          requestId, workspaceId, ...product,
+          newSupplier: product.newSupplierName.trim() ? {
+            companyName: product.newSupplierName, email: product.newSupplierEmail, phone: product.newSupplierPhone,
+          } : null,
+        }), t('Product ready.'), function () {
+          setProduct({ name: '', unit: '', storageId: '', supplierId: '', newSupplierName: '', newSupplierEmail: '', newSupplierPhone: '', target: '', openingQuantity: '', costPrice: '', expiryAlertDays: '', packagingNote: '' })
+        })
+      }}>{t('Create product')}</button>
+      <hr /><h4>{t('Manager departments')}</h4>
+      <p>{t('Choose which departments each manager sees. Closed departments stay locked in the database.')}</p>
+      {(data?.members || []).filter((m) => m.role !== 'owner').map((member) => {
+        const receiving = (data?.receivingAccess || []).some(function (r) { return r.workspace_member_id === member.id && r.active })
+        return (
+          <div key={member.id} className="new-stock-member">
+            <strong>{member.display_name || member.email}</strong> <small>{member.role}</small>
+            <div className="new-stock-checks">{(data?.departments || []).map((d) => {
+              const access = (data?.memberDepartments || []).find((x) => x.workspace_member_id === member.id && x.department_id === d.id)
+              return (
+                <label key={d.id}><input type="checkbox" checked={Boolean(access)} disabled={busy}
+                  onChange={(e) => run(`memberdept:${member.id}:${d.id}:${e.target.checked}`,
+                    () => setMemberDepartment({ workspaceId, memberId: member.id, departmentId: d.id, accessLevel: e.target.checked ? 2 : 0 }),
+                    t('Saved.'))} /> {d.name}</label>
+              )
+            })}
+            <label><input type="checkbox" checked={receiving} disabled={busy}
+              onChange={(e) => run(`receiving:${member.id}:${e.target.checked}`,
+                () => setReceivingAccess({ workspaceId, memberId: member.id, active: e.target.checked }), t('Saved.'))} />
+              {t('Can receive deliveries')}</label></div>
+          </div>
+        )
+      })}
+      <h4>{t('Shared storages')}</h4>
+      {(data?.storages || []).map((s) => {
+        const deptIds = (data?.storageDepartments || []).filter(function (x) { return x.workspace_storage_id === s.id }).map(function (x) { return x.department_id })
+        return (
+          <div key={s.id} className="new-stock-member"><strong>{s.name}</strong>
+            <div className="new-stock-checks">{(data?.departments || []).map((d) => (
+              <label key={d.id}><input type="checkbox" checked={deptIds.includes(d.id)} disabled={busy}
+                onChange={(e) => run(`storagedepts:${s.id}:${d.id}:${e.target.checked}`,
+                  () => setStorageDepartments({ workspaceId, storageId: s.id,
+                    departmentIds: e.target.checked ? [...deptIds, d.id] : deptIds.filter((x) => x !== d.id) }),
+                  t('Saved.'))} /> {d.name}</label>))}</div>
+          </div>
+        )
+      })}
     </div>
   )
 }

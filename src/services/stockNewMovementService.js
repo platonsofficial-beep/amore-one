@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabaseClient'
-import { isOffline, OFFLINE_MESSAGE, parseStockQuantity } from '../lib/stockNewMovements'
+import { isOffline, OFFLINE_MESSAGE, parseCountQuantity, parseStockQuantity } from '../lib/stockNewMovements'
 import { t } from '../i18n/i18n'
 
 const inFlight = new Map()
@@ -82,9 +82,65 @@ export function getNewStockHistory({ workspaceId, storageId = null, itemId = nul
   })
 }
 
+export function countNewStock({ requestId = newStockRequestId(), workspaceId, storageId, lines = [], note = '' } = {}) {
+  return rpcOnce(`count:${requestId}`, 'stock_new_count', {
+    p_request_id: requestId, p_workspace_id: workspaceId, p_storage_id: storageId,
+    p_lines: lines.map((l) => ({
+      stock_item_id: l.stockItemId || l.stock_item_id,
+      quantity: parseCountQuantity(l.quantity),
+    })), p_note: note,
+  })
+}
+export function createNewDepartment({ workspaceId, name } = {}) {
+  return rpcOnce(`dept:${workspaceId}:${name}:${Date.now()}`, 'stock_new_create_department', { p_workspace_id: workspaceId, p_name: name })
+}
+export function createNewStorage({ workspaceId, name, position, departmentIds = [] } = {}) {
+  return rpcOnce(`storage:${workspaceId}:${name}:${Date.now()}`, 'stock_new_create_storage', {
+    p_workspace_id: workspaceId, p_name: name, p_position: position, p_department_ids: departmentIds,
+  })
+}
+export function createNewSupplier({ workspaceId, companyName, email = '', phone = '', contactPerson = '' } = {}) {
+  return rpcOnce(`supplier:${workspaceId}:${companyName}:${Date.now()}`, 'stock_new_create_supplier', {
+    p_workspace_id: workspaceId, p_company_name: companyName, p_email: email, p_phone: phone, p_contact_person: contactPerson,
+  })
+}
+export function createNewProduct({ requestId = newStockRequestId(), workspaceId, storageId, name, unit = '', supplierId = null, newSupplier = null, target = null, openingQuantity = null, costPrice = null, expiryAlertDays = null, packagingNote = '' } = {}) {
+  return rpcOnce(`product:${requestId}`, 'stock_new_create_product', {
+    p_request_id: requestId, p_workspace_id: workspaceId, p_storage_id: storageId, p_name: name,
+    p_unit: unit, p_supplier_id: supplierId || null,
+    p_new_supplier: newSupplier ? { company_name: newSupplier.companyName, email: newSupplier.email || '', phone: newSupplier.phone || '', contact_person: newSupplier.contactPerson || '' } : null,
+    p_target: target === '' || target == null ? null : parseStockQuantity(target, { allowZero: true }),
+    p_opening_quantity: openingQuantity === '' || openingQuantity == null ? null : parseStockQuantity(openingQuantity, { allowZero: true }),
+    p_cost_price: costPrice === '' || costPrice == null ? null : Number(`${costPrice}`.replace(',', '.')),
+    p_expiry_alert_days: expiryAlertDays === '' || expiryAlertDays == null ? null : Number(expiryAlertDays),
+    p_packaging_note: packagingNote,
+  })
+}
+export function setMemberDepartment({ workspaceId, memberId, departmentId, accessLevel } = {}) {
+  return rpcOnce(`memberdept:${memberId}:${departmentId}:${accessLevel}:${Date.now()}`, 'stock_new_set_member_department', {
+    p_workspace_id: workspaceId, p_member_id: memberId, p_department_id: departmentId, p_access_level: accessLevel,
+  })
+}
+export function setReceivingAccess({ workspaceId, memberId, active } = {}) {
+  return rpcOnce(`receiving:${memberId}:${active}:${Date.now()}`, 'stock_new_set_receiving_access', {
+    p_workspace_id: workspaceId, p_member_id: memberId, p_active: Boolean(active),
+  })
+}
+export function setStorageDepartments({ workspaceId, storageId, departmentIds = [] } = {}) {
+  return rpcOnce(`storagedepts:${storageId}:${Date.now()}`, 'stock_new_set_storage_departments', {
+    p_workspace_id: workspaceId, p_storage_id: storageId, p_department_ids: departmentIds,
+  })
+}
+export function markNewOrderSent({ requestId = newStockRequestId(), workspaceId, orderId, channel } = {}) {
+  return rpcOnce(`sent:${requestId}`, 'stock_new_mark_order_sent', {
+    p_request_id: requestId, p_workspace_id: workspaceId, p_order_id: orderId, p_channel: channel,
+  })
+}
+
 export async function fetchNewStockHome(workspaceId) {
   if (isOffline()) throw new Error(t(OFFLINE_MESSAGE))
-  const [storages, balances, pars, items, departments, discrepancies, expiries, receiving] = await Promise.all([
+  const currentUserId = (await supabase.auth.getUser().catch(() => null))?.data?.user?.id || null
+  const [storages, balances, pars, items, departments, discrepancies, expiries, suppliers, members, memberDepartments, storageDepartments, receivingAccess, orders, orderItems] = await Promise.all([
     supabase.from('workspace_storages').select('id,name,location_key,department_id,is_supply,stock_position,active,sort_order').eq('workspace_id', workspaceId).eq('active', true).order('sort_order'),
     supabase.from('stock_item_location_balances').select('stock_item_id,workspace_storage_id,quantity').eq('workspace_id', workspaceId),
     supabase.from('stock_item_storage_pars').select('stock_item_id,workspace_storage_id,par_quantity,target_kind').eq('workspace_id', workspaceId),
@@ -92,14 +148,28 @@ export async function fetchNewStockHome(workspaceId) {
     supabase.from('workspace_departments').select('id,name,active').eq('workspace_id', workspaceId).eq('active', true),
     supabase.from('stock_discrepancies').select('id,stock_item_id,workspace_storage_id,difference_quantity,note,created_at').eq('workspace_id', workspaceId).eq('status', 'open').order('created_at', { ascending: false }),
     supabase.from('stock_expiry_batches').select('id,stock_item_id,workspace_storage_id,quantity_remaining,expiry_date').eq('workspace_id', workspaceId).gt('quantity_remaining', 0).order('expiry_date'),
-    supabase.from('stock_member_receiving_access').select('active').eq('workspace_id', workspaceId).eq('active', true),
+    supabase.from('suppliers').select('id,company_name,email,phone,contact_person,active').eq('workspace_id', workspaceId).eq('active', true).order('company_name'),
+    supabase.from('workspace_members').select('id,display_name,email,role,auth_user_id,disabled_at,account_deleted_at').eq('workspace_id', workspaceId),
+    supabase.from('workspace_member_departments').select('workspace_member_id,department_id,access_level').eq('workspace_id', workspaceId),
+    supabase.from('workspace_storage_departments').select('workspace_storage_id,department_id').eq('workspace_id', workspaceId),
+    supabase.from('stock_member_receiving_access').select('workspace_member_id,active').eq('workspace_id', workspaceId),
+    supabase.from('stock_orders').select('id,supplier,status,destination_storage_id,created_at,sent_at').eq('workspace_id', workspaceId).in('status', ['draft', 'sent']).order('created_at', { ascending: false }),
+    supabase.from('stock_order_items').select('id,order_id,stock_item_id,item_name,quantity,received_quantity,unit,expiry_date'),
   ])
   const failed = [storages, balances, pars, items, departments, discrepancies, expiries].find((r) => r.error)
   if (failed) throw new Error(failed.error.message)
   return {
     storages: storages.data || [], balances: balances.data || [], pars: pars.data || [],
     items: items.data || [], departments: departments.data || [],
-    discrepancies: discrepancies.data || [], expiries: expiries.data || [], canReceive: Boolean(receiving.data?.length),
+    discrepancies: discrepancies.data || [], expiries: expiries.data || [], canReceive: Boolean((receivingAccess.data || []).some((r) => r.active && (members.data || []).some((m) => m.id === r.workspace_member_id && m.auth_user_id === currentUserId))),
+    suppliers: suppliers.error ? [] : (suppliers.data || []),
+    members: (members.error ? [] : (members.data || [])).filter((m) => !m.disabled_at && !m.account_deleted_at),
+    memberDepartments: memberDepartments.error ? [] : (memberDepartments.data || []),
+    storageDepartments: storageDepartments.error ? [] : (storageDepartments.data || []),
+    receivingAccess: receivingAccess.error ? [] : (receivingAccess.data || []),
+    orders: (orders.error ? [] : (orders.data || [])).map((o) => ({
+      ...o, items: (orderItems.error ? [] : (orderItems.data || [])).filter((i) => i.order_id === o.id),
+    })),
   }
 }
 
