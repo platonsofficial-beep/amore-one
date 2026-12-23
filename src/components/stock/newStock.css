@@ -157,3 +157,17 @@
 .new-stock-new-supplier-fields[hidden]{display:none}
 .new-stock-new-supplier-fields>label{display:grid;gap:6px;margin:14px 0}
 .new-stock-new-supplier-fields input{width:100%;min-width:0;min-height:48px;border-radius:12px;padding:10px 12px;background:var(--one-bg);color:var(--one-text);border:1px solid var(--one-gold-line);font:inherit}
+
+/* New product: product, supplier and quantities are separate cards. */
+.new-stock-product-groups{display:grid;gap:14px;margin-top:14px}
+.new-stock-product-group{padding:16px;border:1px solid var(--one-gold-line);border-radius:16px;background:var(--one-surface-muted)}
+.new-stock-product-group-head{padding-bottom:12px;margin-bottom:2px;border-bottom:1px solid var(--one-gold-line)}
+.new-stock-product-group-head h5{margin:0;font-size:1.08rem;line-height:1.25;color:var(--one-gold-light)}
+.new-stock-product-group-head p{margin:4px 0 0;color:var(--one-text-muted);line-height:1.35}
+.new-stock-product-group>label{display:grid;gap:6px;margin:14px 0}
+.new-stock-product-group>label:last-child{margin-bottom:2px}
+.new-stock-product-group .new-stock-new-supplier{margin-bottom:2px;background:var(--one-bg)}
+@media (max-width:640px){
+  .new-stock-product-groups{gap:12px}
+  .new-stock-product-group{padding:14px 12px;border-radius:14px}
+}

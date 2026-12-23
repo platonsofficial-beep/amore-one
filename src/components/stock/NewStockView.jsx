@@ -690,33 +690,53 @@ function SetupPanel({ data, busy, run, workspaceId }) {
       }}>{t('Create supplier')}</button>
       </SetupSection>
       <SetupSection id="products" step="4" open={openSetup === 'products'} onToggle={() => setOpenSetup(openSetup === 'products' ? '' : 'products')} title={t('New product')} description={t('Put it in a storage, with its target.')}>
-      <label>{t('Product')}<input value={product.name} onChange={(e) => setProduct({ ...product, name: e.target.value })} /></label>
-      {duplicateItems.length ? <p className="new-stock-notice">{t('A product with this name already exists.')} {duplicateSummary}</p> : null}
-      <label>{t('Storage')}<select value={product.storageId} onChange={(e) => setProduct({ ...product, storageId: e.target.value })}>
-        <option value="" />{(data?.storages || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
-      <label>{t('Unit')}<input value={product.unit} onChange={(e) => setProduct({ ...product, unit: e.target.value })} /></label>
-      <label>{t('Supplier')}<select value={product.supplierId} onChange={(e) => setProduct({ ...product, supplierId: e.target.value })}>
-        <option value="" />{(data?.suppliers || []).map((s) => <option key={s.id} value={s.id}>{s.company_name}</option>)}</select></label>
-      {!product.supplierId ? (
-        <div className={`new-stock-new-supplier${newSupplierOpen ? ' is-open' : ''}`}>
-          <button type="button" className="new-stock-new-supplier-toggle" aria-expanded={newSupplierOpen}
-            aria-controls="new-stock-new-supplier-fields" onClick={toggleNewSupplier}>
-            <span>{t('Or new supplier now')}</span>
-            {!newSupplierOpen && product.newSupplierName.trim() ? <small>{product.newSupplierName.trim()}</small> : null}
-            <span className="new-stock-new-supplier-arrow" aria-hidden="true" />
-          </button>
-          <div id="new-stock-new-supplier-fields" className="new-stock-new-supplier-fields" hidden={!newSupplierOpen}>
-            <label>{t('Company')}<input value={product.newSupplierName} onChange={(e) => setProduct({ ...product, newSupplierName: e.target.value })} /></label>
-            <label>{t('Email')}<input value={product.newSupplierEmail} onChange={(e) => setProduct({ ...product, newSupplierEmail: e.target.value })} /></label>
-            <label>{t('Phone')}<input value={product.newSupplierPhone} onChange={(e) => setProduct({ ...product, newSupplierPhone: e.target.value })} /></label>
+      <div className="new-stock-product-groups">
+        <section className="new-stock-product-group" aria-labelledby="new-stock-product-group-title">
+          <div className="new-stock-product-group-head">
+            <h5 id="new-stock-product-group-title">{t('Product')}</h5>
+            <p>{t('What it is and where it goes.')}</p>
           </div>
-        </div>
-      ) : null}
-      <label>{t('Target')}<input inputMode="decimal" value={product.target} onChange={(e) => setProduct({ ...product, target: e.target.value })} /></label>
-      <label>{t('Opening quantity')}<input inputMode="decimal" value={product.openingQuantity} onChange={(e) => setProduct({ ...product, openingQuantity: e.target.value })} /></label>
-      <label>{t('Cost price')}<input inputMode="decimal" value={product.costPrice} onChange={(e) => setProduct({ ...product, costPrice: e.target.value })} /></label>
-      <label>{t('Expiry alert days')}<input inputMode="numeric" value={product.expiryAlertDays} onChange={(e) => setProduct({ ...product, expiryAlertDays: e.target.value })} /></label>
-      <label>{t('Packaging note')}<input value={product.packagingNote} onChange={(e) => setProduct({ ...product, packagingNote: e.target.value })} /></label>
+          <label>{t('Product')}<input value={product.name} onChange={(e) => setProduct({ ...product, name: e.target.value })} /></label>
+          {duplicateItems.length ? <p className="new-stock-notice">{t('A product with this name already exists.')} {duplicateSummary}</p> : null}
+          <label>{t('Storage')}<select value={product.storageId} onChange={(e) => setProduct({ ...product, storageId: e.target.value })}>
+            <option value="" />{(data?.storages || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+          <label>{t('Unit')}<input value={product.unit} onChange={(e) => setProduct({ ...product, unit: e.target.value })} /></label>
+          <label>{t('Packaging note')}<input value={product.packagingNote} onChange={(e) => setProduct({ ...product, packagingNote: e.target.value })} /></label>
+        </section>
+        <section className="new-stock-product-group" aria-labelledby="new-stock-supplier-group-title">
+          <div className="new-stock-product-group-head">
+            <h5 id="new-stock-supplier-group-title">{t('Supplier')}</h5>
+            <p>{t('Who brings it.')}</p>
+          </div>
+          <label>{t('Supplier')}<select value={product.supplierId} onChange={(e) => setProduct({ ...product, supplierId: e.target.value })}>
+            <option value="" />{(data?.suppliers || []).map((s) => <option key={s.id} value={s.id}>{s.company_name}</option>)}</select></label>
+          {!product.supplierId ? (
+            <div className={`new-stock-new-supplier${newSupplierOpen ? ' is-open' : ''}`}>
+              <button type="button" className="new-stock-new-supplier-toggle" aria-expanded={newSupplierOpen}
+                aria-controls="new-stock-new-supplier-fields" onClick={toggleNewSupplier}>
+                <span>{t('Or new supplier now')}</span>
+                {!newSupplierOpen && product.newSupplierName.trim() ? <small>{product.newSupplierName.trim()}</small> : null}
+                <span className="new-stock-new-supplier-arrow" aria-hidden="true" />
+              </button>
+              <div id="new-stock-new-supplier-fields" className="new-stock-new-supplier-fields" hidden={!newSupplierOpen}>
+                <label>{t('Company')}<input value={product.newSupplierName} onChange={(e) => setProduct({ ...product, newSupplierName: e.target.value })} /></label>
+                <label>{t('Email')}<input value={product.newSupplierEmail} onChange={(e) => setProduct({ ...product, newSupplierEmail: e.target.value })} /></label>
+                <label>{t('Phone')}<input value={product.newSupplierPhone} onChange={(e) => setProduct({ ...product, newSupplierPhone: e.target.value })} /></label>
+              </div>
+            </div>
+          ) : null}
+        </section>
+        <section className="new-stock-product-group" aria-labelledby="new-stock-quantities-group-title">
+          <div className="new-stock-product-group-head">
+            <h5 id="new-stock-quantities-group-title">{t('Quantities and prices')}</h5>
+            <p>{t('How much you want to keep.')}</p>
+          </div>
+          <label>{t('Target')}<input inputMode="decimal" value={product.target} onChange={(e) => setProduct({ ...product, target: e.target.value })} /></label>
+          <label>{t('Opening quantity')}<input inputMode="decimal" value={product.openingQuantity} onChange={(e) => setProduct({ ...product, openingQuantity: e.target.value })} /></label>
+          <label>{t('Cost price')}<input inputMode="decimal" value={product.costPrice} onChange={(e) => setProduct({ ...product, costPrice: e.target.value })} /></label>
+          <label>{t('Expiry alert days')}<input inputMode="numeric" value={product.expiryAlertDays} onChange={(e) => setProduct({ ...product, expiryAlertDays: e.target.value })} /></label>
+        </section>
+      </div>
       <button type="button" className="primary-btn" disabled={busy || !product.name.trim() || !product.storageId} onClick={() => {
         run(`product:${JSON.stringify(product)}`, (requestId) => createNewProduct({
           requestId, workspaceId, ...product,

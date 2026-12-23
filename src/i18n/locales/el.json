@@ -5947,5 +5947,9 @@
   "Who sees what.": "Ποιος βλέπει τι.",
   "Which departments see each storage": "Ποια τμήματα βλέπουν κάθε αποθήκη",
   "Tick a department to let it see and use that storage. Tick more than one to share it.": "Τίκαρε ένα τμήμα για να βλέπει και να χρησιμοποιεί την αποθήκη. Τίκαρε παραπάνω από ένα για να τη μοιράζονται.",
-  "Only you (owner)": "Μόνο εσύ (ιδιοκτήτης)"
+  "Only you (owner)": "Μόνο εσύ (ιδιοκτήτης)",
+  "Quantities and prices": "Ποσότητες και τιμές",
+  "What it is and where it goes.": "Τι είναι και πού μπαίνει.",
+  "Who brings it.": "Ποιος το φέρνει.",
+  "How much you want to keep.": "Πόσο θες να έχεις."
 }

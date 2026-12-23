@@ -51,6 +51,16 @@ describe('new product inline supplier', () => {
       .find((button) => button.textContent.trim() === 'Products')
     await act(async () => { productsNav.click() })
 
+    const groups = [...host.querySelectorAll('.new-stock-product-group')]
+    expect(groups.map((group) => group.querySelector('h5').textContent))
+      .toEqual(['Product', 'Supplier', 'Quantities and prices'])
+    expect(groups[0].textContent).toContain('Storage')
+    expect(groups[0].textContent).not.toContain('Target')
+    expect(groups[1].querySelector('select')).not.toBeNull()
+    expect(groups[1].querySelector('.new-stock-new-supplier-toggle')).not.toBeNull()
+    expect(groups[2].textContent).toContain('Target')
+    expect(groups[2].textContent).toContain('Cost price')
+
     const toggle = host.querySelector('.new-stock-new-supplier-toggle')
     const fields = host.querySelector('#new-stock-new-supplier-fields')
     expect(toggle).not.toBeNull()
