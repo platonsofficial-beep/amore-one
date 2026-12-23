@@ -6020,5 +6020,12 @@
   "Recently moved first": "Πρόσφατη κίνηση πρώτα",
   "Price, highest first": "Τιμή, ακριβότερα πρώτα",
   "Price, lowest first": "Τιμή, φθηνότερα πρώτα",
-  "Name or supplier…": "Όνομα ή προμηθευτής…"
+  "Name or supplier…": "Όνομα ή προμηθευτής…",
+  "What are you looking for?": "Τι ψάχνεις;",
+  "Storage, department, front or back.": "Αποθήκη, τμήμα, μπροστά ή πίσω.",
+  "Supplier, category, unit.": "Προμηθευτής, κατηγορία, μονάδα.",
+  "Quantity, target, cost price.": "Ποσότητα, στόχος, τιμή κόστους.",
+  "In what order you see them.": "Με ποια σειρά τα βλέπεις.",
+  "Active filters": "Ενεργά φίλτρα",
+  "Remove filter": "Αφαίρεσε το φίλτρο"
 }

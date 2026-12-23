@@ -441,7 +441,7 @@ export function NewStockView({
 function LibraryPanel({ data, showPrices, onTransfer, onCount }) {
   const empty = { search: '', storageId: '', departmentId: '', supplier: '', category: '', unit: '', position: '', target: '', price: '', quantity: '', status: 'all', sort: 'name' }
   const [filters, setFilters] = useState(empty)
-  const [moreOpen, setMoreOpen] = useState(false)
+  const [openGroup, setOpenGroup] = useState('status')
   const [openId, setOpenId] = useState('')
   const rows = useMemo(function () { return buildLibraryRows(data || {}) }, [data])
   const counts = useMemo(function () { return libraryStatusCounts(rows, filters) }, [rows, filters])
@@ -450,16 +450,100 @@ function LibraryPanel({ data, showPrices, onTransfer, onCount }) {
   const categories = [...new Set(rows.map(function (r) { return r.category }).filter(Boolean))].sort()
   const units = [...new Set(rows.map(function (r) { return r.unit }).filter(Boolean))].sort()
   const set = function (key, value) { setFilters(function (v) { return { ...v, [key]: value } }) }
-  const activeCount = Object.entries(filters).filter(function ([key, value]) {
+  const isActive = function (key, value) {
     return key === 'status' ? value !== 'all' : key === 'sort' ? value !== 'name' : Boolean(value)
-  }).length
+  }
+  const activeEntries = Object.entries(filters).filter(function ([key, value]) { return isActive(key, value) })
+  const activeCount = activeEntries.length
   const statuses = [['all', 'All'], ['low', 'Low'], ['out', 'Out of stock'], ['expiring', 'Expiring'], ['duplicate', 'Duplicates'], ['recent', 'Recently moved']]
   const money = function (v) { return new Intl.NumberFormat(localeTag(), { style: 'currency', currency: 'EUR' }).format(v) }
+  const countFor = function (key, value) {
+    return filterLibraryRows(rows, { ...filters, [key]: value, sort: 'name' }).length
+  }
   const select = function (label, key, options) {
     return (
-      <label>{t(label)}<select value={filters[key]} onChange={function (e) { set(key, e.target.value) }}>
-        {options.map(function ([value, text]) { return <option key={value} value={value}>{text}</option> })}
+      <label key={key}>{t(label)}<select value={filters[key]} onChange={function (e) { set(key, e.target.value) }}>
+        {options.map(function ([value, text]) {
+          return <option key={value} value={value}>{value ? `${text} (${countFor(key, value)})` : text}</option>
+        })}
       </select></label>
+    )
+  }
+  const groups = [
+    { id: 'status', title: 'Status', hint: 'What are you looking for?', keys: ['status'] },
+    { id: 'where', title: 'Where', hint: 'Storage, department, front or back.', keys: ['storageId', 'departmentId', 'position'] },
+    { id: 'product', title: 'Product', hint: 'Supplier, category, unit.', keys: ['supplier', 'category', 'unit'] },
+    { id: 'numbers', title: 'Quantities and prices', hint: 'Quantity, target, cost price.', keys: ['quantity', 'target', 'price'] },
+    { id: 'sort', title: 'Sort', hint: 'In what order you see them.', keys: ['sort'] },
+  ]
+  const groupActive = function (group) {
+    return group.keys.filter(function (key) { return isActive(key, filters[key]) }).length
+  }
+  const chipLabel = function (key, value) {
+    const storage = (data?.storages || []).find(function (s) { return s.id === value })
+    const department = (data?.departments || []).find(function (d) { return d.id === value })
+    const labels = {
+      search: `${t('Search products')}: ${value}`,
+      status: t((statuses.find(function ([id]) { return id === value }) || [])[1] || value),
+      storageId: storage?.name || value,
+      departmentId: department?.name || value,
+      supplier: value === '__none__' ? t('No supplier') : value,
+      category: value, unit: value,
+      position: t(value === 'back' ? 'Back storages' : 'Service storages'),
+      target: t(value === 'has' ? 'Has target' : 'No target'),
+      quantity: `${t('Quantity')} ${value === '51-999999' ? '51+' : value.replace('-', '–')}`,
+      price: value === 'none' ? t('No price') : `${t('Cost price')} ${value === '20-999999' ? '€20+' : `€${value.replace('-', '–')}`}`,
+      sort: t({ 'quantity-desc': 'Quantity, most first', 'quantity-asc': 'Quantity, least first', recent: 'Recently moved first', 'price-desc': 'Price, highest first', 'price-asc': 'Price, lowest first' }[value] || value),
+    }
+    return labels[key] || value
+  }
+  const groupBody = function (group) {
+    if (group.id === 'status') {
+      return (
+        <div className="new-stock-library-status" role="group" aria-label={t('Status')}>
+          {statuses.map(function ([id, label]) {
+            return (
+              <button key={id} type="button" aria-pressed={filters.status === id}
+                className={filters.status === id ? 'is-selected' : ''} onClick={function () { set('status', id) }}>
+                {t(label)} ({counts[id]})</button>
+            )
+          })}
+        </div>
+      )
+    }
+    if (group.id === 'where') {
+      return (
+        <div className="new-stock-library-filters">
+          {select('Storage', 'storageId', [['', t('All storages')], ...(data?.storages || []).map(function (s) { return [s.id, s.name] })])}
+          {select('Department', 'departmentId', [['', t('All departments')], ...(data?.departments || []).map(function (d) { return [d.id, d.name] })])}
+          {select('Where', 'position', [['', t('Front and back')], ['service', t('Service storages')], ['back', t('Back storages')]])}
+        </div>
+      )
+    }
+    if (group.id === 'product') {
+      return (
+        <div className="new-stock-library-filters">
+          {select('Supplier', 'supplier', [['', t('All suppliers')], ['__none__', t('No supplier')], ...suppliers.map(function (name) { return [name, name] })])}
+          {select('Category', 'category', [['', t('All categories')], ...categories.map(function (name) { return [name, name] })])}
+          {select('Unit', 'unit', [['', t('All units')], ...units.map(function (name) { return [name, name] })])}
+        </div>
+      )
+    }
+    if (group.id === 'numbers') {
+      return (
+        <div className="new-stock-library-filters">
+          {select('Quantity', 'quantity', [['', t('Any quantity')], ['0-0', '0'], ['1-5', '1–5'], ['6-20', '6–20'], ['21-50', '21–50'], ['51-999999', '51+']])}
+          {select('Target', 'target', [['', t('With or without target')], ['has', t('Has target')], ['none', t('No target')]])}
+          {showPrices ? select('Cost price', 'price', [['', t('Any price')], ['none', t('No price')], ['0-1', '€0–1'], ['1-5', '€1–5'], ['5-20', '€5–20'], ['20-999999', '€20+']]) : null}
+        </div>
+      )
+    }
+    return (
+      <div className="new-stock-library-filters">
+        {select('Sort', 'sort', [['name', t('Name A–Z')], ['quantity-desc', t('Quantity, most first')], ['quantity-asc', t('Quantity, least first')],
+          ['recent', t('Recently moved first')],
+          ...(showPrices ? [['price-desc', t('Price, highest first')], ['price-asc', t('Price, lowest first')]] : [])])}
+      </div>
     )
   }
   return (
@@ -468,41 +552,41 @@ function LibraryPanel({ data, showPrices, onTransfer, onCount }) {
         <input value={filters.search} placeholder={t('Name or supplier…')}
           onChange={function (e) { set('search', e.target.value) }} />
         <small>{t('Search finds name, supplier, category, unit, storage and department.')}</small></label>
-      <div className="new-stock-library-status" role="group" aria-label={t('Library')}>
-        {statuses.map(function ([id, label]) {
+      <div className="new-stock-library-meta">
+        <strong>{t('Showing')} {visible.length} {t('of')} {rows.length} {t('products')}</strong>
+        {activeCount ? <button type="button" className="ghost-btn"
+          onClick={function () { setFilters(empty) }}>{t('Clear all')} ({activeCount})</button> : null}
+      </div>
+      {activeCount ? (
+        <div className="new-stock-library-active" aria-label={t('Active filters')}>
+          <span>{t('Active filters')}:</span>
+          {activeEntries.map(function ([key, value]) {
+            return (
+              <button key={key} type="button" className="new-stock-library-chip"
+                aria-label={`${t('Remove filter')}: ${chipLabel(key, value)}`}
+                onClick={function () { set(key, empty[key]) }}>
+                {chipLabel(key, value)} <span aria-hidden="true">×</span></button>
+            )
+          })}
+        </div>
+      ) : null}
+      <div className="new-stock-library-groups">
+        {groups.map(function (group) {
+          const open = openGroup === group.id
+          const active = groupActive(group)
           return (
-            <button key={id} type="button" aria-pressed={filters.status === id}
-              className={filters.status === id ? 'is-selected' : ''} onClick={function () { set('status', id) }}>
-              {t(label)} ({counts[id]})</button>
+            <section key={group.id} className={`new-stock-library-group${open ? ' is-open' : ''}`}>
+              <button type="button" className="new-stock-library-group-head" aria-expanded={open}
+                onClick={function () { setOpenGroup(open ? '' : group.id) }}>
+                <span><strong>{t(group.title)}</strong><small>{t(group.hint)}</small></span>
+                {active ? <em>{active}</em> : null}
+                <span className="new-stock-library-arrow" aria-hidden="true" />
+              </button>
+              {open ? <div className="new-stock-library-group-body">{groupBody(group)}</div> : null}
+            </section>
           )
         })}
       </div>
-      <div className="new-stock-library-meta">
-        <strong>{t('Showing')} {visible.length} {t('of')} {rows.length} {t('products')}</strong>
-        <span className="new-stock-library-meta-actions">
-          <button type="button" className="ghost-btn" aria-expanded={moreOpen}
-            onClick={function () { setMoreOpen(!moreOpen) }}>
-            {t('More filters')}{activeCount ? ` (${activeCount})` : ''} {moreOpen ? '−' : '+'}</button>
-          {activeCount ? <button type="button" className="ghost-btn"
-            onClick={function () { setFilters(empty) }}>{t('Clear all')} ({activeCount})</button> : null}
-        </span>
-      </div>
-      {moreOpen ? (
-        <div className="new-stock-library-filters">
-          {select('Storage', 'storageId', [['', t('All storages')], ...(data?.storages || []).map(function (s) { return [s.id, s.name] })])}
-          {select('Department', 'departmentId', [['', t('All departments')], ...(data?.departments || []).map(function (d) { return [d.id, d.name] })])}
-          {select('Supplier', 'supplier', [['', t('All suppliers')], ['__none__', t('No supplier')], ...suppliers.map(function (name) { return [name, name] })])}
-          {select('Category', 'category', [['', t('All categories')], ...categories.map(function (name) { return [name, name] })])}
-          {select('Unit', 'unit', [['', t('All units')], ...units.map(function (name) { return [name, name] })])}
-          {select('Where', 'position', [['', t('Front and back')], ['service', t('Service storages')], ['back', t('Back storages')]])}
-          {select('Target', 'target', [['', t('With or without target')], ['has', t('Has target')], ['none', t('No target')]])}
-          {select('Quantity', 'quantity', [['', t('Any quantity')], ['0-0', '0'], ['1-5', '1–5'], ['6-20', '6–20'], ['21-50', '21–50'], ['51-999999', '51+']])}
-          {showPrices ? select('Cost price', 'price', [['', t('Any price')], ['none', t('No price')], ['0-1', '€0–1'], ['1-5', '€1–5'], ['5-20', '€5–20'], ['20-999999', '€20+']]) : null}
-          {select('Sort', 'sort', [['name', t('Name A–Z')], ['quantity-desc', t('Quantity, most first')], ['quantity-asc', t('Quantity, least first')],
-            ['recent', t('Recently moved first')],
-            ...(showPrices ? [['price-desc', t('Price, highest first')], ['price-asc', t('Price, lowest first')]] : [])])}
-        </div>
-      ) : null}
       <div className="new-stock-library-list">
         {visible.map(function (row) {
           const open = openId === row.id

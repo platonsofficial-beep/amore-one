@@ -6020,5 +6020,12 @@
   "Recently moved first": "Recently moved first",
   "Price, highest first": "Price, highest first",
   "Price, lowest first": "Price, lowest first",
-  "Name or supplier…": "Name or supplier…"
+  "Name or supplier…": "Name or supplier…",
+  "What are you looking for?": "What are you looking for?",
+  "Storage, department, front or back.": "Storage, department, front or back.",
+  "Supplier, category, unit.": "Supplier, category, unit.",
+  "Quantity, target, cost price.": "Quantity, target, cost price.",
+  "In what order you see them.": "In what order you see them.",
+  "Active filters": "Active filters",
+  "Remove filter": "Remove filter"
 }
