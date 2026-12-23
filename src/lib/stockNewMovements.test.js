@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fillEquation, orderProposalLine, parseStockQuantity, withManualOrderQuantity } from './stockNewMovements'
+import { fillEquation, firstLowBackStorageId, orderProposalLine, parseStockQuantity, withManualOrderQuantity } from './stockNewMovements'
 
 describe('new stock movements', () => {
   it('fill: target 20, take 15, had 5, after 20', () => {
@@ -13,5 +13,11 @@ describe('new stock movements', () => {
     const line = orderProposalLine({ target: 24, recorded: 10 })
     expect(line.proposedQuantity).toBe(14)
     expect(withManualOrderQuantity(line, 24).orderedQuantity).toBe(24)
+  })
+  it('orders tab preselects first back storage with low items', () => {
+    const back = [{ id: 'beverage' }, { id: 'wine' }]
+    expect(firstLowBackStorageId([{ storage: { id: 'wine' } }], back)).toBe('wine')
+    expect(firstLowBackStorageId([], back)).toBe('beverage')
+    expect(firstLowBackStorageId([], [])).toBe('')
   })
 })

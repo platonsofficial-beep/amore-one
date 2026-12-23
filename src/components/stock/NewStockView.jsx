@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { t } from '../../i18n/i18n'
-import { fillEquation } from '../../lib/stockNewMovements'
+import { fillEquation, firstLowBackStorageId } from '../../lib/stockNewMovements'
 import {
   createNewStockOrder, fetchNewStockHome, getNewOrderProposal, getNewStockHistory,
   newStockRequestId, receiveNewStock, recordNewBreakage, transferNewStock, uploadNewStockInvoicePhoto,
@@ -117,7 +117,11 @@ export function NewStockView({ workspaceId, orders = [], isOwner = false, onBack
       <nav className="new-stock-tabs" aria-label={t('Stock')}>
         {tabs.map(([id, label]) => (
           <button key={id} type="button" className={tab === id ? 'is-active' : ''}
-            onClick={() => (id === 'history' ? openHistory() : setTab(id))}>{t(label)}</button>
+            onClick={() => {
+              if (id === 'history') openHistory()
+              else if (id === 'orders') openOrders(selectedStorage || firstLowBackStorageId(low, back))
+              else setTab(id)
+            }}>{t(label)}</button>
         ))}
       </nav>
 

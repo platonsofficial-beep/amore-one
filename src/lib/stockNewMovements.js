@@ -22,6 +22,10 @@ export function withManualOrderQuantity(line, quantity) {
   return { ...line, orderedQuantity }
 }
 
+export function firstLowBackStorageId(low = [], back = []) {
+  return low[0]?.storage?.id || back[0]?.id || ''
+}
+
 export function isOffline(navigatorLike = globalThis.navigator) {
   return navigatorLike?.onLine === false
 }
