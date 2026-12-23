@@ -635,7 +635,7 @@ import { AccessRestrictedView } from './components/auth/AccessRestrictedView'
 import { ModuleSectionTabs } from './components/shell/ModuleSectionTabs'
 import { StockSectionNav } from './components/shell/StockSectionNav'
 import { NewStockView } from './components/stock/NewStockView'
-import { fetchStockUiVersion, saveStockUiVersion } from './services/stockUiVersionService'
+import { fetchStockUiVersion, readCachedStockUiVersion, saveStockUiVersion } from './services/stockUiVersionService'
 import { isNewStockUi, STOCK_UI_OLD } from './lib/stockUiVersion'
 import { UserMenu } from './components/auth/UserMenu'
 import { useNotificationCenter } from './components/notifications/useNotificationCenter'
@@ -16098,27 +16098,68 @@ function App() {
   )
   const stockAccessReady = !isAuthLoading && !isAuthBootstrapping
   const [stockUiVersion, setStockUiVersion] = useState(STOCK_UI_OLD)
+  // 'loading' until the database confirms the switch (or a confirmed value
+  // is cached on this device): stock must not flash the old screens first.
+  const [stockUiVersionStatus, setStockUiVersionStatus] = useState('loading')
+  const [stockUiReadyWorkspaceId, setStockUiReadyWorkspaceId] = useState('')
+  const [stockUiRefreshNonce, setStockUiRefreshNonce] = useState(0)
   const [isSavingStockUiVersion, setIsSavingStockUiVersion] = useState(false)
+  const isStockViewActive = activeView === 'stock'
+  useEffect(() => {
+    const refresh = () => setStockUiRefreshNonce((nonce) => nonce + 1)
+    const onVisibility = () => { if (document.visibilityState === 'visible') refresh() }
+    window.addEventListener('focus', refresh)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      window.removeEventListener('focus', refresh)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [])
   useEffect(() => {
     let cancelled = false
-    setStockUiVersion(STOCK_UI_OLD)
-    if (!activeWorkspaceId) return undefined
+    if (!activeWorkspaceId) {
+      setStockUiVersion(STOCK_UI_OLD)
+      setStockUiVersionStatus('loading')
+      return undefined
+    }
+    const cached = readCachedStockUiVersion(activeWorkspaceId)
+    if (cached) {
+      setStockUiVersion(cached)
+      setStockUiVersionStatus('ready')
+      setStockUiReadyWorkspaceId(activeWorkspaceId)
+    }
     fetchStockUiVersion(activeWorkspaceId).then((version) => {
-      if (!cancelled) setStockUiVersion(version)
+      if (cancelled) return
+      if (version) {
+        setStockUiVersion(version)
+        setStockUiVersionStatus('ready')
+        setStockUiReadyWorkspaceId(activeWorkspaceId)
+      } else if (!cached) {
+        // Read failed and nothing confirmed on this device: fail safe to old.
+        setStockUiVersion(STOCK_UI_OLD)
+        setStockUiVersionStatus('ready')
+        setStockUiReadyWorkspaceId(activeWorkspaceId)
+      }
+      // Read failed but a confirmed value is cached: keep showing it.
     })
     return () => { cancelled = true }
-  }, [activeWorkspaceId])
+  }, [activeWorkspaceId, isStockViewActive, stockUiRefreshNonce])
   const handleStockUiVersionChange = useCallback(async (next) => {
     setIsSavingStockUiVersion(true)
     try {
       const saved = await saveStockUiVersion(activeWorkspaceId, next)
       setStockUiVersion(saved)
+      setStockUiVersionStatus('ready')
+      setStockUiReadyWorkspaceId(activeWorkspaceId)
       return saved
     } finally {
       setIsSavingStockUiVersion(false)
     }
   }, [activeWorkspaceId])
-  const showNewStockUi = isNewStockUi(stockUiVersion)
+  const isStockUiVersionReady = stockUiVersionStatus === 'ready'
+    && stockUiReadyWorkspaceId === activeWorkspaceId
+  const showNewStockUi = isStockUiVersionReady && isNewStockUi(stockUiVersion)
+  const isStockUiVersionLoading = !isStockUiVersionReady
   const [isPhoneLandscapeLayout, setIsPhoneLandscapeLayout] = useState(() => (
     typeof document !== 'undefined' && document.documentElement.classList.contains('one-phone-landscape')
   ))
@@ -26784,7 +26825,7 @@ function App() {
           />
         ) : null}
 
-        {activeView === 'stock' && isActiveViewAllowed && !showNewStockUi ? (
+        {activeView === 'stock' && isActiveViewAllowed && !showNewStockUi && !isStockUiVersionLoading ? (
           <div className="stock-focus-chrome">
             {isStockFocusMode ? (
               <header className="stock-focus-header" aria-label={t("Stock workspace")}>
@@ -27186,6 +27227,12 @@ function App() {
         ) : null}
 
 
+        {isActiveViewAllowed && activeView === 'stock' && isStockUiVersionLoading ? (
+          <div className="staff-status-banner" role="status" aria-live="polite">
+            {t("Loading your venue…")}
+          </div>
+        ) : null}
+
         {isActiveViewAllowed && activeView === 'stock' && showNewStockUi ? (
           <NewStockView
             workspaceId={activeWorkspaceId}
@@ -27198,7 +27245,7 @@ function App() {
           />
         ) : null}
 
-        {isActiveViewAllowed && activeView === 'stock' && !showNewStockUi && stockSection === 'dashboard' ? (
+        {isActiveViewAllowed && activeView === 'stock' && !showNewStockUi && !isStockUiVersionLoading && stockSection === 'dashboard' ? (
           <StockDashboardView
             stockItems={stockItems}
             stockOrders={stockOrders}
@@ -27236,7 +27283,7 @@ function App() {
           />
         ) : null}
 
-        {isActiveViewAllowed && activeView === 'stock' && !showNewStockUi && stockSection === 'take' ? (
+        {isActiveViewAllowed && activeView === 'stock' && !showNewStockUi && !isStockUiVersionLoading && stockSection === 'take' ? (
           <StockQuickTakeView
             workspaceId={activeWorkspaceId}
             stockItems={stockItems}
@@ -27246,7 +27293,7 @@ function App() {
           />
         ) : null}
 
-        {isActiveViewAllowed && activeView === 'stock' && !showNewStockUi && stockSection === 'count' ? (
+        {isActiveViewAllowed && activeView === 'stock' && !showNewStockUi && !isStockUiVersionLoading && stockSection === 'count' ? (
           <InventoryCountView
             initialOpenSessionId={inventoryCountOpenSessionId}
             initialOpenWizard={stockCountWizardToken}
@@ -27257,7 +27304,7 @@ function App() {
           />
         ) : null}
 
-        {isActiveViewAllowed && activeView === 'stock' && !showNewStockUi && stockSection === 'storages' ? (
+        {isActiveViewAllowed && activeView === 'stock' && !showNewStockUi && !isStockUiVersionLoading && stockSection === 'storages' ? (
           <StockStorageCenter
             workspaceId={activeWorkspaceId}
             searchTerm={searchTerm}
@@ -27276,7 +27323,7 @@ function App() {
           />
         ) : null}
 
-        {isActiveViewAllowed && activeView === 'stock' && !showNewStockUi && stockSection === 'orders' ? (
+        {isActiveViewAllowed && activeView === 'stock' && !showNewStockUi && !isStockUiVersionLoading && stockSection === 'orders' ? (
           <StockOrdersView
             orders={stockOrders}
             stockItems={stockItems}
@@ -27305,7 +27352,7 @@ function App() {
           />
         ) : null}
 
-        {isActiveViewAllowed && activeView === 'stock' && !showNewStockUi && stockSection === 'suppliers' ? (
+        {isActiveViewAllowed && activeView === 'stock' && !showNewStockUi && !isStockUiVersionLoading && stockSection === 'suppliers' ? (
           <StockSuppliersView
             suppliers={suppliers}
             stockItems={stockItems}
@@ -27322,7 +27369,7 @@ function App() {
           />
         ) : null}
 
-        {isActiveViewAllowed && activeView === 'stock' && !showNewStockUi && stockSection === 'migration' ? (
+        {isActiveViewAllowed && activeView === 'stock' && !showNewStockUi && !isStockUiVersionLoading && stockSection === 'migration' ? (
           <StockInventoryMigrationView
             workspaceId={activeWorkspaceId}
             timeZone={workspaceTimeZone}
@@ -28007,6 +28054,21 @@ function App() {
                           workspaceId: activeWorkspaceId,
                         }}
                         portraitModule={portraitModuleScreens.has(managerPortraitScreen) ? workspaceModules : null}
+                        newStockContent={isStockUiVersionLoading ? (
+                          <div className="staff-status-banner" role="status" aria-live="polite">
+                            {t("Loading your venue…")}
+                          </div>
+                        ) : showNewStockUi ? (
+                          <NewStockView
+                            workspaceId={activeWorkspaceId}
+                            orders={stockOrders}
+                            isOwner={isOwnerRole(role)}
+                            canManage={canManageStockRole}
+                            onOrdersChanged={refreshStockOrders}
+                            isSaving={isSavingStockUiVersion}
+                            onBackToOld={() => handleStockUiVersionChange(STOCK_UI_OLD)}
+                          />
+                        ) : null}
                       />
                                     </>
                     )

@@ -69,12 +69,12 @@ describe('Inventory Count section foundation', () => {
 
   it('wires InventoryCountView into the Stock workspace section switch', () => {
     expect(appSource).toContain("import { InventoryCountView } from './components/stock/InventoryCountView'")
-    expect(appSource).toContain("activeView === 'stock' && !showNewStockUi && stockSection === 'count'")
+    expect(appSource).toContain("activeView === 'stock' && !showNewStockUi && !isStockUiVersionLoading && stockSection === 'count'")
     expect(appSource).toContain('<InventoryCountView')
     expect(appSource).toContain('initialOpenSessionId={inventoryCountOpenSessionId}')
     expect(appSource).toContain('onOpenInventoryCountSession={handleOpenInventoryCountSession}')
-    expect(appSource).toContain("activeView === 'stock' && !showNewStockUi && stockSection === 'dashboard'")
-    expect(appSource).toContain("activeView === 'stock' && !showNewStockUi && stockSection === 'migration'")
+    expect(appSource).toContain("activeView === 'stock' && !showNewStockUi && !isStockUiVersionLoading && stockSection === 'dashboard'")
+    expect(appSource).toContain("activeView === 'stock' && !showNewStockUi && !isStockUiVersionLoading && stockSection === 'migration'")
   })
 
   it('keeps the foundation free of session creation, posting, and local persistence', () => {

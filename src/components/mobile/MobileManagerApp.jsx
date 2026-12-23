@@ -53,6 +53,7 @@ export function MobileManagerApp({
   scheduleProps = null,
   portraitModule = null,
   takeProps = null,
+  newStockContent = null,
 }) {
   const [isTakeOpen, setIsTakeOpen] = useState(false)
   const noticeBanner = noticeMessage ? (
@@ -153,7 +154,10 @@ export function MobileManagerApp({
             execution={operationsExecution}
           />
         ) : null}
-        {screen === 'stock' ? (
+        {screen === 'stock' && newStockContent ? (
+          <div className="manager-portrait-stock is-new-stock">{newStockContent}</div>
+        ) : null}
+        {screen === 'stock' && !newStockContent ? (
           <div className="manager-portrait-stock">
             {takeProps && isTakeOpen ? (
               <div className="manager-portrait-take">
