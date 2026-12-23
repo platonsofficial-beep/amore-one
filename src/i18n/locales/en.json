@@ -5977,5 +5977,16 @@
   "Pack of 12": "Pack of 12",
   "Pack of 24": "Pack of 24",
   "Unit options": "Unit options",
-  "Packaging options": "Packaging options"
+  "Packaging options": "Packaging options",
+  "Team access": "Team access",
+  "The whole team is here. Choose which departments each person sees. Closed departments stay locked in the database.": "The whole team is here. Choose which departments each person sees. Closed departments stay locked in the database.",
+  "Search team": "Search team",
+  "Name, role or department": "Name, role or department",
+  "Whole team": "Whole team",
+  "Sees everything": "Sees everything",
+  "No account yet": "No account yet",
+  "Account disabled": "Account disabled",
+  "Invite them and connect their account first. Then you can choose their departments here.": "Invite them and connect their account first. Then you can choose their departments here.",
+  "This account is disabled, so its access cannot be changed here.": "This account is disabled, so its access cannot be changed here.",
+  "No one found. Try another name.": "No one found. Try another name."
 }

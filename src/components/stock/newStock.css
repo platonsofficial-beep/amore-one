@@ -179,3 +179,22 @@
   .new-stock-product-groups{gap:12px}
   .new-stock-product-group{padding:14px 12px;border-radius:14px}
 }
+
+/* Team access: whole team visible, unlinked people explained not hidden. */
+.new-stock-access-search{display:grid;gap:6px;margin:14px 0 8px;font-weight:700}
+.new-stock-access-search input{width:100%;min-width:0;min-height:48px;border-radius:12px;padding:10px 12px;background:var(--one-bg);color:var(--one-text);border:1px solid var(--one-gold-line);font:inherit;font-weight:500}
+.new-stock-access-count{margin:8px 0 2px;color:var(--one-text-muted);font-weight:700}
+.new-stock-member-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.new-stock-member-head>div{min-width:0;display:grid;gap:3px}
+.new-stock-member-head strong{overflow-wrap:anywhere}
+.new-stock-member-head small{color:var(--one-text-muted);line-height:1.35;overflow-wrap:anywhere}
+.new-stock-member-badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.new-stock-access-badge{flex:0 0 auto;padding:5px 10px;border:1px solid var(--one-gold-line);border-radius:999px;background:var(--one-surface-muted);color:var(--one-text-muted);font-size:.82rem;font-weight:750;line-height:1.2}
+.new-stock-access-badge.is-owner{background:var(--one-gold-soft);color:var(--one-gold-light)}
+.new-stock-access-note{margin:10px 0 2px;color:var(--one-text-muted);line-height:1.4}
+.new-stock-member.is-unlinked .new-stock-checks{opacity:.72}
+.new-stock-checks label:has(input:disabled){cursor:default}
+@media (max-width:640px){
+  .new-stock-member-head{display:grid}
+  .new-stock-member-badges{justify-content:flex-start}
+}

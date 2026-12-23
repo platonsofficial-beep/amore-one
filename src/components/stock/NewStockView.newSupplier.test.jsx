@@ -11,9 +11,22 @@ window.HTMLElement.prototype.scrollIntoView = vi.fn()
 
 const home = {
   storages: [{ id: 'storage-1', name: 'Main Storage', department_id: null, stock_position: 'back', is_supply: true }],
-  balances: [], pars: [], items: [], departments: [], discrepancies: [], expiries: [],
+  balances: [], pars: [], items: [],
+  departments: [{ id: 'dept-bar', name: 'Bar' }, { id: 'dept-kitchen', name: 'Kitchen' }],
+  discrepancies: [], expiries: [],
   suppliers: [{ id: 'supplier-1', company_name: 'Existing Supplier' }],
-  members: [], memberDepartments: [], storageDepartments: [], receivingAccess: [], orders: [],
+  members: [
+    { id: 'member-owner', display_name: 'Platon Owner', email: 'owner@example.com', role: 'owner', employee_id: 'employee-owner' },
+    { id: 'member-manager', display_name: 'Stelios Manager', email: 'manager@example.com', role: 'manager', employee_id: 'employee-manager' },
+  ],
+  employees: [
+    { id: 'employee-owner', full_name: 'Platon Owner', position: 'Owner', department: 'Management', active: true },
+    { id: 'employee-manager', full_name: 'Stelios Manager', position: 'Manager', department: 'Management', active: true },
+    { id: 'employee-chef', full_name: 'Maria Chef', position: 'Chef', department: 'Kitchen', active: true },
+    { id: 'employee-old', full_name: 'Nikos Old', position: 'Waiter', department: 'Service', active: false },
+  ],
+  memberDepartments: [{ workspace_member_id: 'member-manager', department_id: 'dept-bar', access_level: 2 }],
+  storageDepartments: [], receivingAccess: [], orders: [],
   canReceive: false,
 }
 
@@ -123,6 +136,40 @@ describe('new product inline supplier', () => {
     expect([...fields.querySelectorAll('input')].map((input) => input.value))
       .toEqual(['New Supplier Ltd', 'supplier@example.com', '99123456'])
 
+    await act(async () => { root.unmount() })
+  })
+
+  it('shows whole team with owner, editable linked and disabled unlinked people', async () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    await act(async () => {
+      root.render(createElement(NewStockView, { workspaceId: 'workspace-1', isOwner: true, canManage: true }))
+      await Promise.resolve()
+    })
+    const setupTab = [...host.querySelectorAll('button')].find((button) => button.textContent.includes('Stock setup'))
+    await act(async () => { setupTab.click() })
+    const accessNav = [...host.querySelectorAll('.new-stock-setup-nav button')]
+      .find((button) => button.textContent.trim() === 'Access')
+    await act(async () => { accessNav.click() })
+
+    const rows = [...host.querySelectorAll('#stock-setup-access .new-stock-access-row')]
+    expect(rows.map((row) => row.querySelector('strong').textContent))
+      .toEqual(['Platon Owner', 'Stelios Manager', 'Maria Chef', 'Nikos Old'])
+    expect(rows[0].textContent).toContain('Sees everything')
+    expect([...rows[0].querySelectorAll('input[type="checkbox"]')].every((box) => box.checked && box.disabled)).toBe(true)
+    expect([...rows[1].querySelectorAll('input[type="checkbox"]')].map((box) => [box.checked, box.disabled]))
+      .toEqual([[true, false], [false, false], [false, false]])
+    expect(rows[2].textContent).toContain('No account yet')
+    expect(rows[2].textContent).toContain('Invite them and connect their account first')
+    expect([...rows[2].querySelectorAll('input[type="checkbox"]')].every((box) => !box.checked && box.disabled)).toBe(true)
+    expect(rows[3].textContent).toContain('Inactive')
+
+    const search = host.querySelector('#new-stock-access-search')
+    await act(async () => { setInputValue(search, 'Maria') })
+    const visibleRows = [...host.querySelectorAll('#stock-setup-access .new-stock-access-row')]
+    expect(visibleRows).toHaveLength(1)
+    expect(visibleRows[0].textContent).toContain('Maria Chef')
     await act(async () => { root.unmount() })
   })
 })

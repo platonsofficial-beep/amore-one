@@ -5977,5 +5977,16 @@
   "Pack of 12": "12άδα",
   "Pack of 24": "24άδα",
   "Unit options": "Επιλογές μονάδας",
-  "Packaging options": "Επιλογές συσκευασίας"
+  "Packaging options": "Επιλογές συσκευασίας",
+  "Team access": "Πρόσβαση ομάδας",
+  "The whole team is here. Choose which departments each person sees. Closed departments stay locked in the database.": "Όλη η ομάδα είναι εδώ. Διάλεξε ποια department βλέπει ο καθένας. Τα κλειστά μένουν κλειδωμένα.",
+  "Search team": "Ψάξε στην ομάδα",
+  "Name, role or department": "Όνομα, ρόλος ή department",
+  "Whole team": "Όλη η ομάδα",
+  "Sees everything": "Βλέπει τα πάντα",
+  "No account yet": "Δεν έχει λογαριασμό ακόμα",
+  "Account disabled": "Λογαριασμός απενεργοποιημένος",
+  "Invite them and connect their account first. Then you can choose their departments here.": "Κάλεσέ τον και σύνδεσε πρώτα τον λογαριασμό του. Μετά διαλέγεις εδώ τα department του.",
+  "This account is disabled, so its access cannot be changed here.": "Αυτός ο λογαριασμός είναι απενεργοποιημένος, άρα η πρόσβασή του δεν αλλάζει από εδώ.",
+  "No one found. Try another name.": "Δεν βρέθηκε κανείς. Δοκίμασε άλλο όνομα."
 }

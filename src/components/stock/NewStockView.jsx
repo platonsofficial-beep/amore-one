@@ -656,6 +656,7 @@ function SetupPanel({ data, busy, run, workspaceId }) {
   const [supplier, setSupplier] = useState({ companyName: '', email: '', phone: '', contactPerson: '' })
   const [product, setProduct] = useState({ name: '', unit: '', storageId: '', supplierId: '', newSupplierName: '', newSupplierEmail: '', newSupplierPhone: '', target: '', openingQuantity: '', costPrice: '', expiryAlertDays: '', packagingNote: '' })
   const [newSupplierOpen, setNewSupplierOpen] = useState(false)
+  const [accessSearch, setAccessSearch] = useState('')
   const toggleNewSupplier = function () { setNewSupplierOpen(function (open) { return !open }) }
   const duplicateIds = duplicateProductIds(data?.items || [])
   const duplicateItems = product.name.trim() ? (data?.items || []).filter((i) => i.name.trim().replace(/\s+/g, ' ').toLocaleLowerCase() === product.name.trim().replace(/\s+/g, ' ').toLocaleLowerCase()) : []
@@ -669,6 +670,37 @@ function SetupPanel({ data, busy, run, workspaceId }) {
       ? 'Back storage: we order up to this. E.g. target 24, you have 10, proposal 14.'
       : 'How many when it is full. E.g. 20 at the bar, you take 15, so you had 5.'
   const toggle = function (list, value) { return list.includes(value) ? list.filter(function (x) { return x !== value }) : [...list, value] }
+  const employeeById = new Map((data?.employees || []).map((employee) => [employee.id, employee]))
+  const linkedEmployeeIds = new Set((data?.members || []).map((member) => member.employee_id).filter(Boolean))
+  const accessRows = [
+    ...(data?.members || []).map((member) => {
+      const employee = employeeById.get(member.employee_id)
+      return {
+        key: `member:${member.id}`, member, employee,
+        name: employee?.full_name || member.display_name || member.email || '',
+        detail: [member.role, employee?.primary_position || employee?.position, employee?.department].filter(Boolean).join(' · '),
+        owner: member.role === 'owner',
+        disabledAccount: Boolean(member.disabled_at || member.account_deleted_at),
+        inactive: employee?.active === false || /inactive/i.test(employee?.status || ''),
+      }
+    }),
+    ...(data?.employees || []).filter((employee) => !linkedEmployeeIds.has(employee.id)).map((employee) => ({
+      key: `employee:${employee.id}`, member: null, employee,
+      name: employee.full_name || '',
+      detail: [employee.primary_position || employee.position, employee.department].filter(Boolean).join(' · '),
+      owner: false, disabledAccount: false,
+      inactive: employee.active === false || /inactive/i.test(employee.status || ''),
+    })),
+  ]
+  accessRows.sort(function (a, b) {
+    if (a.owner !== b.owner) return a.owner ? -1 : 1
+    if (Boolean(a.member) !== Boolean(b.member)) return a.member ? -1 : 1
+    return a.name.localeCompare(b.name)
+  })
+  const accessQuery = accessSearch.trim().toLocaleLowerCase()
+  const visibleAccessRows = accessQuery
+    ? accessRows.filter((row) => `${row.name} ${row.detail} ${row.member?.email || ''}`.toLocaleLowerCase().includes(accessQuery))
+    : accessRows
   return (
     <div className="new-stock-setup"><div className="new-stock-setup-intro"><h3>{t('Stock setup')}</h3>
       <p>{t(stockSetupHeadingKey(data || {}))}</p></div>
@@ -808,29 +840,48 @@ function SetupPanel({ data, busy, run, workspaceId }) {
         })
       }}>{t('Create product')}</button>
       </SetupSection>
-      <SetupSection id="access" step="5" open={openSetup === 'access'} onToggle={() => setOpenSetup(openSetup === 'access' ? '' : 'access')} title={t('Manager departments')} description={t('Who sees what.')}>
-      <p>{t('Choose which departments each manager sees. Closed departments stay locked in the database.')}</p>
-      {(data?.members || []).filter((m) => m.role !== 'owner').map((member) => {
-        const receiving = (data?.receivingAccess || []).some(function (r) { return r.workspace_member_id === member.id && r.active })
+      <SetupSection id="access" step="5" open={openSetup === 'access'} onToggle={() => setOpenSetup(openSetup === 'access' ? '' : 'access')} title={t('Team access')} description={t('Who sees what.')}>
+      <p>{t('The whole team is here. Choose which departments each person sees. Closed departments stay locked in the database.')}</p>
+      <div className="new-stock-access-search">
+        <label htmlFor="new-stock-access-search">{t('Search team')}</label>
+        <input id="new-stock-access-search" type="search" value={accessSearch} placeholder={t('Name, role or department')}
+          onChange={(e) => setAccessSearch(e.target.value)} />{null}
+      </div>
+      <p className="new-stock-access-count">{t('Whole team')} ({visibleAccessRows.length})</p>
+      {visibleAccessRows.map((row) => {
+        const member = row.member
+        const editable = Boolean(member) && !row.owner && !row.disabledAccount
+        const receiving = row.owner || (member && (data?.receivingAccess || []).some(function (r) { return r.workspace_member_id === member.id && r.active }))
         return (
-          <div key={member.id} className="new-stock-member">
-            <strong>{member.display_name || member.email}</strong> <small>{member.role}</small>
+          <div key={row.key} className={`new-stock-member new-stock-access-row${member ? '' : ' is-unlinked'}`}>
+            <div className="new-stock-member-head">
+              <div><strong>{row.name}</strong>{row.detail ? <small>{row.detail}</small> : null}</div>
+              <span className="new-stock-member-badges">
+                {row.owner ? <span className="new-stock-access-badge is-owner">{t('Sees everything')}</span> : null}
+                {!member ? <span className="new-stock-access-badge">{t('No account yet')}</span> : null}
+                {row.disabledAccount ? <span className="new-stock-access-badge">{t('Account disabled')}</span> : null}
+                {row.inactive ? <span className="new-stock-access-badge">{t('Inactive')}</span> : null}
+              </span>
+            </div>
+            {!member ? <p className="new-stock-access-note">{t('Invite them and connect their account first. Then you can choose their departments here.')}</p> : null}
+            {row.disabledAccount ? <p className="new-stock-access-note">{t('This account is disabled, so its access cannot be changed here.')}</p> : null}
             <div className="new-stock-checks">{(data?.departments || []).map((d) => {
-              const access = (data?.memberDepartments || []).find((x) => x.workspace_member_id === member.id && x.department_id === d.id)
+              const access = member && (data?.memberDepartments || []).find((x) => x.workspace_member_id === member.id && x.department_id === d.id)
               return (
-                <label key={d.id}><input type="checkbox" checked={Boolean(access)} disabled={busy}
-                  onChange={(e) => run(`memberdept:${member.id}:${d.id}:${e.target.checked}`,
+                <label key={d.id}><input type="checkbox" checked={row.owner || Boolean(access)} disabled={busy || !editable}
+                  onChange={(e) => editable && run(`memberdept:${member.id}:${d.id}:${e.target.checked}`,
                     () => setMemberDepartment({ workspaceId, memberId: member.id, departmentId: d.id, accessLevel: e.target.checked ? 2 : 0 }),
                     t('Saved.'))} /> {d.name}</label>
               )
             })}
-            <label><input type="checkbox" checked={receiving} disabled={busy}
-              onChange={(e) => run(`receiving:${member.id}:${e.target.checked}`,
+            <label><input type="checkbox" checked={Boolean(receiving)} disabled={busy || !editable}
+              onChange={(e) => editable && run(`receiving:${member.id}:${e.target.checked}`,
                 () => setReceivingAccess({ workspaceId, memberId: member.id, active: e.target.checked }), t('Saved.'))} />
               {t('Can receive deliveries')}</label></div>
           </div>
         )
       })}
+      {!visibleAccessRows.length ? <p>{t('No one found. Try another name.')}</p> : null}
       <div className="new-stock-shared-head">
         <h5 className="new-stock-setup-subtitle">{t('Which departments see each storage')}</h5>
         <p>{t('Tick a department to let it see and use that storage. Tick more than one to share it.')}</p>
