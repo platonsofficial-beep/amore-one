@@ -1,0 +1,68 @@
+.stock-ui-version-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+
+.stock-ui-version-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-height: 64px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--one-border);
+  border-radius: 14px;
+  background: var(--one-fill);
+  color: var(--one-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.stock-ui-version-option span {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.stock-ui-version-option small {
+  color: var(--one-text-muted);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.stock-ui-version-option.is-active {
+  border-color: var(--one-gold-line);
+  background: var(--one-gold-soft-bg);
+  color: var(--one-gold-text);
+}
+
+.stock-ui-version-option:focus-visible,
+.stock-ui-version-back:focus-visible {
+  outline: 2px solid var(--one-focus-ring);
+  outline-offset: 2px;
+}
+
+.stock-ui-version-option:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.stock-ui-version-notice {
+  margin: 10px 0 0;
+  color: var(--one-text-muted);
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+
+.stock-ui-version-back {
+  min-height: 44px;
+}
+
+@media (max-width: 380px) {
+  .stock-ui-version-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -5818,5 +5818,17 @@
   "A shift is starting soon": "A shift is starting soon",
   "{{name}} · {{count}} guests · {{day}}_one": "{{name}} · {{count}} guest · {{day}}",
   "{{name}} · {{count}} guests · {{day}}_other": "{{name}} · {{count}} guests · {{day}}",
-  "{{count}} attendance item from yesterday need review.": "{{count}} attendance items from yesterday need review."
+  "{{count}} attendance item from yesterday need review.": "{{count}} attendance items from yesterday need review.",
+  "Old or new stock": "Old or new stock",
+  "Only the owner can change this. If the new stock does not suit you, turn the old one back on. Nothing is deleted.": "Only the owner can change this. If the new stock does not suit you, turn the old one back on. Nothing is deleted.",
+  "Old stock": "Old stock",
+  "What you use now": "What you use now",
+  "New stock": "New stock",
+  "Storages first, in order": "Storages first, in order",
+  "New stock is on for this venue.": "New stock is on for this venue.",
+  "Old stock is on for this venue.": "Old stock is on for this venue.",
+  "It did not save. The old stock stays on.": "It did not save. The old stock stays on.",
+  "The new stock screens are not open yet. Your quantities, orders and history stay as they are.": "The new stock screens are not open yet. Your quantities, orders and history stay as they are.",
+  "Back to old stock": "Back to old stock",
+  "Ask the owner to turn the old stock back on.": "Ask the owner to turn the old stock back on."
 }

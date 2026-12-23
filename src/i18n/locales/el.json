@@ -5818,5 +5818,17 @@
   "A shift is starting soon": "Βάρδια ξεκινάει σύντομα",
   "{{name}} · {{count}} guests · {{day}}_one": "{{name}} · {{count}} άτομο · {{day}}",
   "{{name}} · {{count}} guests · {{day}}_other": "{{name}} · {{count}} άτομα · {{day}}",
-  "{{count}} attendance item from yesterday need review.": "{{count}} εγγραφές παρουσίας από χθες θέλουν έλεγχο."
+  "{{count}} attendance item from yesterday need review.": "{{count}} εγγραφές παρουσίας από χθες θέλουν έλεγχο.",
+  "Old or new stock": "Παλιό ή νέο απόθεμα",
+  "Only the owner can change this. If the new stock does not suit you, turn the old one back on. Nothing is deleted.": "Μόνο ο ιδιοκτήτης το αλλάζει. Αν το νέο απόθεμα δεν σου κάθεται, ξαναβάλε το παλιό. Δεν σβήνεται τίποτα.",
+  "Old stock": "Παλιό απόθεμα",
+  "What you use now": "Αυτό που χρησιμοποιείς τώρα",
+  "New stock": "Νέο απόθεμα",
+  "Storages first, in order": "Οι αποθήκες πρώτα, με σειρά",
+  "New stock is on for this venue.": "Το νέο απόθεμα είναι ανοιχτό για αυτό το μαγαζί.",
+  "Old stock is on for this venue.": "Το παλιό απόθεμα είναι ανοιχτό για αυτό το μαγαζί.",
+  "It did not save. The old stock stays on.": "Δεν αποθηκεύτηκε. Το παλιό απόθεμα μένει ανοιχτό.",
+  "The new stock screens are not open yet. Your quantities, orders and history stay as they are.": "Οι νέες οθόνες αποθέματος δεν άνοιξαν ακόμα. Ποσότητες, παραγγελίες και ιστορικό μένουν όπως είναι.",
+  "Back to old stock": "Πίσω στο παλιό απόθεμα",
+  "Ask the owner to turn the old stock back on.": "Πες στον ιδιοκτήτη να ξαναβάλει το παλιό απόθεμα."
 }

@@ -634,6 +634,9 @@ import {
 import { AccessRestrictedView } from './components/auth/AccessRestrictedView'
 import { ModuleSectionTabs } from './components/shell/ModuleSectionTabs'
 import { StockSectionNav } from './components/shell/StockSectionNav'
+import { NewStockPlaceholder } from './components/workspace/StockUiVersionSetting'
+import { fetchStockUiVersion, saveStockUiVersion } from './services/stockUiVersionService'
+import { isNewStockUi, STOCK_UI_OLD } from './lib/stockUiVersion'
 import { UserMenu } from './components/auth/UserMenu'
 import { useNotificationCenter } from './components/notifications/useNotificationCenter'
 import { ChatScreen } from './components/chat/ChatScreen'
@@ -16094,6 +16097,28 @@ function App() {
     [permissionAccess],
   )
   const stockAccessReady = !isAuthLoading && !isAuthBootstrapping
+  const [stockUiVersion, setStockUiVersion] = useState(STOCK_UI_OLD)
+  const [isSavingStockUiVersion, setIsSavingStockUiVersion] = useState(false)
+  useEffect(() => {
+    let cancelled = false
+    setStockUiVersion(STOCK_UI_OLD)
+    if (!activeWorkspaceId) return undefined
+    fetchStockUiVersion(activeWorkspaceId).then((version) => {
+      if (!cancelled) setStockUiVersion(version)
+    })
+    return () => { cancelled = true }
+  }, [activeWorkspaceId])
+  const handleStockUiVersionChange = useCallback(async (next) => {
+    setIsSavingStockUiVersion(true)
+    try {
+      const saved = await saveStockUiVersion(activeWorkspaceId, next)
+      setStockUiVersion(saved)
+      return saved
+    } finally {
+      setIsSavingStockUiVersion(false)
+    }
+  }, [activeWorkspaceId])
+  const showNewStockUi = isNewStockUi(stockUiVersion)
   const [isPhoneLandscapeLayout, setIsPhoneLandscapeLayout] = useState(() => (
     typeof document !== 'undefined' && document.documentElement.classList.contains('one-phone-landscape')
   ))
@@ -26759,7 +26784,7 @@ function App() {
           />
         ) : null}
 
-        {activeView === 'stock' && isActiveViewAllowed ? (
+        {activeView === 'stock' && isActiveViewAllowed && !showNewStockUi ? (
           <div className="stock-focus-chrome">
             {isStockFocusMode ? (
               <header className="stock-focus-header" aria-label={t("Stock workspace")}>
@@ -27161,7 +27186,15 @@ function App() {
         ) : null}
 
 
-        {isActiveViewAllowed && activeView === 'stock' && stockSection === 'dashboard' ? (
+        {isActiveViewAllowed && activeView === 'stock' && showNewStockUi ? (
+          <NewStockPlaceholder
+            isOwner={isOwnerRole(role)}
+            isSaving={isSavingStockUiVersion}
+            onBackToOld={() => handleStockUiVersionChange(STOCK_UI_OLD)}
+          />
+        ) : null}
+
+        {isActiveViewAllowed && activeView === 'stock' && !showNewStockUi && stockSection === 'dashboard' ? (
           <StockDashboardView
             stockItems={stockItems}
             stockOrders={stockOrders}
@@ -27199,7 +27232,7 @@ function App() {
           />
         ) : null}
 
-        {isActiveViewAllowed && activeView === 'stock' && stockSection === 'take' ? (
+        {isActiveViewAllowed && activeView === 'stock' && !showNewStockUi && stockSection === 'take' ? (
           <StockQuickTakeView
             workspaceId={activeWorkspaceId}
             stockItems={stockItems}
@@ -27209,7 +27242,7 @@ function App() {
           />
         ) : null}
 
-        {isActiveViewAllowed && activeView === 'stock' && stockSection === 'count' ? (
+        {isActiveViewAllowed && activeView === 'stock' && !showNewStockUi && stockSection === 'count' ? (
           <InventoryCountView
             initialOpenSessionId={inventoryCountOpenSessionId}
             initialOpenWizard={stockCountWizardToken}
@@ -27220,7 +27253,7 @@ function App() {
           />
         ) : null}
 
-        {isActiveViewAllowed && activeView === 'stock' && stockSection === 'storages' ? (
+        {isActiveViewAllowed && activeView === 'stock' && !showNewStockUi && stockSection === 'storages' ? (
           <StockStorageCenter
             workspaceId={activeWorkspaceId}
             searchTerm={searchTerm}
@@ -27239,7 +27272,7 @@ function App() {
           />
         ) : null}
 
-        {isActiveViewAllowed && activeView === 'stock' && stockSection === 'orders' ? (
+        {isActiveViewAllowed && activeView === 'stock' && !showNewStockUi && stockSection === 'orders' ? (
           <StockOrdersView
             orders={stockOrders}
             stockItems={stockItems}
@@ -27268,7 +27301,7 @@ function App() {
           />
         ) : null}
 
-        {isActiveViewAllowed && activeView === 'stock' && stockSection === 'suppliers' ? (
+        {isActiveViewAllowed && activeView === 'stock' && !showNewStockUi && stockSection === 'suppliers' ? (
           <StockSuppliersView
             suppliers={suppliers}
             stockItems={stockItems}
@@ -27285,7 +27318,7 @@ function App() {
           />
         ) : null}
 
-        {isActiveViewAllowed && activeView === 'stock' && stockSection === 'migration' ? (
+        {isActiveViewAllowed && activeView === 'stock' && !showNewStockUi && stockSection === 'migration' ? (
           <StockInventoryMigrationView
             workspaceId={activeWorkspaceId}
             timeZone={workspaceTimeZone}
@@ -27530,6 +27563,9 @@ function App() {
               moduleConnections: workspaceModuleConnections,
               userId: user?.id || '',
               workspaceId: activeWorkspaceId || '',
+              stockUiVersion: isOwnerRole(role) ? stockUiVersion : null,
+              isSavingStockUiVersion,
+              onStockUiVersionChange: handleStockUiVersionChange,
             }}
             notificationSettings={notificationSettingsPanel}
             billingSection={subscriptionUi.enabled && subscriptionUi.owner ? (

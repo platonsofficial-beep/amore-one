@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { t } from '../../i18n/i18n'
 import { SetupGuideReplayButton, TutorialSettings } from '../../setupGuide/SetupGuideUI'
+import { StockUiVersionSetting } from './StockUiVersionSetting'
 
 const APP_NAME = typeof __APP_NAME__ !== 'undefined' ? __APP_NAME__ : 'ONE'
 const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'v1.0.0-core'
@@ -63,7 +64,7 @@ function BuildInfoBadge() {
   )
 }
 
-export function WorkspaceSystemSection({ moduleConnections = {}, userId = '', workspaceId = '' }) {
+export function WorkspaceSystemSection({ moduleConnections = {}, userId = '', workspaceId = '', stockUiVersion = null, isSavingStockUiVersion = false, onStockUiVersionChange = null }) {
   return (
     <>
       <div className="workspace-section-header">
@@ -88,6 +89,14 @@ export function WorkspaceSystemSection({ moduleConnections = {}, userId = '', wo
         </div>
         <BuildInfoBadge />
       </div>
+
+      {stockUiVersion ? (
+        <StockUiVersionSetting
+          version={stockUiVersion}
+          isSaving={isSavingStockUiVersion}
+          onChange={onStockUiVersionChange}
+        />
+      ) : null}
 
       <div className="panel staff-panel workspace-panel">
         <div className="panel-heading">
