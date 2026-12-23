@@ -624,6 +624,8 @@ function SetupPanel({ data, busy, run, workspaceId }) {
   const [storage, setStorage] = useState({ name: '', position: 'service', departmentIds: [] })
   const [supplier, setSupplier] = useState({ companyName: '', email: '', phone: '', contactPerson: '' })
   const [product, setProduct] = useState({ name: '', unit: '', storageId: '', supplierId: '', newSupplierName: '', newSupplierEmail: '', newSupplierPhone: '', target: '', openingQuantity: '', costPrice: '', expiryAlertDays: '', packagingNote: '' })
+  const [newSupplierOpen, setNewSupplierOpen] = useState(false)
+  const toggleNewSupplier = function () { setNewSupplierOpen(function (open) { return !open }) }
   const duplicateIds = duplicateProductIds(data?.items || [])
   const duplicateItems = product.name.trim() ? (data?.items || []).filter((i) => i.name.trim().replace(/\s+/g, ' ').toLocaleLowerCase() === product.name.trim().replace(/\s+/g, ' ').toLocaleLowerCase()) : []
   const missingDepartments = missingDepartmentNames(checkedDepts, data?.departments || [])
@@ -695,11 +697,21 @@ function SetupPanel({ data, busy, run, workspaceId }) {
       <label>{t('Unit')}<input value={product.unit} onChange={(e) => setProduct({ ...product, unit: e.target.value })} /></label>
       <label>{t('Supplier')}<select value={product.supplierId} onChange={(e) => setProduct({ ...product, supplierId: e.target.value })}>
         <option value="" />{(data?.suppliers || []).map((s) => <option key={s.id} value={s.id}>{s.company_name}</option>)}</select></label>
-      {!product.supplierId ? (<>
-        <label>{t('Or new supplier now')}<input value={product.newSupplierName} onChange={(e) => setProduct({ ...product, newSupplierName: e.target.value })} /></label>
-        <label>{t('Email')}<input value={product.newSupplierEmail} onChange={(e) => setProduct({ ...product, newSupplierEmail: e.target.value })} /></label>
-        <label>{t('Phone')}<input value={product.newSupplierPhone} onChange={(e) => setProduct({ ...product, newSupplierPhone: e.target.value })} /></label>
-      </>) : null}
+      {!product.supplierId ? (
+        <div className={`new-stock-new-supplier${newSupplierOpen ? ' is-open' : ''}`}>
+          <button type="button" className="new-stock-new-supplier-toggle" aria-expanded={newSupplierOpen}
+            aria-controls="new-stock-new-supplier-fields" onClick={toggleNewSupplier}>
+            <span>{t('Or new supplier now')}</span>
+            {!newSupplierOpen && product.newSupplierName.trim() ? <small>{product.newSupplierName.trim()}</small> : null}
+            <span className="new-stock-new-supplier-arrow" aria-hidden="true" />
+          </button>
+          <div id="new-stock-new-supplier-fields" className="new-stock-new-supplier-fields" hidden={!newSupplierOpen}>
+            <label>{t('Company')}<input value={product.newSupplierName} onChange={(e) => setProduct({ ...product, newSupplierName: e.target.value })} /></label>
+            <label>{t('Email')}<input value={product.newSupplierEmail} onChange={(e) => setProduct({ ...product, newSupplierEmail: e.target.value })} /></label>
+            <label>{t('Phone')}<input value={product.newSupplierPhone} onChange={(e) => setProduct({ ...product, newSupplierPhone: e.target.value })} /></label>
+          </div>
+        </div>
+      ) : null}
       <label>{t('Target')}<input inputMode="decimal" value={product.target} onChange={(e) => setProduct({ ...product, target: e.target.value })} /></label>
       <label>{t('Opening quantity')}<input inputMode="decimal" value={product.openingQuantity} onChange={(e) => setProduct({ ...product, openingQuantity: e.target.value })} /></label>
       <label>{t('Cost price')}<input inputMode="decimal" value={product.costPrice} onChange={(e) => setProduct({ ...product, costPrice: e.target.value })} /></label>
@@ -713,6 +725,7 @@ function SetupPanel({ data, busy, run, workspaceId }) {
           } : null,
         }), t('Product ready.'), function () {
           setProduct({ name: '', unit: '', storageId: '', supplierId: '', newSupplierName: '', newSupplierEmail: '', newSupplierPhone: '', target: '', openingQuantity: '', costPrice: '', expiryAlertDays: '', packagingNote: '' })
+          setNewSupplierOpen(false)
         })
       }}>{t('Create product')}</button>
       </SetupSection>

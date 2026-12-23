@@ -1,0 +1,82 @@
+/**
+ * @vitest-environment jsdom
+ */
+import { act, createElement } from 'react'
+import { createRoot } from 'react-dom/client'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { NewStockView } from './NewStockView'
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true
+window.HTMLElement.prototype.scrollIntoView = vi.fn()
+
+const home = {
+  storages: [{ id: 'storage-1', name: 'Main Storage', department_id: null, stock_position: 'back', is_supply: true }],
+  balances: [], pars: [], items: [], departments: [], discrepancies: [], expiries: [],
+  suppliers: [{ id: 'supplier-1', company_name: 'Existing Supplier' }],
+  members: [], memberDepartments: [], storageDepartments: [], receivingAccess: [], orders: [],
+  canReceive: false,
+}
+
+vi.mock('../../services/stockNewMovementService', () => ({
+  countNewStock: vi.fn(), createNewDepartment: vi.fn(), createNewProduct: vi.fn(),
+  createNewStockOrder: vi.fn(), createNewStorage: vi.fn(), createNewSupplier: vi.fn(),
+  fetchNewStockHome: vi.fn(async () => home), getNewOrderProposal: vi.fn(async () => []),
+  getNewStockHistory: vi.fn(async () => []), markNewOrderSent: vi.fn(),
+  newStockRequestId: vi.fn(() => 'request-1'), receiveNewStock: vi.fn(),
+  recordNewBreakage: vi.fn(), setMemberDepartment: vi.fn(), setReceivingAccess: vi.fn(),
+  setStorageDepartments: vi.fn(), transferNewStock: vi.fn(), uploadNewStockInvoicePhoto: vi.fn(),
+}))
+
+function setInputValue(input, value) {
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
+  setter.call(input, value)
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+}
+
+describe('new product inline supplier', () => {
+  afterEach(() => { document.body.innerHTML = '' })
+
+  it('starts collapsed and preserves entered values when closed and reopened', async () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    await act(async () => {
+      root.render(createElement(NewStockView, { workspaceId: 'workspace-1', isOwner: true, canManage: true }))
+      await Promise.resolve()
+    })
+
+    const setupTab = [...host.querySelectorAll('button')].find((button) => button.textContent.includes('Stock setup'))
+    await act(async () => { setupTab.click() })
+    const productsNav = [...host.querySelectorAll('.new-stock-setup-nav button')]
+      .find((button) => button.textContent.trim() === 'Products')
+    await act(async () => { productsNav.click() })
+
+    const toggle = host.querySelector('.new-stock-new-supplier-toggle')
+    const fields = host.querySelector('#new-stock-new-supplier-fields')
+    expect(toggle).not.toBeNull()
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(fields.hidden).toBe(true)
+
+    await act(async () => { toggle.click() })
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(fields.hidden).toBe(false)
+
+    const [company, email, phone] = fields.querySelectorAll('input')
+    await act(async () => {
+      setInputValue(company, 'New Supplier Ltd')
+      setInputValue(email, 'supplier@example.com')
+      setInputValue(phone, '99123456')
+    })
+
+    await act(async () => { toggle.click() })
+    expect(fields.hidden).toBe(true)
+    expect(toggle.textContent).toContain('New Supplier Ltd')
+
+    await act(async () => { toggle.click() })
+    expect(fields.hidden).toBe(false)
+    expect([...fields.querySelectorAll('input')].map((input) => input.value))
+      .toEqual(['New Supplier Ltd', 'supplier@example.com', '99123456'])
+
+    await act(async () => { root.unmount() })
+  })
+})

@@ -144,3 +144,16 @@
 .new-stock-storage-access-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .new-stock-storage-access-head strong{min-width:0;overflow-wrap:anywhere}
 .new-stock-owner-only-badge{flex:0 0 auto;padding:5px 10px;border:1px solid var(--one-gold-line);border-radius:999px;background:var(--one-gold-soft);color:var(--one-gold-light);font-size:.82rem;font-weight:750;line-height:1.2}
+
+/* Product form: only the inline new-supplier fields collapse, with an arrow. */
+.new-stock-new-supplier{margin:14px 0;border:1px solid var(--one-gold-line);border-radius:14px;background:var(--one-surface-muted);overflow:hidden}
+.new-stock-new-supplier-toggle{width:100%;min-height:52px;display:flex;align-items:center;gap:10px;padding:12px 14px;border:0;background:none;color:var(--one-text);font:inherit;font-weight:700;text-align:left;cursor:pointer}
+.new-stock-new-supplier-toggle>span:first-child{flex:1;min-width:0}
+.new-stock-new-supplier-toggle small{min-width:0;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--one-gold-light);font-weight:650}
+.new-stock-new-supplier-arrow{flex:0 0 auto;width:11px;height:11px;margin-right:4px;border-top:3px solid var(--one-gold-light);border-right:3px solid var(--one-gold-light);transform:rotate(45deg);transition:transform .16s ease}
+.new-stock-new-supplier.is-open .new-stock-new-supplier-arrow{transform:rotate(135deg)}
+.new-stock-new-supplier-toggle:focus-visible{outline:2px solid var(--one-gold-light);outline-offset:-2px}
+.new-stock-new-supplier-fields{padding:2px 14px 6px;border-top:1px solid var(--one-gold-line)}
+.new-stock-new-supplier-fields[hidden]{display:none}
+.new-stock-new-supplier-fields>label{display:grid;gap:6px;margin:14px 0}
+.new-stock-new-supplier-fields input{width:100%;min-width:0;min-height:48px;border-radius:12px;padding:10px 12px;background:var(--one-bg);color:var(--one-text);border:1px solid var(--one-gold-line);font:inherit}
