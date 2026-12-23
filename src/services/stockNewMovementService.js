@@ -62,7 +62,7 @@ export function receiveNewStock({ requestId = newStockRequestId(), workspaceId, 
     p_lines: lines.map((line) => ({
       order_item_id: line.orderItemId || line.order_item_id || null,
       stock_item_id: line.stockItemId || line.stock_item_id || null,
-      quantity: Number(line.quantity || 0),
+      quantity: parseStockQuantity(line.quantity) || 0,
       expiry_date: line.expiryDate || line.expiry_date || null,
     })), p_invoice_storage_path: invoiceStoragePath, p_invoice_number: invoiceNumber,
   })
@@ -84,7 +84,7 @@ export function getNewStockHistory({ workspaceId, storageId = null, itemId = nul
 
 export async function fetchNewStockHome(workspaceId) {
   if (isOffline()) throw new Error(t(OFFLINE_MESSAGE))
-  const [storages, balances, pars, items, departments, discrepancies, expiries] = await Promise.all([
+  const [storages, balances, pars, items, departments, discrepancies, expiries, receiving] = await Promise.all([
     supabase.from('workspace_storages').select('id,name,location_key,department_id,is_supply,stock_position,active,sort_order').eq('workspace_id', workspaceId).eq('active', true).order('sort_order'),
     supabase.from('stock_item_location_balances').select('stock_item_id,workspace_storage_id,quantity').eq('workspace_id', workspaceId),
     supabase.from('stock_item_storage_pars').select('stock_item_id,workspace_storage_id,par_quantity,target_kind').eq('workspace_id', workspaceId),
@@ -92,13 +92,14 @@ export async function fetchNewStockHome(workspaceId) {
     supabase.from('workspace_departments').select('id,name,active').eq('workspace_id', workspaceId).eq('active', true),
     supabase.from('stock_discrepancies').select('id,stock_item_id,workspace_storage_id,difference_quantity,note,created_at').eq('workspace_id', workspaceId).eq('status', 'open').order('created_at', { ascending: false }),
     supabase.from('stock_expiry_batches').select('id,stock_item_id,workspace_storage_id,quantity_remaining,expiry_date').eq('workspace_id', workspaceId).gt('quantity_remaining', 0).order('expiry_date'),
+    supabase.from('stock_member_receiving_access').select('active').eq('workspace_id', workspaceId).eq('active', true),
   ])
   const failed = [storages, balances, pars, items, departments, discrepancies, expiries].find((r) => r.error)
   if (failed) throw new Error(failed.error.message)
   return {
     storages: storages.data || [], balances: balances.data || [], pars: pars.data || [],
     items: items.data || [], departments: departments.data || [],
-    discrepancies: discrepancies.data || [], expiries: expiries.data || [],
+    discrepancies: discrepancies.data || [], expiries: expiries.data || [], canReceive: Boolean(receiving.data?.length),
   }
 }
 

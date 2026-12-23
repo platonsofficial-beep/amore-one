@@ -27191,6 +27191,8 @@ function App() {
             workspaceId={activeWorkspaceId}
             orders={stockOrders}
             isOwner={isOwnerRole(role)}
+            canManage={canManageStockRole}
+            onOrdersChanged={refreshStockOrders}
             isSaving={isSavingStockUiVersion}
             onBackToOld={() => handleStockUiVersionChange(STOCK_UI_OLD)}
           />
