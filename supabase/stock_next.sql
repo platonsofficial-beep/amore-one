@@ -32,7 +32,7 @@ alter table public.stock_movements add constraint stock_movements_origin_workflo
  'inventory_count_reversal','spreadsheet_import','transfer','migration','repair',
  'quick_take','quick_take_undo',
  'stock_new_transfer','stock_new_order','stock_new_receive','stock_new_breakage',
- 'stock_new_count','stock_new_setup','stock_new_order_sent'));
+ 'stock_new_count','stock_new_setup','stock_new_order_sent','take_from_supply'));
 
 -- Counting: blank quantity = not counted (skipped, never zero). Counted lines
 -- set the balance, log who/when, and close open discrepancies for that exact
@@ -111,10 +111,11 @@ begin
  perform public.stock_new_require_owner(p_workspace_id);
  if v_name='' or length(v_name)>80 or p_position not in('service','back') then
   raise exception 'stock_new_storage_invalid'; end if;
- insert into public.workspace_storages(workspace_id,name,location_key,department_id,storage_type,active,sort_order,is_supply,stock_position)
+ insert into public.workspace_storages(workspace_id,name,location_key,department_id,active,sort_order,is_supply,stock_position)
  values(p_workspace_id,v_name,v_name,
-  (select (jsonb_array_elements_text(coalesce(p_department_ids,'[]'::jsonb)))::uuid limit 1),
-  'other',true,coalesce((select max(sort_order)+1 from public.workspace_storages where workspace_id=p_workspace_id),0),
+  (select d.id from jsonb_array_elements_text(coalesce(p_department_ids,'[]'::jsonb)) x(id)
+     join public.workspace_departments d on d.id=x.id::uuid and d.workspace_id=p_workspace_id limit 1),
+  true,coalesce((select max(sort_order)+1 from public.workspace_storages where workspace_id=p_workspace_id),0),
   p_position='back',p_position)
  returning id into v_id;
  for v_dept in select (jsonb_array_elements_text(coalesce(p_department_ids,'[]'::jsonb)))::uuid loop
@@ -349,4 +350,24 @@ grant execute on function public.stock_new_set_receiving_access(uuid,uuid,boolea
 grant execute on function public.stock_new_set_storage_departments(uuid,uuid,jsonb) to authenticated;
 grant execute on function public.stock_new_mark_order_sent(uuid,uuid,uuid,text) to authenticated;
 notify pgrst,'reload schema';
+create or replace function public.stock_new_begin_request(p_request_id uuid,p_workspace_id uuid,p_kind text,p_payload jsonb)
+returns jsonb language plpgsql security definer set search_path=public as $$
+declare v_existing public.stock_movement_requests%rowtype;
+begin
+  if auth.uid() is null then raise exception 'not signed in' using errcode='42501'; end if;
+  insert into public.stock_movement_requests(request_id,workspace_id,kind,payload,created_by)
+  values(p_request_id,p_workspace_id,p_kind,p_payload,auth.uid())
+  on conflict(request_id) do nothing;
+  select * into v_existing from public.stock_movement_requests where request_id=p_request_id for update;
+  if v_existing.workspace_id<>p_workspace_id or v_existing.kind<>p_kind or v_existing.payload<>p_payload then
+    raise exception 'request id reused with different details' using errcode='22023';
+  end if;
+  if v_existing.result is not null and v_existing.created_by is distinct from auth.uid()
+     and not public.is_workspace_owner(p_workspace_id) then
+    raise exception 'request belongs to another user' using errcode='42501';
+  end if;
+  return v_existing.result;
+end $$;
+revoke all on function public.stock_new_begin_request(uuid,uuid,text,jsonb) from public,anon;
+grant execute on function public.stock_new_begin_request(uuid,uuid,text,jsonb) to authenticated;
 commit;
