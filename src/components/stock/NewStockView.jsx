@@ -716,7 +716,7 @@ function SetupPanel({ data, busy, run, workspaceId }) {
         })
       }}>{t('Create product')}</button>
       </SetupSection>
-      <SetupSection id="access" step="5" open={openSetup === 'access'} onToggle={() => setOpenSetup(openSetup === 'access' ? '' : 'access')} title={t('Manager departments')} description={t('Access per department and shared storages.')}>
+      <SetupSection id="access" step="5" open={openSetup === 'access'} onToggle={() => setOpenSetup(openSetup === 'access' ? '' : 'access')} title={t('Manager departments')} description={t('Who sees what.')}>
       <p>{t('Choose which departments each manager sees. Closed departments stay locked in the database.')}</p>
       {(data?.members || []).filter((m) => m.role !== 'owner').map((member) => {
         const receiving = (data?.receivingAccess || []).some(function (r) { return r.workspace_member_id === member.id && r.active })
@@ -739,11 +739,18 @@ function SetupPanel({ data, busy, run, workspaceId }) {
           </div>
         )
       })}
-      <h5 className="new-stock-setup-subtitle">{t('Shared storages')}</h5>
+      <div className="new-stock-shared-head">
+        <h5 className="new-stock-setup-subtitle">{t('Which departments see each storage')}</h5>
+        <p>{t('Tick a department to let it see and use that storage. Tick more than one to share it.')}</p>
+      </div>
       {(data?.storages || []).map((s) => {
         const deptIds = (data?.storageDepartments || []).filter(function (x) { return x.workspace_storage_id === s.id }).map(function (x) { return x.department_id })
         return (
-          <div key={s.id} className="new-stock-member"><strong>{s.name}</strong>
+          <div key={s.id} className="new-stock-member">
+            <div className="new-stock-storage-access-head">
+              <strong>{s.name}</strong>
+              {deptIds.length === 0 ? <span className="new-stock-owner-only-badge">{t('Only you (owner)')}</span> : null}
+            </div>
             <div className="new-stock-checks">{(data?.departments || []).map((d) => (
               <label key={d.id}><input type="checkbox" checked={deptIds.includes(d.id)} disabled={busy}
                 onChange={(e) => run(`storagedepts:${s.id}:${d.id}:${e.target.checked}`,

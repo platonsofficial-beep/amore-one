@@ -136,3 +136,11 @@
   .new-stock-setup-chevron{display:none}
   .new-stock-setup-section-head{cursor:default;border-bottom-color:var(--one-gold-line)}
 }
+
+/* Shared-storage access: say plainly who can see each storage. */
+.new-stock-shared-head{margin:22px 0 6px;padding-top:18px;border-top:1px solid var(--one-gold-line)}
+.new-stock-shared-head .new-stock-setup-subtitle{margin:0;font-size:1.08rem;line-height:1.25}
+.new-stock-shared-head p{margin:6px 0 0;color:var(--one-text-muted);line-height:1.4}
+.new-stock-storage-access-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.new-stock-storage-access-head strong{min-width:0;overflow-wrap:anywhere}
+.new-stock-owner-only-badge{flex:0 0 auto;padding:5px 10px;border:1px solid var(--one-gold-line);border-radius:999px;background:var(--one-gold-soft);color:var(--one-gold-light);font-size:.82rem;font-weight:750;line-height:1.2}

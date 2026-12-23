@@ -5919,7 +5919,6 @@
   "Product ready.": "Το προϊόν είναι έτοιμο.",
   "Save count": "Αποθήκευσε καταμέτρηση",
   "Saved.": "Αποθηκεύτηκε.",
-  "Shared storages": "Κοινές αποθήκες",
   "Storage ready.": "Η αποθήκη είναι έτοιμη.",
   "Supplier ready.": "Ο προμηθευτής είναι έτοιμος.",
   "Venue category": "Κατηγορία μαγαζιού",
@@ -5945,5 +5944,8 @@
   "Service storages in front, back storages behind them.": "Μπροστά οι αποθήκες σέρβις, πίσω οι πίσω αποθήκες.",
   "Who brings you the products.": "Ποιος σου φέρνει τα προϊόντα.",
   "Put it in a storage, with its target.": "Βάλ' το σε μια αποθήκη, με τον στόχο του.",
-  "Access per department and shared storages.": "Πρόσβαση ανά department και κοινές αποθήκες."
+  "Who sees what.": "Ποιος βλέπει τι.",
+  "Which departments see each storage": "Ποια τμήματα βλέπουν κάθε αποθήκη",
+  "Tick a department to let it see and use that storage. Tick more than one to share it.": "Τίκαρε ένα τμήμα για να βλέπει και να χρησιμοποιεί την αποθήκη. Τίκαρε παραπάνω από ένα για να τη μοιράζονται.",
+  "Only you (owner)": "Μόνο εσύ (ιδιοκτήτης)"
 }

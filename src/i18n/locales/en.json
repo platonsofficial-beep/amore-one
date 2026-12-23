@@ -5919,7 +5919,6 @@
   "Product ready.": "Product ready.",
   "Save count": "Save count",
   "Saved.": "Saved.",
-  "Shared storages": "Shared storages",
   "Storage ready.": "Storage ready.",
   "Supplier ready.": "Supplier ready.",
   "Venue category": "Venue category",
@@ -5945,5 +5944,8 @@
   "Service storages in front, back storages behind them.": "Service storages in front, back storages behind them.",
   "Who brings you the products.": "Who brings you the products.",
   "Put it in a storage, with its target.": "Put it in a storage, with its target.",
-  "Access per department and shared storages.": "Access per department and shared storages."
+  "Who sees what.": "Who sees what.",
+  "Which departments see each storage": "Which departments see each storage",
+  "Tick a department to let it see and use that storage. Tick more than one to share it.": "Tick a department to let it see and use that storage. Tick more than one to share it.",
+  "Only you (owner)": "Only you (owner)"
 }
