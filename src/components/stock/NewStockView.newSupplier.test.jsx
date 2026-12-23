@@ -61,6 +61,20 @@ describe('new product inline supplier', () => {
     expect(groups[2].textContent).toContain('Target')
     expect(groups[2].textContent).toContain('Cost price')
 
+    const hints = [...host.querySelectorAll('.new-stock-field-hint')].map((hint) => hint.textContent)
+    expect(hints).toHaveLength(12)
+    expect(hints).toContain('The name as you say it. E.g. Coca-Cola 330ml.')
+    expect(hints).toContain('How the supplier brings it. E.g. pack of 24. You still count singles.')
+    expect(hints).toContain('How many you want there. E.g. 20 Coca-Cola.')
+    expect(hints).toContain('How many days before it expires we warn you. E.g. 1 for cream, 30 for soft drinks.')
+
+    const storageSelect = groups[0].querySelector('select')
+    await act(async () => {
+      storageSelect.value = 'storage-1'
+      storageSelect.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(groups[2].textContent).toContain('Back storage: we order up to this. E.g. target 24, you have 10, proposal 14.')
+
     const toggle = host.querySelector('.new-stock-new-supplier-toggle')
     const fields = host.querySelector('#new-stock-new-supplier-fields')
     expect(toggle).not.toBeNull()

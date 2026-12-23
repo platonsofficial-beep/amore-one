@@ -167,6 +167,7 @@
 .new-stock-product-group>label{display:grid;gap:6px;margin:14px 0}
 .new-stock-product-group>label:last-child{margin-bottom:2px}
 .new-stock-product-group .new-stock-new-supplier{margin-bottom:2px;background:var(--one-bg)}
+.new-stock-field-hint{color:var(--one-text-muted);font-size:.82rem;font-weight:500;line-height:1.35}
 @media (max-width:640px){
   .new-stock-product-groups{gap:12px}
   .new-stock-product-group{padding:14px 12px;border-radius:14px}

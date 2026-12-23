@@ -631,6 +631,12 @@ function SetupPanel({ data, busy, run, workspaceId }) {
   const missingDepartments = missingDepartmentNames(checkedDepts, data?.departments || [])
   const duplicateSummary = duplicateItems.map((item) => productDisplayName(item, duplicateIds)).join(' · ')
   const customDepartmentExists = departmentExists(customDept, data?.departments || [])
+  const productStorage = (data?.storages || []).find((s) => s.id === product.storageId)
+  const targetHint = !productStorage
+    ? 'How many you want there. E.g. 20 Coca-Cola.'
+    : (productStorage.stock_position === 'back' || productStorage.is_supply)
+      ? 'Back storage: we order up to this. E.g. target 24, you have 10, proposal 14.'
+      : 'How many when it is full. E.g. 20 at the bar, you take 15, so you had 5.'
   const toggle = function (list, value) { return list.includes(value) ? list.filter(function (x) { return x !== value }) : [...list, value] }
   return (
     <div className="new-stock-setup"><div className="new-stock-setup-intro"><h3>{t('Stock setup')}</h3>
@@ -696,12 +702,16 @@ function SetupPanel({ data, busy, run, workspaceId }) {
             <h5 id="new-stock-product-group-title">{t('Product')}</h5>
             <p>{t('What it is and where it goes.')}</p>
           </div>
-          <label>{t('Product')}<input value={product.name} onChange={(e) => setProduct({ ...product, name: e.target.value })} /></label>
+          <label>{t('Product')}<input value={product.name} onChange={(e) => setProduct({ ...product, name: e.target.value })} />
+            <small className="new-stock-field-hint">{t('The name as you say it. E.g. Coca-Cola 330ml.')}</small></label>
           {duplicateItems.length ? <p className="new-stock-notice">{t('A product with this name already exists.')} {duplicateSummary}</p> : null}
           <label>{t('Storage')}<select value={product.storageId} onChange={(e) => setProduct({ ...product, storageId: e.target.value })}>
-            <option value="" />{(data?.storages || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
-          <label>{t('Unit')}<input value={product.unit} onChange={(e) => setProduct({ ...product, unit: e.target.value })} /></label>
-          <label>{t('Packaging note')}<input value={product.packagingNote} onChange={(e) => setProduct({ ...product, packagingNote: e.target.value })} /></label>
+            <option value="" />{(data?.storages || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
+            <small className="new-stock-field-hint">{t('Where it goes first. E.g. Beverage at the back, or the Bar.')}</small></label>
+          <label>{t('Unit')}<input value={product.unit} onChange={(e) => setProduct({ ...product, unit: e.target.value })} />
+            <small className="new-stock-field-hint">{t('How you count it: bottle, can, kg, litre.')}</small></label>
+          <label>{t('Packaging note')}<input value={product.packagingNote} onChange={(e) => setProduct({ ...product, packagingNote: e.target.value })} />
+            <small className="new-stock-field-hint">{t('How the supplier brings it. E.g. pack of 24. You still count singles.')}</small></label>
         </section>
         <section className="new-stock-product-group" aria-labelledby="new-stock-supplier-group-title">
           <div className="new-stock-product-group-head">
@@ -709,7 +719,8 @@ function SetupPanel({ data, busy, run, workspaceId }) {
             <p>{t('Who brings it.')}</p>
           </div>
           <label>{t('Supplier')}<select value={product.supplierId} onChange={(e) => setProduct({ ...product, supplierId: e.target.value })}>
-            <option value="" />{(data?.suppliers || []).map((s) => <option key={s.id} value={s.id}>{s.company_name}</option>)}</select></label>
+            <option value="" />{(data?.suppliers || []).map((s) => <option key={s.id} value={s.id}>{s.company_name}</option>)}</select>
+            <small className="new-stock-field-hint">{t('Pick who brings it, if you already have them.')}</small></label>
           {!product.supplierId ? (
             <div className={`new-stock-new-supplier${newSupplierOpen ? ' is-open' : ''}`}>
               <button type="button" className="new-stock-new-supplier-toggle" aria-expanded={newSupplierOpen}
@@ -719,9 +730,12 @@ function SetupPanel({ data, busy, run, workspaceId }) {
                 <span className="new-stock-new-supplier-arrow" aria-hidden="true" />
               </button>
               <div id="new-stock-new-supplier-fields" className="new-stock-new-supplier-fields" hidden={!newSupplierOpen}>
-                <label>{t('Company')}<input value={product.newSupplierName} onChange={(e) => setProduct({ ...product, newSupplierName: e.target.value })} /></label>
-                <label>{t('Email')}<input value={product.newSupplierEmail} onChange={(e) => setProduct({ ...product, newSupplierEmail: e.target.value })} /></label>
-                <label>{t('Phone')}<input value={product.newSupplierPhone} onChange={(e) => setProduct({ ...product, newSupplierPhone: e.target.value })} /></label>
+                <label>{t('Company')}<input value={product.newSupplierName} onChange={(e) => setProduct({ ...product, newSupplierName: e.target.value })} />
+                  <small className="new-stock-field-hint">{t("The supplier's name. E.g. Lanitis.")}</small></label>
+                <label>{t('Email')}<input value={product.newSupplierEmail} onChange={(e) => setProduct({ ...product, newSupplierEmail: e.target.value })} />
+                  <small className="new-stock-field-hint">{t('Where the order goes by email. Optional.')}</small></label>
+                <label>{t('Phone')}<input value={product.newSupplierPhone} onChange={(e) => setProduct({ ...product, newSupplierPhone: e.target.value })} />
+                  <small className="new-stock-field-hint">{t('For WhatsApp or Viber orders. Optional.')}</small></label>
               </div>
             </div>
           ) : null}
@@ -731,10 +745,14 @@ function SetupPanel({ data, busy, run, workspaceId }) {
             <h5 id="new-stock-quantities-group-title">{t('Quantities and prices')}</h5>
             <p>{t('How much you want to keep.')}</p>
           </div>
-          <label>{t('Target')}<input inputMode="decimal" value={product.target} onChange={(e) => setProduct({ ...product, target: e.target.value })} /></label>
-          <label>{t('Opening quantity')}<input inputMode="decimal" value={product.openingQuantity} onChange={(e) => setProduct({ ...product, openingQuantity: e.target.value })} /></label>
-          <label>{t('Cost price')}<input inputMode="decimal" value={product.costPrice} onChange={(e) => setProduct({ ...product, costPrice: e.target.value })} /></label>
-          <label>{t('Expiry alert days')}<input inputMode="numeric" value={product.expiryAlertDays} onChange={(e) => setProduct({ ...product, expiryAlertDays: e.target.value })} /></label>
+          <label>{t('Target')}<input inputMode="decimal" value={product.target} onChange={(e) => setProduct({ ...product, target: e.target.value })} />
+            <small className="new-stock-field-hint">{t(targetHint)}</small></label>
+          <label>{t('Opening quantity')}<input inputMode="decimal" value={product.openingQuantity} onChange={(e) => setProduct({ ...product, openingQuantity: e.target.value })} />
+            <small className="new-stock-field-hint">{t('How many you have right now. E.g. 5.')}</small></label>
+          <label>{t('Cost price')}<input inputMode="decimal" value={product.costPrice} onChange={(e) => setProduct({ ...product, costPrice: e.target.value })} />
+            <small className="new-stock-field-hint">{t('What one costs you. E.g. €0.50 per can.')}</small></label>
+          <label>{t('Expiry alert days')}<input inputMode="numeric" value={product.expiryAlertDays} onChange={(e) => setProduct({ ...product, expiryAlertDays: e.target.value })} />
+            <small className="new-stock-field-hint">{t('How many days before it expires we warn you. E.g. 1 for cream, 30 for soft drinks.')}</small></label>
         </section>
       </div>
       <button type="button" className="primary-btn" disabled={busy || !product.name.trim() || !product.storageId} onClick={() => {

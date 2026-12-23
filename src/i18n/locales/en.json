@@ -5951,5 +5951,19 @@
   "Quantities and prices": "Quantities and prices",
   "What it is and where it goes.": "What it is and where it goes.",
   "Who brings it.": "Who brings it.",
-  "How much you want to keep.": "How much you want to keep."
+  "How much you want to keep.": "How much you want to keep.",
+  "The name as you say it. E.g. Coca-Cola 330ml.": "The name as you say it. E.g. Coca-Cola 330ml.",
+  "Where it goes first. E.g. Beverage at the back, or the Bar.": "Where it goes first. E.g. Beverage at the back, or the Bar.",
+  "How you count it: bottle, can, kg, litre.": "How you count it: bottle, can, kg, litre.",
+  "How the supplier brings it. E.g. pack of 24. You still count singles.": "How the supplier brings it. E.g. pack of 24. You still count singles.",
+  "Pick who brings it, if you already have them.": "Pick who brings it, if you already have them.",
+  "The supplier's name. E.g. Lanitis.": "The supplier's name. E.g. Lanitis.",
+  "Where the order goes by email. Optional.": "Where the order goes by email. Optional.",
+  "For WhatsApp or Viber orders. Optional.": "For WhatsApp or Viber orders. Optional.",
+  "How many you want there. E.g. 20 Coca-Cola.": "How many you want there. E.g. 20 Coca-Cola.",
+  "Back storage: we order up to this. E.g. target 24, you have 10, proposal 14.": "Back storage: we order up to this. E.g. target 24, you have 10, proposal 14.",
+  "How many when it is full. E.g. 20 at the bar, you take 15, so you had 5.": "How many when it is full. E.g. 20 at the bar, you take 15, so you had 5.",
+  "How many you have right now. E.g. 5.": "How many you have right now. E.g. 5.",
+  "What one costs you. E.g. €0.50 per can.": "What one costs you. E.g. €0.50 per can.",
+  "How many days before it expires we warn you. E.g. 1 for cream, 30 for soft drinks.": "How many days before it expires we warn you. E.g. 1 for cream, 30 for soft drinks."
 }

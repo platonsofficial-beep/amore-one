@@ -5951,5 +5951,19 @@
   "Quantities and prices": "Ποσότητες και τιμές",
   "What it is and where it goes.": "Τι είναι και πού μπαίνει.",
   "Who brings it.": "Ποιος το φέρνει.",
-  "How much you want to keep.": "Πόσο θες να έχεις."
+  "How much you want to keep.": "Πόσο θες να έχεις.",
+  "The name as you say it. E.g. Coca-Cola 330ml.": "Το όνομα όπως το λες. Π.χ. Coca-Cola 330ml.",
+  "Where it goes first. E.g. Beverage at the back, or the Bar.": "Πού μπαίνει πρώτα. Π.χ. Beverage πίσω, ή στο Μπαρ.",
+  "How you count it: bottle, can, kg, litre.": "Πώς το μετράς: μπουκάλι, κουτάκι, κιλό, λίτρο.",
+  "How the supplier brings it. E.g. pack of 24. You still count singles.": "Πώς το φέρνει ο προμηθευτής. Π.χ. 24άδα. Εσύ μετράς πάντα μονάδες.",
+  "Pick who brings it, if you already have them.": "Διάλεξε ποιος το φέρνει, αν τον έχεις ήδη.",
+  "The supplier's name. E.g. Lanitis.": "Το όνομα του προμηθευτή. Π.χ. Lanitis.",
+  "Where the order goes by email. Optional.": "Εκεί πάει η παραγγελία με email. Προαιρετικό.",
+  "For WhatsApp or Viber orders. Optional.": "Για παραγγελία με WhatsApp ή Viber. Προαιρετικό.",
+  "How many you want there. E.g. 20 Coca-Cola.": "Πόσα θες να έχει εκεί. Π.χ. 20 Coca-Cola.",
+  "Back storage: we order up to this. E.g. target 24, you have 10, proposal 14.": "Πίσω αποθήκη: παραγγέλνουμε μέχρι εδώ. Π.χ. στόχος 24, έχεις 10, πρόταση 14.",
+  "How many when it is full. E.g. 20 at the bar, you take 15, so you had 5.": "Πόσα όταν είναι γεμάτο. Π.χ. 20 στο μπαρ, παίρνεις 15, άρα είχες 5.",
+  "How many you have right now. E.g. 5.": "Πόσα έχεις τώρα. Π.χ. 5.",
+  "What one costs you. E.g. €0.50 per can.": "Πόσο σου κοστίζει το ένα. Π.χ. 0,50 € το κουτάκι.",
+  "How many days before it expires we warn you. E.g. 1 for cream, 30 for soft drinks.": "Πόσες μέρες πριν λήξει να σε ειδοποιούμε. Π.χ. 1 για κρέμα, 30 για αναψυκτικά."
 }
