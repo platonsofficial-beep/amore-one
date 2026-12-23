@@ -217,10 +217,10 @@ returns boolean language sql stable security definer set search_path=public as $
     where w.id=p_workspace_id and w.stock_ui_version='new');
 $$;
 
-create or replace function public.is_workspace_owner(p_workspace_id uuid)
+create or replace function public.is_workspace_owner(target_workspace_id uuid)
 returns boolean language sql stable security definer set search_path=public as $$
   select exists (select 1 from public.workspace_members wm
-    where wm.workspace_id=p_workspace_id and wm.auth_user_id=auth.uid()
+    where wm.workspace_id=target_workspace_id and wm.auth_user_id=auth.uid()
       and wm.role='owner' and wm.disabled_at is null
       and wm.account_deleted_at is null);
 $$;

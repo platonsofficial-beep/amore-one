@@ -634,7 +634,7 @@ import {
 import { AccessRestrictedView } from './components/auth/AccessRestrictedView'
 import { ModuleSectionTabs } from './components/shell/ModuleSectionTabs'
 import { StockSectionNav } from './components/shell/StockSectionNav'
-import { NewStockPlaceholder } from './components/workspace/StockUiVersionSetting'
+import { NewStockView } from './components/stock/NewStockView'
 import { fetchStockUiVersion, saveStockUiVersion } from './services/stockUiVersionService'
 import { isNewStockUi, STOCK_UI_OLD } from './lib/stockUiVersion'
 import { UserMenu } from './components/auth/UserMenu'
@@ -27187,7 +27187,9 @@ function App() {
 
 
         {isActiveViewAllowed && activeView === 'stock' && showNewStockUi ? (
-          <NewStockPlaceholder
+          <NewStockView
+            workspaceId={activeWorkspaceId}
+            orders={stockOrders}
             isOwner={isOwnerRole(role)}
             isSaving={isSavingStockUiVersion}
             onBackToOld={() => handleStockUiVersionChange(STOCK_UI_OLD)}
