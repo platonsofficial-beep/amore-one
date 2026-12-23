@@ -5965,5 +5965,17 @@
   "How many when it is full. E.g. 20 at the bar, you take 15, so you had 5.": "Πόσα όταν είναι γεμάτο. Π.χ. 20 στο μπαρ, παίρνεις 15, άρα είχες 5.",
   "How many you have right now. E.g. 5.": "Πόσα έχεις τώρα. Π.χ. 5.",
   "What one costs you. E.g. €0.50 per can.": "Πόσο σου κοστίζει το ένα. Π.χ. 0,50 € το κουτάκι.",
-  "How many days before it expires we warn you. E.g. 1 for cream, 30 for soft drinks.": "Πόσες μέρες πριν λήξει να σε ειδοποιούμε. Π.χ. 1 για κρέμα, 30 για αναψυκτικά."
+  "How many days before it expires we warn you. E.g. 1 for cream, 30 for soft drinks.": "Πόσες μέρες πριν λήξει να σε ειδοποιούμε. Π.χ. 1 για κρέμα, 30 για αναψυκτικά.",
+  "bottle": "μπουκάλι",
+  "can": "κουτάκι",
+  "kg": "κιλό",
+  "litre": "λίτρο",
+  "piece": "τεμάχιο",
+  "box": "κούτα",
+  "Single": "Μονάδα",
+  "Pack of 6": "6άδα",
+  "Pack of 12": "12άδα",
+  "Pack of 24": "24άδα",
+  "Unit options": "Επιλογές μονάδας",
+  "Packaging options": "Επιλογές συσκευασίας"
 }

@@ -68,6 +68,28 @@ describe('new product inline supplier', () => {
     expect(hints).toContain('How many you want there. E.g. 20 Coca-Cola.')
     expect(hints).toContain('How many days before it expires we warn you. E.g. 1 for cream, 30 for soft drinks.')
 
+    const unitChips = [...groups[0].querySelectorAll('[aria-label="Unit options"] button')]
+    const packagingChips = [...groups[0].querySelectorAll('[aria-label="Packaging options"] button')]
+    expect(unitChips.map((chip) => chip.textContent))
+      .toEqual(['bottle', 'can', 'kg', 'litre', 'piece', 'box'])
+    expect(packagingChips.map((chip) => chip.textContent))
+      .toEqual(['Single', 'Pack of 6', 'Pack of 12', 'Pack of 24', 'Case'])
+    const [, unitInput, packagingInput] = groups[0].querySelectorAll('input')
+    await act(async () => { unitChips[0].click(); packagingChips[3].click() })
+    expect(unitInput.value).toBe('bottle')
+    expect(packagingInput.value).toBe('Pack of 24')
+    expect(unitChips[0].getAttribute('aria-pressed')).toBe('true')
+    expect(unitChips[0].className).toContain('is-selected')
+    expect(packagingChips[3].getAttribute('aria-pressed')).toBe('true')
+    await act(async () => {
+      setInputValue(unitInput, 'bag')
+      setInputValue(packagingInput, 'crate of 18')
+    })
+    expect(unitInput.value).toBe('bag')
+    expect(packagingInput.value).toBe('crate of 18')
+    expect(unitChips.every((chip) => chip.getAttribute('aria-pressed') === 'false')).toBe(true)
+    expect(packagingChips.every((chip) => chip.getAttribute('aria-pressed') === 'false')).toBe(true)
+
     const storageSelect = groups[0].querySelector('select')
     await act(async () => {
       storageSelect.value = 'storage-1'

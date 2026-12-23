@@ -5965,5 +5965,17 @@
   "How many when it is full. E.g. 20 at the bar, you take 15, so you had 5.": "How many when it is full. E.g. 20 at the bar, you take 15, so you had 5.",
   "How many you have right now. E.g. 5.": "How many you have right now. E.g. 5.",
   "What one costs you. E.g. €0.50 per can.": "What one costs you. E.g. €0.50 per can.",
-  "How many days before it expires we warn you. E.g. 1 for cream, 30 for soft drinks.": "How many days before it expires we warn you. E.g. 1 for cream, 30 for soft drinks."
+  "How many days before it expires we warn you. E.g. 1 for cream, 30 for soft drinks.": "How many days before it expires we warn you. E.g. 1 for cream, 30 for soft drinks.",
+  "bottle": "bottle",
+  "can": "can",
+  "kg": "kg",
+  "litre": "litre",
+  "piece": "piece",
+  "box": "box",
+  "Single": "Single",
+  "Pack of 6": "Pack of 6",
+  "Pack of 12": "Pack of 12",
+  "Pack of 24": "Pack of 24",
+  "Unit options": "Unit options",
+  "Packaging options": "Packaging options"
 }

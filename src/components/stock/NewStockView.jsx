@@ -11,6 +11,37 @@ import {
 } from '../../services/stockNewMovementService'
 import './newStock.css'
 
+const UNIT_PRESETS = [
+  ['Bottle', 'bottle'], ['Can', 'can'], ['Kilogram', 'kg'],
+  ['Liter', 'litre'], ['Piece', 'piece'], ['Box', 'box'],
+]
+const PACKAGING_PRESETS = [
+  ['Single', 'Single'], ['Pack of 6', 'Pack of 6'], ['Pack of 12', 'Pack of 12'],
+  ['Pack of 24', 'Pack of 24'], ['Case', 'Case'],
+]
+
+function presetDisplayValue(value, presets) {
+  const preset = presets.find(([presetValue]) => presetValue === value)
+  return preset ? t(preset[1]) : value
+}
+
+function presetInputValue(value, presets) {
+  const preset = presets.find(([, label]) => t(label).toLowerCase() === value.trim().toLowerCase())
+  return preset ? preset[0] : value
+}
+
+function PresetChips({ presets, value, onChange, label }) {
+  return (
+    <div className="new-stock-preset-chips" role="group" aria-label={label}>
+      {presets.map(([presetValue, presetLabel]) => (
+        <button key={presetValue} type="button" aria-pressed={value === presetValue}
+          className={value === presetValue ? 'is-selected' : ''}
+          onClick={() => onChange(presetValue)}>{t(presetLabel)}</button>
+      ))}
+    </div>
+  )
+}
+
 function friendlyError(error) {
   const message = `${error?.message || error || ''}`
   if (/forbidden|42501|permission|row-level security/i.test(message)) return t('You do not have access to this stock area. Ask the owner.')
@@ -708,10 +739,20 @@ function SetupPanel({ data, busy, run, workspaceId }) {
           <label>{t('Storage')}<select value={product.storageId} onChange={(e) => setProduct({ ...product, storageId: e.target.value })}>
             <option value="" />{(data?.storages || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
             <small className="new-stock-field-hint">{t('Where it goes first. E.g. Beverage at the back, or the Bar.')}</small></label>
-          <label>{t('Unit')}<input value={product.unit} onChange={(e) => setProduct({ ...product, unit: e.target.value })} />
-            <small className="new-stock-field-hint">{t('How you count it: bottle, can, kg, litre.')}</small></label>
-          <label>{t('Packaging note')}<input value={product.packagingNote} onChange={(e) => setProduct({ ...product, packagingNote: e.target.value })} />
-            <small className="new-stock-field-hint">{t('How the supplier brings it. E.g. pack of 24. You still count singles.')}</small></label>
+          <div className="new-stock-product-field">
+            <label>{t('Unit')}<input value={presetDisplayValue(product.unit, UNIT_PRESETS)}
+              onChange={(e) => setProduct({ ...product, unit: presetInputValue(e.target.value, UNIT_PRESETS) })} /></label>
+            <PresetChips presets={UNIT_PRESETS} value={product.unit} label={t('Unit options')}
+              onChange={(unit) => setProduct((current) => ({ ...current, unit }))} />
+            <small className="new-stock-field-hint">{t('How you count it: bottle, can, kg, litre.')}</small>
+          </div>
+          <div className="new-stock-product-field">
+            <label>{t('Packaging note')}<input value={presetDisplayValue(product.packagingNote, PACKAGING_PRESETS)}
+              onChange={(e) => setProduct({ ...product, packagingNote: presetInputValue(e.target.value, PACKAGING_PRESETS) })} /></label>
+            <PresetChips presets={PACKAGING_PRESETS} value={product.packagingNote} label={t('Packaging options')}
+              onChange={(packagingNote) => setProduct((current) => ({ ...current, packagingNote }))} />
+            <small className="new-stock-field-hint">{t('How the supplier brings it. E.g. pack of 24. You still count singles.')}</small>
+          </div>
         </section>
         <section className="new-stock-product-group" aria-labelledby="new-stock-supplier-group-title">
           <div className="new-stock-product-group-head">
