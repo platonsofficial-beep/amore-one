@@ -603,7 +603,21 @@ function SendOrderPanel({ data, busy, sendOrderId, setSendOrderId, onMarkSent })
   )
 }
 
+function SetupSection({ id, step, title, description, open, onToggle, children }) {
+  return (
+    <section id={`stock-setup-${id}`} className={`new-stock-setup-section${open ? ' is-open' : ''}`}>
+      <button type="button" className="new-stock-setup-section-head" aria-expanded={open} onClick={onToggle}>
+        <span className="new-stock-setup-step" aria-hidden="true">{step}</span>
+        <span className="new-stock-setup-section-title"><strong>{title}</strong><small>{description}</small></span>
+        <span className="new-stock-setup-chevron" aria-hidden="true">{open ? '−' : '+'}</span>
+      </button>
+      <div className="new-stock-setup-section-body">{children}</div>
+    </section>
+  )
+}
+
 function SetupPanel({ data, busy, run, workspaceId }) {
+  const [openSetup, setOpenSetup] = useState('departments')
   const [venueKey, setVenueKey] = useState('restaurant')
   const [checkedDepts, setCheckedDepts] = useState(() => venueStockPreset('restaurant').departments)
   const [customDept, setCustomDept] = useState('')
@@ -617,9 +631,16 @@ function SetupPanel({ data, busy, run, workspaceId }) {
   const customDepartmentExists = departmentExists(customDept, data?.departments || [])
   const toggle = function (list, value) { return list.includes(value) ? list.filter(function (x) { return x !== value }) : [...list, value] }
   return (
-    <div className="new-stock-form"><h3>{t('Stock setup')}</h3>
-      <p>{t(stockSetupHeadingKey(data || {}))}</p>
-      <h4>{t('Venue category')}</h4>
+    <div className="new-stock-setup"><div className="new-stock-setup-intro"><h3>{t('Stock setup')}</h3>
+      <p>{t(stockSetupHeadingKey(data || {}))}</p></div>
+      <nav className="new-stock-setup-nav" aria-label={t('Stock setup')}>
+        {[['departments', 'Departments'], ['storages', 'Storages'], ['suppliers', 'Suppliers'], ['products', 'Products'], ['access', 'Access']].map(([id, label]) => (
+          <button key={id} type="button" className={openSetup === id ? 'is-active' : ''}
+            onClick={() => { setOpenSetup(id); document.getElementById(`stock-setup-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>{t(label)}</button>
+        ))}
+      </nav>
+      <SetupSection id="departments" step="1" open={openSetup === 'departments'} onToggle={() => setOpenSetup(openSetup === 'departments' ? '' : 'departments')} title={t('Departments')} description={t('Who sees what. Bar, Service, Kitchen — or your own.')}>
+      <h5>{t('Venue category')}</h5>
       <label>{t('Category')}<select value={venueKey} onChange={(e) => { setVenueKey(e.target.value); setCheckedDepts(venueStockPreset(e.target.value).departments) }}>
         {VENUE_STOCK_PRESETS.map((preset) => <option key={preset.key} value={preset.key}>{t(preset.label)}</option>)}</select></label>
       <div className="new-stock-checks">{venueStockPreset(venueKey).departments.map((name) => {
@@ -643,8 +664,9 @@ function SetupPanel({ data, busy, run, workspaceId }) {
         }}>{t('Add')}</button>
       </div>
       {customDepartmentExists ? <p className="new-stock-notice">{t('Already exists')}</p> : null}
-      <p>{t('Departments')}: {(data?.departments || []).map(function (d) { return d.name }).join(' · ') || t('Nothing here yet.')}</p>
-      <hr /><h4>{t('New storage')}</h4>
+      <p className="new-stock-setup-summary">{t('Departments')}: {(data?.departments || []).map(function (d) { return d.name }).join(' · ') || t('Nothing here yet.')}</p>
+      </SetupSection>
+      <SetupSection id="storages" step="2" open={openSetup === 'storages'} onToggle={() => setOpenSetup(openSetup === 'storages' ? '' : 'storages')} title={t('New storage')} description={t('Service storages in front, back storages behind them.')}>
       <label>{t('Name')}<input value={storage.name} onChange={(e) => setStorage({ ...storage, name: e.target.value })} /></label>
       <label>{t('Where?')}<select value={storage.position} onChange={(e) => setStorage({ ...storage, position: e.target.value })}>
         <option value="service">{t('Service storages')}</option><option value="back">{t('Back storages')}</option></select></label>
@@ -655,7 +677,8 @@ function SetupPanel({ data, busy, run, workspaceId }) {
         run(`storage:${JSON.stringify(storage)}`, () => createNewStorage({ workspaceId, ...storage }), t('Storage ready.'),
           function () { setStorage({ name: '', position: 'service', departmentIds: [] }) })
       }}>{t('Create storage')}</button>
-      <hr /><h4>{t('New supplier')}</h4>
+      </SetupSection>
+      <SetupSection id="suppliers" step="3" open={openSetup === 'suppliers'} onToggle={() => setOpenSetup(openSetup === 'suppliers' ? '' : 'suppliers')} title={t('New supplier')} description={t('Who brings you the products.')}>
       <label>{t('Company')}<input value={supplier.companyName} onChange={(e) => setSupplier({ ...supplier, companyName: e.target.value })} /></label>
       <label>{t('Email')}<input value={supplier.email} onChange={(e) => setSupplier({ ...supplier, email: e.target.value })} /></label>
       <label>{t('Phone')}<input value={supplier.phone} onChange={(e) => setSupplier({ ...supplier, phone: e.target.value })} /></label>
@@ -663,7 +686,8 @@ function SetupPanel({ data, busy, run, workspaceId }) {
         run(`supplier:${JSON.stringify(supplier)}`, () => createNewSupplier({ workspaceId, ...supplier }), t('Supplier ready.'),
           function () { setSupplier({ companyName: '', email: '', phone: '', contactPerson: '' }) })
       }}>{t('Create supplier')}</button>
-      <hr /><h4>{t('New product')}</h4>
+      </SetupSection>
+      <SetupSection id="products" step="4" open={openSetup === 'products'} onToggle={() => setOpenSetup(openSetup === 'products' ? '' : 'products')} title={t('New product')} description={t('Put it in a storage, with its target.')}>
       <label>{t('Product')}<input value={product.name} onChange={(e) => setProduct({ ...product, name: e.target.value })} /></label>
       {duplicateItems.length ? <p className="new-stock-notice">{t('A product with this name already exists.')} {duplicateSummary}</p> : null}
       <label>{t('Storage')}<select value={product.storageId} onChange={(e) => setProduct({ ...product, storageId: e.target.value })}>
@@ -691,7 +715,8 @@ function SetupPanel({ data, busy, run, workspaceId }) {
           setProduct({ name: '', unit: '', storageId: '', supplierId: '', newSupplierName: '', newSupplierEmail: '', newSupplierPhone: '', target: '', openingQuantity: '', costPrice: '', expiryAlertDays: '', packagingNote: '' })
         })
       }}>{t('Create product')}</button>
-      <hr /><h4>{t('Manager departments')}</h4>
+      </SetupSection>
+      <SetupSection id="access" step="5" open={openSetup === 'access'} onToggle={() => setOpenSetup(openSetup === 'access' ? '' : 'access')} title={t('Manager departments')} description={t('Access per department and shared storages.')}>
       <p>{t('Choose which departments each manager sees. Closed departments stay locked in the database.')}</p>
       {(data?.members || []).filter((m) => m.role !== 'owner').map((member) => {
         const receiving = (data?.receivingAccess || []).some(function (r) { return r.workspace_member_id === member.id && r.active })
@@ -714,7 +739,7 @@ function SetupPanel({ data, busy, run, workspaceId }) {
           </div>
         )
       })}
-      <h4>{t('Shared storages')}</h4>
+      <h5 className="new-stock-setup-subtitle">{t('Shared storages')}</h5>
       {(data?.storages || []).map((s) => {
         const deptIds = (data?.storageDepartments || []).filter(function (x) { return x.workspace_storage_id === s.id }).map(function (x) { return x.department_id })
         return (
@@ -728,6 +753,7 @@ function SetupPanel({ data, busy, run, workspaceId }) {
           </div>
         )
       })}
+      </SetupSection>
     </div>
   )
 }
