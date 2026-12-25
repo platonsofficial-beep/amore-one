@@ -244,6 +244,30 @@ body::before {
   pointer-events: none;
 }
 
+/* Platon 2026-12-25: iPhone paints a fading blur at the very top, so the
+   chat / ? / bell circles looked like they were disappearing from above.
+   They sit on the solid band (portrait) / solid strip, fully opaque, with
+   no translucent background or backdrop blur of their own, above every
+   top fade. Content still scrolls safely underneath the band. */
+.app-shell .mobile-shell-chat,
+.app-shell .mobile-shell-bell,
+.app-shell .help-mode-fallback {
+  z-index: 60;
+  opacity: 1;
+  filter: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.app-shell.is-mobile-shell .mobile-shell-chat .chat-header-btn,
+.app-shell.is-mobile-shell .mobile-shell-bell .icon-btn,
+.app-shell.is-reservations-dedicated-shell .mobile-shell-bell .icon-btn,
+.app-shell .help-mode-fallback .help-mode-toggle {
+  opacity: 1;
+  background: rgb(18, 32, 51);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
 .app-shell:has(.help-mode-banner) .mobile-app-content,
 .app-shell:has(.help-mode-banner) .mobile-expanded-scroll {
   padding-top: calc(var(--one-safe-top-chrome) + 6px + 48px);

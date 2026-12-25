@@ -43,9 +43,11 @@
   /* Where readable chrome may start: status bar + gap. Opaque above this. */
   --one-safe-top-chrome: calc(var(--one-safe-area-top) + var(--one-safe-top-gap));
   /* Shared top for the fixed chat, Help and bell buttons so they sit on
-     one line. Platon 2026-12-25: a little lower everywhere, clear of the
-     blurred top effect some phones paint over the island band. */
-  --one-top-buttons-top: calc(max(8px, var(--one-safe-top-chrome)) + min(14px, max(8px, var(--one-safe-area-top))));
+     one line. Platon 2026-12-25: well below the iPhone fading blur at
+     the very top (38px under the island band on cutout phones, so the
+     circles no longer look like they disappear from above); desktop and
+     no-cutout screens keep the small 8px offset. */
+  --one-top-buttons-top: calc(max(8px, var(--one-safe-top-chrome)) + min(38px, max(8px, var(--one-safe-area-top))));
   /* Portrait and desktop use the real side insets. Phone landscape
      overrides both with the symmetric island inset. */
   --safe-l: var(--one-safe-area-left);

@@ -26,7 +26,7 @@ describe('top safe area', () => {
     expect(indexCss).toContain('--one-safe-top-gap: min(10px, var(--one-safe-area-top))')
     expect(indexCss).toContain('--one-safe-top-chrome: calc(var(--one-safe-area-top) + var(--one-safe-top-gap))')
     expect(indexCss).toContain('--one-safe-top-gap: min(6px, var(--one-safe-area-top))')
-    expect(indexCss).toContain('--one-top-buttons-top: calc(max(8px, var(--one-safe-top-chrome)) + min(14px, max(8px, var(--one-safe-area-top))))')
+    expect(indexCss).toContain('--one-top-buttons-top: calc(max(8px, var(--one-safe-top-chrome)) + min(38px, max(8px, var(--one-safe-area-top))))')
   })
 
   it('non-mobile shell also pads top by inset plus the blur buffer', () => {
@@ -41,6 +41,16 @@ describe('top safe area', () => {
     expect(strip).toContain('background: var(--one-bg, #0e0e0f)')
     expect(strip).not.toContain('backdrop-filter')
     expect(strip).toContain('z-index: 40')
+  })
+
+  it('top chat/help/bell icons are fully opaque above the iPhone top fade', () => {
+    const icons = rule(safeOverlay, '.app-shell .mobile-shell-chat,')
+    expect(icons).toContain('z-index: 60')
+    expect(icons).toContain('opacity: 1')
+    expect(icons).toContain('backdrop-filter: none')
+    const buttons = rule(safeOverlay, '.app-shell.is-mobile-shell .mobile-shell-chat .chat-header-btn,')
+    expect(buttons).toContain('background: rgb(18, 32, 51)')
+    expect(buttons).not.toContain('rgba(')
   })
 
   it('places the Help mode bar below the status bar and above the strip', () => {
