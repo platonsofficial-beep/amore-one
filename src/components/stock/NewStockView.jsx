@@ -92,7 +92,6 @@ export function NewStockView({
     ['library', 'Library'], ['storages', 'Storages'],
     ...(canManage || effectiveCanReceive ? [['orders', 'Orders']] : []),
     ['transfer', 'Transfer'], ['count', 'Counting'], ['history', 'History'],
-    ...(isOwner ? [['setup', 'Stock setup']] : []),
   ]
   useEffect(() => {
     if (tab === 'orders' && !canManage && !effectiveCanReceive) setTab('library')
@@ -237,9 +236,21 @@ export function NewStockView({
   return (
     <section className="new-stock">
       <header className="new-stock-header">
-        <div><p className="eyebrow">{t('Stock')}</p><h2>{t(tab === 'library' ? 'Library' : 'Your storages')}</h2>
+        <div><p className="eyebrow">{t('Stock')}</p><h2>{t(tab === 'library' ? 'Library' : tab === 'setup' ? 'Stock setup' : 'Your storages')}</h2>
           <p>{t(tab === 'library' ? 'All your products in one place. Filter them however you want.' : 'Tap a storage to see what is inside.')}</p></div>
-        {isOwner ? <button type="button" className="ghost-btn" disabled={isSaving} onClick={onBackToOld}>{t('Back to old stock')}</button> : null}
+        {isOwner ? (
+          <div className="new-stock-header-actions">
+            <button type="button" className={`new-stock-gear${tab === 'setup' ? ' is-active' : ''}`}
+              aria-label={t('Stock setup')} title={t('Stock setup')} aria-pressed={tab === 'setup'}
+              onClick={function () { setTab('setup') }}>
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3.2" />
+                <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09c.24.7.8 1.3 1 1.51.38.22.84.34 1.32.34.47 0 .93-.12 1.32-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87c.22.38.8.94 1.51 1H21a2 2 0 1 1 0 4h-.09c-.7.24-1.29.8-1.51 1Z" />
+              </svg>
+            </button>
+            <button type="button" className="ghost-btn" disabled={isSaving} onClick={onBackToOld}>{t('Back to old stock')}</button>
+          </div>
+        ) : null}
       </header>
       {canManage && low.length ? (
         <button type="button" className="new-stock-alert" onClick={function () { openOrders(low[0].storage.id) }}>

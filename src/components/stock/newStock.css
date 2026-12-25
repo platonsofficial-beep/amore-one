@@ -2,6 +2,10 @@
 .new-stock *{box-sizing:border-box}
 .new-stock-header{display:flex;justify-content:space-between;gap:16px;align-items:start}
 .new-stock-header h2{margin:4px 0}
+.new-stock-header-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.new-stock-gear{width:48px;height:48px;min-width:48px;border-radius:999px;border:1px solid var(--one-gold-line);background:var(--one-surface-muted);color:var(--one-gold);display:grid;place-items:center;cursor:pointer}
+.new-stock-gear.is-active{background:var(--one-primary-bg);color:var(--one-gold-ink)}
+@media (min-width:641px){.new-stock-header{padding-right:156px}}
 .new-stock-tabs{display:grid;grid-template-columns:repeat(var(--new-stock-tab-count,4),minmax(0,1fr));gap:8px;padding:12px 0;position:sticky;top:0;background:var(--one-bg);z-index:2}
 .new-stock-tabs button{min-width:0;min-height:44px;padding:8px 4px;border-radius:999px;border:1px solid var(--one-gold-line);background:var(--one-surface-muted);color:var(--one-text);font:inherit;overflow-wrap:anywhere}
 .new-stock-tabs button.is-active{background:var(--one-primary-bg);color:var(--one-gold-ink);font-weight:700}

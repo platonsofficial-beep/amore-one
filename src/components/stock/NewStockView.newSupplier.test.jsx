@@ -58,8 +58,11 @@ describe('new product inline supplier', () => {
       await Promise.resolve()
     })
 
-    const setupTab = [...host.querySelectorAll('button')].find((button) => button.textContent.includes('Stock setup'))
-    await act(async () => { setupTab.click() })
+    const setupGear = host.querySelector('.new-stock-gear')
+    expect(setupGear.getAttribute('aria-label')).toBe('Stock setup')
+    expect([...host.querySelectorAll('.new-stock-tabs button')].map((button) => button.textContent))
+      .toEqual(['Library', 'Storages', 'Orders', 'Transfer', 'Counting', 'History'])
+    await act(async () => { setupGear.click() })
     const productsNav = [...host.querySelectorAll('.new-stock-setup-nav button')]
       .find((button) => button.textContent.trim() === 'Products')
     await act(async () => { productsNav.click() })
@@ -147,8 +150,11 @@ describe('new product inline supplier', () => {
       root.render(createElement(NewStockView, { workspaceId: 'workspace-1', isOwner: true, canManage: true }))
       await Promise.resolve()
     })
-    const setupTab = [...host.querySelectorAll('button')].find((button) => button.textContent.includes('Stock setup'))
-    await act(async () => { setupTab.click() })
+    const setupGear = host.querySelector('.new-stock-gear')
+    expect(setupGear.getAttribute('aria-label')).toBe('Stock setup')
+    expect([...host.querySelectorAll('.new-stock-tabs button')].map((button) => button.textContent))
+      .toEqual(['Library', 'Storages', 'Orders', 'Transfer', 'Counting', 'History'])
+    await act(async () => { setupGear.click() })
     const accessNav = [...host.querySelectorAll('.new-stock-setup-nav button')]
       .find((button) => button.textContent.trim() === 'Access')
     await act(async () => { accessNav.click() })
