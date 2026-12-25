@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { readCssPx } from '../lib/safeInline'
-import { installTopChromeScrollVisibility } from '../lib/topChromeScroll'
 import { openHelpAssistant } from './helpAssistantStore'
 import { resolveHelpCopy } from './helpTexts'
 import { t } from '../i18n/i18n'
@@ -112,10 +111,6 @@ export function HelpModeChrome() {
   useEffect(() => {
     if (!on) closePopover()
   }, [on])
-
-  // Chat / ? / bell hide on scroll down, return on scroll up or at top,
-  // on every screen (this chrome is mounted app-wide).
-  useEffect(() => installTopChromeScrollVisibility(), [])
 
   useEffect(() => {
     if (!on) return undefined

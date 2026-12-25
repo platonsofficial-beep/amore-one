@@ -244,47 +244,6 @@ body::before {
   pointer-events: none;
 }
 
-/* Platon 2026-12-25: iPhone paints a fading blur at the very top, so the
-   chat / ? / bell circles looked like they were disappearing from above.
-   They sit well below that fade, fully opaque, with no translucent
-   background or backdrop blur of their own. There is NO solid rectangle
-   behind them: they hide while scrolling down and return on scroll up
-   or at the top (src/lib/topChromeScroll.js), so scrolled content is
-   never clipped by a patch painted over it. */
-.app-shell .mobile-shell-chat,
-.app-shell .mobile-shell-bell,
-.app-shell .help-mode-fallback {
-  z-index: 60;
-  opacity: 1;
-  filter: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  transition: transform 220ms ease, opacity 180ms ease;
-}
-body.one-top-chrome-hidden .app-shell .mobile-shell-chat,
-body.one-top-chrome-hidden .app-shell .mobile-shell-bell,
-body.one-top-chrome-hidden .app-shell .help-mode-fallback {
-  transform: translateY(-240px);
-  opacity: 0;
-  pointer-events: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .app-shell .mobile-shell-chat,
-  .app-shell .mobile-shell-bell,
-  .app-shell .help-mode-fallback {
-    transition: none;
-  }
-}
-.app-shell.is-mobile-shell .mobile-shell-chat .chat-header-btn,
-.app-shell.is-mobile-shell .mobile-shell-bell .icon-btn,
-.app-shell.is-reservations-dedicated-shell .mobile-shell-bell .icon-btn,
-.app-shell .help-mode-fallback .help-mode-toggle {
-  opacity: 1;
-  background: rgb(18, 32, 51);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-
 .app-shell:has(.help-mode-banner) .mobile-app-content,
 .app-shell:has(.help-mode-banner) .mobile-expanded-scroll {
   padding-top: calc(var(--one-safe-top-chrome) + 6px + 48px);
@@ -736,56 +695,30 @@ body {
 
 @media (orientation: portrait) and (max-width: 600px) {
   :root {
-    /* Platon 2026-12-25: the chat / ? / bell circles sit on the same
-       line as the screen eyebrow/title (STOCK / Library), well below
-       the iPhone top fade. The content band stays where it was, so
-       titles do not move down with the buttons. */
-    --one-top-buttons-top: calc(var(--one-safe-top-chrome) + 98px);
-    --one-portrait-band: calc(var(--one-safe-top-chrome) + 90px);
+    --one-portrait-band: calc(var(--one-top-buttons-top, max(8px, var(--one-safe-top-chrome))) + 52px);
   }
-  /* No solid band or patch behind the title-line buttons (Platon
-     2026-12-25): the fixed rectangle clipped scrolled content. The
-     circles hide on scroll down instead; only the status-bar strip
-     (body::before) stays solid. */
+  /* Inside the app (same stacking level as the ? and bell, which sit above
+     it at z 45); the body strip would cover them. */
+  .app-shell.is-mobile-shell .mobile-app-content::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--one-portrait-band);
+    background: rgb(10, 22, 40);
+    z-index: 44;
+    pointer-events: none;
+  }
+  body:has(.mobile-sheet-backdrop, .chat-sheet-backdrop, .employee-modal-backdrop) .app-shell.is-mobile-shell .mobile-app-content::before {
+    display: none;
+  }
   /* Chat clears the buttons inside its own header, so it keeps its padding. */
   .app-shell.is-mobile-shell .mobile-app-content:not(:has(.chat-screen)) {
     padding-top: calc(var(--one-portrait-band) + 8px);
   }
-  /* The buttons share the title line, so headers reserve their width
-     (3 x 44px circles + gaps) and titles wrap instead of sliding under. */
-  body .app-shell.is-mobile-shell.has-header-chat .mobile-manager-command-header,
-  body .app-shell.is-mobile-shell.has-header-chat .mobile-screen-header,
-  body .app-shell.is-mobile-shell.has-header-chat .mobile-expanded-header,
-  body .app-shell.is-mobile-shell.has-header-chat .manager-portrait-screen-header,
-  body .app-shell.is-mobile-shell.has-header-chat .manager-portrait-module-header,
-  body .app-shell.is-mobile-shell .operations-mobile-command-header,
-  body .app-shell.is-mobile-shell .new-stock-header,
-  body .app-shell.is-mobile-shell .chat-list-header {
-    padding-right: 164px;
-  }
-  .app-shell.is-mobile-shell .mobile-manager-command-greeting {
-    font-size: 1.12rem;
-    max-width: 100%;
-  }
-  /* Reserve the full height of the title-line buttons in every header,
-     so the first tab/control row under a title always starts below the
-     circles instead of sliding under them (Team, Settings, Insights,
-     expanded modules, staff/host screens). Taller headers (eyebrow +
-     title + subtitle) are unaffected. */
-  body .app-shell.is-mobile-shell .mobile-screen-header,
-  body .app-shell.is-mobile-shell .mobile-expanded-header,
-  body .app-shell.is-mobile-shell .manager-portrait-screen-header,
-  body .app-shell.is-mobile-shell .manager-portrait-module-header {
-    min-height: 60px;
-    box-sizing: border-box;
-  }
-  body .app-shell.is-mobile-shell .manager-portrait-module .module-section-tabs {
-    margin-top: 8px;
-  }
-  /* Screens whose tab row is the very first thing on the page (Operations
-     Dashboard / Task boards) reserve the button row above the tabs. */
-  body .app-shell.is-mobile-shell .operations-unified-screen > .operations-unified-tabs {
-    margin-top: 60px;
+  .mobile-screen.manager-portrait-reservations::before {
+    height: var(--one-portrait-band);
   }
 }
 
@@ -798,8 +731,7 @@ body {
 @media (orientation: portrait) and (max-width: 600px) {
   .manager-portrait-sticky-day {
     position: fixed;
-    /* Below the title-line chat / ? / bell circles. */
-    top: calc(var(--one-top-buttons-top, 0px) + 52px);
+    top: var(--one-portrait-band, 0px);
     left: 0;
     right: 0;
     z-index: 44;
@@ -816,10 +748,7 @@ body {
     visibility: hidden;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 150ms ease, top 220ms ease;
-  }
-  body.one-top-chrome-hidden .manager-portrait-sticky-day {
-    top: calc(var(--one-safe-top-chrome) + 8px);
+    transition: opacity 150ms ease;
   }
   .manager-portrait-sticky-day.is-visible {
     visibility: visible;
