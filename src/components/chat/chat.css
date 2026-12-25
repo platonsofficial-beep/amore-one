@@ -1387,10 +1387,6 @@
 
 /* Phone portrait: the header IS the top band, on the ? / bell line. */
 @media (orientation: portrait) and (max-width: 600px) {
-  .app-shell.is-mobile-shell .mobile-app-content:has(.chat-screen)::before {
-    display: none;
-  }
-
   /* No extra 12px above Chat, so the header buttons share the ? / bell line. */
   .app-shell.is-mobile-shell .mobile-app-content:has(.chat-screen) {
     padding-top: 0;

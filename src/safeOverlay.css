@@ -246,9 +246,11 @@ body::before {
 
 /* Platon 2026-12-25: iPhone paints a fading blur at the very top, so the
    chat / ? / bell circles looked like they were disappearing from above.
-   They sit on the solid band (portrait) / solid strip, fully opaque, with
-   no translucent background or backdrop blur of their own, above every
-   top fade. Content still scrolls safely underneath the band. */
+   They sit well below that fade, fully opaque, with no translucent
+   background or backdrop blur of their own. There is NO solid rectangle
+   behind them: they hide while scrolling down and return on scroll up
+   or at the top (src/lib/topChromeScroll.js), so scrolled content is
+   never clipped by a patch painted over it. */
 .app-shell .mobile-shell-chat,
 .app-shell .mobile-shell-bell,
 .app-shell .help-mode-fallback {
@@ -257,6 +259,21 @@ body::before {
   filter: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  transition: transform 220ms ease, opacity 180ms ease;
+}
+body.one-top-chrome-hidden .app-shell .mobile-shell-chat,
+body.one-top-chrome-hidden .app-shell .mobile-shell-bell,
+body.one-top-chrome-hidden .app-shell .help-mode-fallback {
+  transform: translateY(-240px);
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .mobile-shell-chat,
+  .app-shell .mobile-shell-bell,
+  .app-shell .help-mode-fallback {
+    transition: none;
+  }
 }
 .app-shell.is-mobile-shell .mobile-shell-chat .chat-header-btn,
 .app-shell.is-mobile-shell .mobile-shell-bell .icon-btn,
@@ -726,46 +743,13 @@ body {
     --one-top-buttons-top: calc(var(--one-safe-top-chrome) + 98px);
     --one-portrait-band: calc(var(--one-safe-top-chrome) + 90px);
   }
-  /* Inside the app (same stacking level as the ? and bell, which sit above
-     it at z 45); the body strip would cover them. */
-  .app-shell.is-mobile-shell .mobile-app-content::before {
-    content: '';
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: var(--one-portrait-band);
-    background: rgb(10, 22, 40);
-    z-index: 44;
-    pointer-events: none;
-  }
-  /* Solid patch behind the title-line buttons only, so scrolled text
-     cannot show between the circles; the title on the left stays clear.
-     It ends exactly at the bottom of the 44px circles (band + 52px):
-     any taller and it painted over the first tab row under the title
-     (Team Schedule, Operations Dashboard — Platon 2026-12-25). */
-  .app-shell.is-mobile-shell .mobile-app-content::after {
-    content: '';
-    position: fixed;
-    top: var(--one-portrait-band);
-    right: 0;
-    width: 176px;
-    height: 52px;
-    background: rgb(10, 22, 40);
-    z-index: 44;
-    pointer-events: none;
-  }
-  body:has(.mobile-sheet-backdrop, .chat-sheet-backdrop, .employee-modal-backdrop) .app-shell.is-mobile-shell .mobile-app-content::before,
-  body:has(.mobile-sheet-backdrop, .chat-sheet-backdrop, .employee-modal-backdrop) .app-shell.is-mobile-shell .mobile-app-content::after,
-  .app-shell.is-mobile-shell .mobile-app-content:has(.chat-screen)::after {
-    display: none;
-  }
+  /* No solid band or patch behind the title-line buttons (Platon
+     2026-12-25): the fixed rectangle clipped scrolled content. The
+     circles hide on scroll down instead; only the status-bar strip
+     (body::before) stays solid. */
   /* Chat clears the buttons inside its own header, so it keeps its padding. */
   .app-shell.is-mobile-shell .mobile-app-content:not(:has(.chat-screen)) {
     padding-top: calc(var(--one-portrait-band) + 8px);
-  }
-  .mobile-screen.manager-portrait-reservations::before {
-    height: var(--one-portrait-band);
   }
   /* The buttons share the title line, so headers reserve their width
      (3 x 44px circles + gaps) and titles wrap instead of sliding under. */
@@ -832,7 +816,10 @@ body {
     visibility: hidden;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 150ms ease;
+    transition: opacity 150ms ease, top 220ms ease;
+  }
+  body.one-top-chrome-hidden .manager-portrait-sticky-day {
+    top: calc(var(--one-safe-top-chrome) + 8px);
   }
   .manager-portrait-sticky-day.is-visible {
     visibility: visible;

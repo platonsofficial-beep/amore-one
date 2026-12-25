@@ -55736,24 +55736,9 @@ summary:focus-visible {
   border: 1px solid rgba(212, 175, 55, 0.28);
 }
 
-/* Portrait Reservations (owner + host): list rows scrolled under the floating
-   Help "?" and bell. A solid band the colour of the app sits behind the two
-   buttons, so nothing can be read or tapped underneath them. */
-.mobile-screen.manager-portrait-reservations::before {
-  content: '';
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: calc(var(--one-top-buttons-top, max(8px, env(safe-area-inset-top, 0px))) + 52px);
-  background: rgb(10, 22, 40);
-  z-index: 44;
-  pointer-events: none;
-}
-body:has(.mobile-sheet-backdrop) .mobile-screen.manager-portrait-reservations::before {
-  display: none;
-}
-
+/* Portrait Reservations: no solid band behind the chat / ? / bell
+   circles (Platon 2026-12-25); they hide on scroll down instead of
+   clipping scrolled rows behind a fixed rectangle. */
 /* Landscape Reservations: the totals above the guest list stay on one line
    (they wrapped "0 in house" onto a second row). */
 .mobile-host-reservations.is-landscape .host-queue-list-metrics.host-queue-service-summary {

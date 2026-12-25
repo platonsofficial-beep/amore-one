@@ -15,9 +15,10 @@ describe('portrait sticky day bar', () => {
     expect(formatPortraitStickyDay('2026-11-15')).toBe('Κυρ 15 Νοε')
   })
   afterEach(() => setLocale('en'))
-  it('pins below the portrait band, portrait only', () => {
+  it('pins below the title-line circles, moves up when they hide', () => {
     expect(css).toMatch(/\.manager-portrait-sticky-day\s*\{\s*display:\s*none/)
-    expect(css).toMatch(/top:\s*var\(--one-portrait-band/)
+    expect(css).toContain('top: calc(var(--one-top-buttons-top, 0px) + 52px)')
+    expect(css).toContain('body.one-top-chrome-hidden .manager-portrait-sticky-day')
   })
 })
 
