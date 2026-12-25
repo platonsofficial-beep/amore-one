@@ -740,14 +740,17 @@ body {
     pointer-events: none;
   }
   /* Solid patch behind the title-line buttons only, so scrolled text
-     cannot show between the circles; the title on the left stays clear. */
+     cannot show between the circles; the title on the left stays clear.
+     It ends exactly at the bottom of the 44px circles (band + 52px):
+     any taller and it painted over the first tab row under the title
+     (Team Schedule, Operations Dashboard — Platon 2026-12-25). */
   .app-shell.is-mobile-shell .mobile-app-content::after {
     content: '';
     position: fixed;
     top: var(--one-portrait-band);
     right: 0;
     width: 176px;
-    height: 60px;
+    height: 52px;
     background: rgb(10, 22, 40);
     z-index: 44;
     pointer-events: none;
@@ -779,6 +782,26 @@ body {
   .app-shell.is-mobile-shell .mobile-manager-command-greeting {
     font-size: 1.12rem;
     max-width: 100%;
+  }
+  /* Reserve the full height of the title-line buttons in every header,
+     so the first tab/control row under a title always starts below the
+     circles instead of sliding under them (Team, Settings, Insights,
+     expanded modules, staff/host screens). Taller headers (eyebrow +
+     title + subtitle) are unaffected. */
+  body .app-shell.is-mobile-shell .mobile-screen-header,
+  body .app-shell.is-mobile-shell .mobile-expanded-header,
+  body .app-shell.is-mobile-shell .manager-portrait-screen-header,
+  body .app-shell.is-mobile-shell .manager-portrait-module-header {
+    min-height: 60px;
+    box-sizing: border-box;
+  }
+  body .app-shell.is-mobile-shell .manager-portrait-module .module-section-tabs {
+    margin-top: 8px;
+  }
+  /* Screens whose tab row is the very first thing on the page (Operations
+     Dashboard / Task boards) reserve the button row above the tabs. */
+  body .app-shell.is-mobile-shell .operations-unified-screen > .operations-unified-tabs {
+    margin-top: 60px;
   }
 }
 

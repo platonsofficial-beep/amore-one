@@ -32,6 +32,15 @@ describe('top safe area', () => {
     expect(safeOverlay).toContain('--one-portrait-band: calc(var(--one-safe-top-chrome) + 90px)')
   })
 
+  it('tab rows start below the title-line buttons, patch ends at their bottom', () => {
+    // Platon 2026-12-25: the solid patch behind chat/?/bell painted over
+    // Team Schedule and Operations Dashboard tabs.
+    const patch = rule(safeOverlay, '.app-shell.is-mobile-shell .mobile-app-content::after')
+    expect(patch).toContain('height: 52px')
+    expect(safeOverlay).toContain('body .app-shell.is-mobile-shell .manager-portrait-module-header {\n    min-height: 60px;')
+    expect(safeOverlay).toContain('body .app-shell.is-mobile-shell .operations-unified-screen > .operations-unified-tabs {\n    margin-top: 60px;')
+  })
+
   it('non-mobile shell also pads top by inset plus the blur buffer', () => {
     expect(appCss).toMatch(
       /\.app-shell:not\(\.is-mobile-shell\):not\(\.is-host-station-shell\):not\(\.stock-focus-mode\)\s*\{[^}]*padding-top:\s*calc\(var\(--one-safe-area-top[^}]*var\(--one-safe-top-gap/s,
