@@ -53449,24 +53449,47 @@ summary:focus-visible {
 
 .notification-bell-btn {
   position: relative;
-  font-size: 1.05rem;
 }
+
+/* Platon 2026-12-25: top chat / help / bell are one design set — equal
+   44px circles, gold line icons, no emoji, no touching circles. */
+.chat-header-btn,
+.notification-bell-btn,
+.help-mode-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--one-gold-a45);
+  background: var(--one-surface-2);
+  color: var(--one-gold);
+  flex: 0 0 44px;
+}
+.top-header-icon { width: 21px; height: 21px; display: block; }
 
 .notification-bell-badge {
   position: absolute;
-  top: 2px;
-  right: 2px;
-  min-width: 18px;
-  height: 18px;
+  top: -3px;
+  right: -3px;
+  min-width: 20px;
+  height: 20px;
+  border: 2px solid var(--one-bg);
+  box-sizing: border-box;
   padding: 0 4px;
   border-radius: 999px;
   background: var(--one-danger);
   color: var(--one-gold-ink);
   font-size: 0.68rem;
   font-weight: 700;
-  line-height: 18px;
+  line-height: 16px;
   text-align: center;
   pointer-events: none;
+  z-index: 1;
 }
 
 .notification-drawer-backdrop {
@@ -53841,7 +53864,7 @@ summary:focus-visible {
 }
 
 .app-shell.is-mobile-shell .mobile-shell-chat {
-  right: calc(96px + max(8px, var(--safe-r, var(--one-safe-area-right, env(safe-area-inset-right, 0px)))));
+  right: calc(104px + max(8px, var(--safe-r, var(--one-safe-area-right, env(safe-area-inset-right, 0px)))));
 }
 
 .app-shell.is-mobile-shell .mobile-shell-bell .icon-btn,

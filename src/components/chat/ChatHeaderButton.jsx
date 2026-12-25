@@ -1,4 +1,5 @@
 import { t } from '../../i18n/i18n'
+import { TopHeaderIcon } from '../shell/TopHeaderIcon'
 
 export function ChatHeaderButton({ unread = 0, onOpen }) {
   const count = Number(unread) || 0
@@ -12,7 +13,7 @@ export function ChatHeaderButton({ unread = 0, onOpen }) {
       aria-label={label}
       onClick={onOpen}
     >
-      <span aria-hidden="true">{'💬'}</span>
+      <TopHeaderIcon name="chat" />
       {count > 0 ? (
         <span className="notification-bell-badge">{count > 9 ? '9+' : count}</span>
       ) : null}
