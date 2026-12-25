@@ -26,7 +26,10 @@ describe('top safe area', () => {
     expect(indexCss).toContain('--one-safe-top-gap: min(10px, var(--one-safe-area-top))')
     expect(indexCss).toContain('--one-safe-top-chrome: calc(var(--one-safe-area-top) + var(--one-safe-top-gap))')
     expect(indexCss).toContain('--one-safe-top-gap: min(6px, var(--one-safe-area-top))')
-    expect(indexCss).toContain('--one-top-buttons-top: calc(max(8px, var(--one-safe-top-chrome)) + min(38px, max(8px, var(--one-safe-area-top))))')
+    expect(indexCss).toContain('--one-top-buttons-top: calc(max(8px, var(--one-safe-top-chrome)) + min(38px, max(8px, var(--one-safe-area-top))) + min(32px, var(--one-safe-area-top)))')
+    // Phone portrait: buttons on the eyebrow/title line, band unmoved.
+    expect(safeOverlay).toContain('--one-top-buttons-top: calc(var(--one-safe-top-chrome) + 98px)')
+    expect(safeOverlay).toContain('--one-portrait-band: calc(var(--one-safe-top-chrome) + 90px)')
   })
 
   it('non-mobile shell also pads top by inset plus the blur buffer', () => {

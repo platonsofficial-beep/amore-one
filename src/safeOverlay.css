@@ -719,7 +719,12 @@ body {
 
 @media (orientation: portrait) and (max-width: 600px) {
   :root {
-    --one-portrait-band: calc(var(--one-top-buttons-top, max(8px, var(--one-safe-top-chrome))) + 52px);
+    /* Platon 2026-12-25: the chat / ? / bell circles sit on the same
+       line as the screen eyebrow/title (STOCK / Library), well below
+       the iPhone top fade. The content band stays where it was, so
+       titles do not move down with the buttons. */
+    --one-top-buttons-top: calc(var(--one-safe-top-chrome) + 98px);
+    --one-portrait-band: calc(var(--one-safe-top-chrome) + 90px);
   }
   /* Inside the app (same stacking level as the ? and bell, which sit above
      it at z 45); the body strip would cover them. */
@@ -734,7 +739,22 @@ body {
     z-index: 44;
     pointer-events: none;
   }
-  body:has(.mobile-sheet-backdrop, .chat-sheet-backdrop, .employee-modal-backdrop) .app-shell.is-mobile-shell .mobile-app-content::before {
+  /* Solid patch behind the title-line buttons only, so scrolled text
+     cannot show between the circles; the title on the left stays clear. */
+  .app-shell.is-mobile-shell .mobile-app-content::after {
+    content: '';
+    position: fixed;
+    top: var(--one-portrait-band);
+    right: 0;
+    width: 176px;
+    height: 60px;
+    background: rgb(10, 22, 40);
+    z-index: 44;
+    pointer-events: none;
+  }
+  body:has(.mobile-sheet-backdrop, .chat-sheet-backdrop, .employee-modal-backdrop) .app-shell.is-mobile-shell .mobile-app-content::before,
+  body:has(.mobile-sheet-backdrop, .chat-sheet-backdrop, .employee-modal-backdrop) .app-shell.is-mobile-shell .mobile-app-content::after,
+  .app-shell.is-mobile-shell .mobile-app-content:has(.chat-screen)::after {
     display: none;
   }
   /* Chat clears the buttons inside its own header, so it keeps its padding. */
@@ -743,6 +763,22 @@ body {
   }
   .mobile-screen.manager-portrait-reservations::before {
     height: var(--one-portrait-band);
+  }
+  /* The buttons share the title line, so headers reserve their width
+     (3 x 44px circles + gaps) and titles wrap instead of sliding under. */
+  body .app-shell.is-mobile-shell.has-header-chat .mobile-manager-command-header,
+  body .app-shell.is-mobile-shell.has-header-chat .mobile-screen-header,
+  body .app-shell.is-mobile-shell.has-header-chat .mobile-expanded-header,
+  body .app-shell.is-mobile-shell.has-header-chat .manager-portrait-screen-header,
+  body .app-shell.is-mobile-shell.has-header-chat .manager-portrait-module-header,
+  body .app-shell.is-mobile-shell .operations-mobile-command-header,
+  body .app-shell.is-mobile-shell .new-stock-header,
+  body .app-shell.is-mobile-shell .chat-list-header {
+    padding-right: 164px;
+  }
+  .app-shell.is-mobile-shell .mobile-manager-command-greeting {
+    font-size: 1.12rem;
+    max-width: 100%;
   }
 }
 
@@ -755,7 +791,8 @@ body {
 @media (orientation: portrait) and (max-width: 600px) {
   .manager-portrait-sticky-day {
     position: fixed;
-    top: var(--one-portrait-band, 0px);
+    /* Below the title-line chat / ? / bell circles. */
+    top: calc(var(--one-top-buttons-top, 0px) + 52px);
     left: 0;
     right: 0;
     z-index: 44;
