@@ -79,6 +79,28 @@ export function NewStockView({
   const [countValues, setCountValues] = useState({})
   const [sendOrderId, setSendOrderId] = useState('')
   const requestsRef = useRef(new Map())
+  const tabsSentinelRef = useRef(null)
+  const tabsRef = useRef(null)
+  const [tabsStuck, setTabsStuck] = useState(false)
+  useEffect(() => {
+    let frame = 0
+    const check = () => {
+      frame = 0
+      const sentinel = tabsSentinelRef.current
+      const tabsEl = tabsRef.current
+      if (!sentinel || !tabsEl) return
+      setTabsStuck(tabsEl.getBoundingClientRect().top - sentinel.getBoundingClientRect().top > 2)
+    }
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(check) }
+    check()
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      if (frame) cancelAnimationFrame(frame)
+      document.removeEventListener('scroll', onScroll, { capture: true })
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [])
 
   const load = useCallback(async () => {
     if (!workspaceId) return
@@ -287,7 +309,8 @@ export function NewStockView({
       ) : null}
       {notice ? <p className="new-stock-notice" role="status">{notice}</p> : null}
       {loading && !data ? <p className="new-stock-notice">{t('Loading stock…')}</p> : null}
-      <nav className="new-stock-tabs" aria-label={t('Stock')} style={{ '--new-stock-tab-count': tabs.length }}>
+      <div ref={tabsSentinelRef} className="new-stock-tabs-sentinel" aria-hidden="true" />
+      <nav ref={tabsRef} className={`new-stock-tabs${tabsStuck ? ' is-stuck' : ''}`} aria-label={t('Stock')} style={{ '--new-stock-tab-count': tabs.length }}>
         {tabs.map(([id, label]) => (
           <button key={id} type="button" className={tab === id ? 'is-active' : ''}
             onClick={() => {
