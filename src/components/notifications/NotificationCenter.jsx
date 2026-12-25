@@ -13,7 +13,6 @@ import {
   visibleNotificationGroups,
 } from '../../lib/pushNotifications'
 import { t } from '../../i18n/i18n'
-import { TopHeaderIcon } from '../shell/TopHeaderIcon'
 
 export function NotificationBell({
   items = [],
@@ -107,7 +106,7 @@ export function NotificationBell({
         aria-haspopup="dialog"
         onClick={() => setOpen((current) => !current)}
       >
-        <TopHeaderIcon name="bell" />
+        <span aria-hidden="true">🔔</span>
         {unreadCount > 0 ? (
           <span className="notification-bell-badge">{unreadCount > 9 ? '9+' : unreadCount}</span>
         ) : null}

@@ -5,7 +5,6 @@ import { openHelpAssistant } from './helpAssistantStore'
 import { resolveHelpCopy } from './helpTexts'
 import { t } from '../i18n/i18n'
 import './helpMode.css'
-import { TopHeaderIcon } from '../components/shell/TopHeaderIcon'
 
 const STORAGE_KEY = 'one.help.mode'
 
@@ -86,7 +85,7 @@ export function HelpModeToggle({ className = '' }) {
         openHelpAssistant()
       }}
     >
-      <TopHeaderIcon name="help" />
+      ?
     </button>
   )
 }

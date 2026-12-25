@@ -30,7 +30,7 @@ describe('help mode', () => {
     closeHelpAssistant()
     const { container, cleanup } = render(createElement(HelpModeChrome))
     const toggle = container.querySelector('[data-testid="help-assistant-open"]')
-    expect(toggle.querySelector('svg.top-header-icon')).toBeTruthy()
+    expect(toggle.textContent).toBe('?')
     expect(toggle.getAttribute('aria-label')).toBe('Help')
     act(() => {
       toggle.dispatchEvent(new MouseEvent('click', { bubbles: true }))
