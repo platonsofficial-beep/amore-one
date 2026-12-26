@@ -225,7 +225,7 @@ describe('stripe webhook storage', () => {
     expect(venue.current_period_end).toBe('2027-05-20T12:00:00.000Z')
     expect(venue.billing_interval).toBe('month6')
     expect(venue.stripe_subscription_id).toBe('sub_1')
-    expect(Date.parse(venue.current_period_end) - Date.now()).toBeGreaterThan(150 * 24 * 60 * 60 * 1000)
+    expect(Date.parse(venue.current_period_end) - Date.parse('2026-11-20T12:00:00.000Z')).toBeGreaterThan(150 * 24 * 60 * 60 * 1000)
   })
 
   it('derives a multi-month period when Stripe does not return the subscription', async () => {
