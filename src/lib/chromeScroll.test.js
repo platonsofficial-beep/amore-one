@@ -31,6 +31,19 @@ describe('chrome scroll visibility', () => {
     expect(document.body.classList.contains(CHROME_HIDDEN_CLASS)).toBe(false)
     off()
   })
+  it('templates panel scroll does not toggle chrome', () => {
+    document.body.innerHTML = '<aside class="schedule-templates-panel"><div id="s"></div></aside>'
+    const s = document.getElementById('s')
+    Object.defineProperties(s, { clientHeight: { value: 300 }, scrollHeight: { value: 1200 }, scrollTop: { value: 0, writable: true } })
+    const off = installChromeScrollVisibility(window)
+    s.scrollTop = 50; s.dispatchEvent(new Event('scroll', { bubbles: true }))
+    s.scrollTop = 400; s.dispatchEvent(new Event('scroll', { bubbles: true }))
+    expect(document.body.classList.contains(CHROME_HIDDEN_CLASS)).toBe(false)
+    const css = readFileSync('src/App.css', 'utf8')
+    expect(css).toContain('.schedule-templates-panel.is-overlay-open .schedule-templates-list')
+    expect(css).toContain('overscroll-behavior: contain')
+    off()
+  })
   it('css slides top circles up and bottom bar down', () => {
     const css = readFileSync('src/chromeScroll.css', 'utf8')
     expect(css).toContain('body.one-chrome-hidden')

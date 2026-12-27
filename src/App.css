@@ -57381,3 +57381,24 @@ html.one-phone-landscape .stock-meta-segments > span {
   .stock-order-action-menu { flex: 0 0 auto; }
   .stock-order-primary-action { flex: 1 1 auto; }
 }
+
+/* Schedule templates overlay owns its scroll (Platon 2026-12-27):
+   landscape phone / tablet the list must scroll inside the panel,
+   never chain to the whole screen behind it. */
+.schedule-workspace.is-templates-open .schedule-templates-panel.is-overlay-open {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.schedule-workspace.is-templates-open .schedule-templates-panel.is-overlay-open .schedule-templates-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+.schedule-workspace.is-templates-open .schedule-template-area-group {
+  flex: 0 0 auto;
+}

@@ -4,7 +4,7 @@
 // nested full-height scrollers (stock included).
 export const CHROME_HIDDEN_CLASS = 'one-chrome-hidden'
 
-const IGNORED = '[role="dialog"], .mobile-sheet-backdrop, .chat-sheet-backdrop, .employee-modal-backdrop, .notification-drawer, .help-mode-popover, .mobile-stock-detail-sheet'
+const IGNORED = '[role="dialog"], .mobile-sheet-backdrop, .chat-sheet-backdrop, .employee-modal-backdrop, .notification-drawer, .help-mode-popover, .mobile-stock-detail-sheet, .schedule-templates-panel'
 
 export function nextChromeHidden({ hidden, lastY, y, maxY }) {
   if (y <= 24) return false
