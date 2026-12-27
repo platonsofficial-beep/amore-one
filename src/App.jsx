@@ -355,6 +355,7 @@ import {
   presentOperationsTaskForTaskBoard,
 } from './lib/taskFormOperations'
 import { useEscapeToClose } from './lib/useEscapeToClose'
+import { installTemplatesPanelScrollLock } from './lib/templatesPanelScrollLock'
 import {
   getChecklistItemsForTasks,
   toggleChecklistItem,
@@ -3256,6 +3257,11 @@ function ScheduleView({
   }, [isScheduleSectionActive])
 
   useEscapeToClose(() => setIsShiftTemplatesOpen(false), { enabled: isShiftTemplatesOpen })
+
+  useEffect(() => {
+    if (!isShiftTemplatesOpen) return undefined
+    return installTemplatesPanelScrollLock(scheduleTemplatesPanelRef.current)
+  }, [isShiftTemplatesOpen])
   useEscapeToClose(() => setIsScheduleMoreMenuOpen(false), { enabled: isScheduleMoreMenuOpen && !isShiftTemplatesOpen })
 
   useEffect(() => {

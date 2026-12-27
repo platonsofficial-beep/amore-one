@@ -57383,22 +57383,48 @@ html.one-phone-landscape .stock-meta-segments > span {
 }
 
 /* Schedule templates overlay owns its scroll (Platon 2026-12-27):
-   landscape phone / tablet the list must scroll inside the panel,
-   never chain to the whole screen behind it. */
+   on iPhone the inner list never took the touch and the screen behind
+   scrolled instead. The panel itself is the scroller now, every child
+   allows vertical panning, and the background is locked while open
+   (templatesPanelScrollLock.js). */
 .schedule-workspace.is-templates-open .schedule-templates-panel.is-overlay-open {
-  overflow: hidden;
-  overscroll-behavior: contain;
-}
-.schedule-workspace.is-templates-open .schedule-templates-panel.is-overlay-open .schedule-templates-list {
-  flex: 1 1 auto;
-  min-height: 0;
-  max-height: none;
+  /* base panel has align-self:start, which stops the fixed overlay
+     stretching between top/bottom: it grew to content height instead */
+  align-self: stretch;
+  height: auto;
+  max-height: calc(100dvh - 24px);
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
+  padding-top: 0;
+}
+.schedule-workspace.is-templates-open .schedule-templates-panel.is-overlay-open * {
+  touch-action: pan-y;
+}
+.schedule-workspace.is-templates-open .schedule-templates-panel.is-overlay-open .schedule-templates-panel-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding-top: 14px;
+  padding-bottom: 6px;
+  background: var(--one-form-surface);
+  box-shadow: 0 -24px 0 var(--one-form-surface);
+}
+.app-shell.is-mobile-expanded .schedule-workspace.is-compact-landscape.is-templates-open .schedule-templates-panel.is-overlay-open .schedule-templates-list,
+.app-shell .schedule-workspace.is-templates-open .schedule-templates-panel.is-overlay-open .schedule-templates-list {
+  flex: 0 0 auto;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
 }
 .schedule-workspace.is-templates-open .schedule-template-area-group {
   flex: 0 0 auto;
+}
+body.one-templates-panel-open .mobile-expanded-scroll,
+body.one-templates-panel-open .mobile-app-content,
+body.one-templates-panel-open .blend-grid-scroll,
+body.one-templates-panel-open .schedule-grid-scroll {
+  overflow: hidden !important;
 }
