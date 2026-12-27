@@ -26,6 +26,9 @@ describe('top safe area', () => {
     expect(indexCss).toContain('--one-safe-top-gap: min(10px, var(--one-safe-area-top))')
     expect(indexCss).toContain('--one-safe-top-chrome: calc(var(--one-safe-area-top) + var(--one-safe-top-gap))')
     expect(indexCss).toContain('--one-safe-top-gap: min(6px, var(--one-safe-area-top))')
+    // Platon 2026-12-27: top icons slightly lower, about STOCK eyebrow
+    // height; height only, and only where a top inset exists.
+    expect(indexCss).toContain('--one-top-buttons-top: calc(max(8px, var(--one-safe-top-chrome)) + min(24px, var(--one-safe-area-top)))')
   })
 
   it('non-mobile shell also pads top by inset plus the blur buffer', () => {
