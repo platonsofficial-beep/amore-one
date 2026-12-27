@@ -65,7 +65,7 @@
    shift down with the icons. */
 @media (orientation: portrait) and (max-width: 760px) {
   :root {
-    --one-top-buttons-top: calc(max(8px, var(--one-safe-top-chrome)) + 56px);
+    --one-top-buttons-top: calc(max(8px, var(--one-safe-top-chrome)) + 40px);
   }
 }
 
