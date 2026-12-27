@@ -14,6 +14,10 @@ import { bindOrientationSettle } from './lib/orientationSettle.js'
 import { WorkspaceKeyedApp } from './components/workspace/WorkspaceKeyedApp.jsx'
 import './safeOverlay.css'
 import './mobileTabBarLow.css'
+import './chromeScroll.css'
+import { installChromeScrollVisibility } from './lib/chromeScroll.js'
+
+installChromeScrollVisibility()
 import './countLandscapePhone.css'
 import './activeCountPhonePortrait.css'
 import { ColdStartSplash } from './components/shell/ColdStartSplash.jsx'

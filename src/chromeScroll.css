@@ -1,0 +1,27 @@
+/* Instagram-style chrome: top circles + bottom bar slide away on
+   scroll down, return on scroll up / at top. Mobile shell only. */
+.app-shell.is-mobile-shell .mobile-shell-chat,
+.app-shell.is-mobile-shell .mobile-shell-bell,
+.app-shell.is-mobile-shell .help-mode-fallback,
+.app-shell.is-mobile-shell .mobile-bottom-nav {
+  transition: transform 280ms ease, opacity 280ms ease;
+  will-change: transform, opacity;
+}
+body.one-chrome-hidden .app-shell.is-mobile-shell .mobile-shell-chat,
+body.one-chrome-hidden .app-shell.is-mobile-shell .mobile-shell-bell,
+body.one-chrome-hidden .app-shell.is-mobile-shell .help-mode-fallback {
+  transform: translateY(calc(-100% - 96px));
+  opacity: 0;
+  pointer-events: none;
+}
+body.one-chrome-hidden .app-shell.is-mobile-shell .mobile-bottom-nav {
+  transform: translateY(calc(100% + 32px));
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell.is-mobile-shell .mobile-shell-chat,
+  .app-shell.is-mobile-shell .mobile-shell-bell,
+  .app-shell.is-mobile-shell .help-mode-fallback,
+  .app-shell.is-mobile-shell .mobile-bottom-nav { transition: none; }
+}

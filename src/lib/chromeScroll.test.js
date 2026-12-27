@@ -1,0 +1,37 @@
+/**
+ * @vitest-environment jsdom
+ */
+import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { CHROME_HIDDEN_CLASS, installChromeScrollVisibility, nextChromeHidden } from './chromeScroll.js'
+
+describe('chrome scroll visibility', () => {
+  it('hides scrolling down, shows scrolling up and at top', () => {
+    expect(nextChromeHidden({ hidden: false, lastY: 100, y: 160 })).toBe(true)
+    expect(nextChromeHidden({ hidden: true, lastY: 160, y: 100 })).toBe(false)
+    expect(nextChromeHidden({ hidden: true, lastY: 100, y: 10 })).toBe(false)
+    expect(nextChromeHidden({ hidden: false, lastY: 10, y: 40 })).toBe(false)
+  })
+  it('nested stock scroller toggles body class', () => {
+    document.body.innerHTML = '<div class="new-stock"><div id="s"></div></div>'
+    const s = document.getElementById('s')
+    Object.defineProperties(s, {
+      clientHeight: { value: 600 }, scrollHeight: { value: 2000 },
+      scrollTop: { value: 0, writable: true },
+    })
+    const off = installChromeScrollVisibility(window)
+    s.scrollTop = 50; s.dispatchEvent(new Event('scroll', { bubbles: true }))
+    s.scrollTop = 300; s.dispatchEvent(new Event('scroll', { bubbles: true }))
+    expect(document.body.classList.contains(CHROME_HIDDEN_CLASS)).toBe(true)
+    s.scrollTop = 200; s.dispatchEvent(new Event('scroll', { bubbles: true }))
+    expect(document.body.classList.contains(CHROME_HIDDEN_CLASS)).toBe(false)
+    off()
+  })
+  it('css slides top circles up and bottom bar down', () => {
+    const css = readFileSync('src/chromeScroll.css', 'utf8')
+    expect(css).toContain('body.one-chrome-hidden')
+    expect(css).toContain('.mobile-bottom-nav')
+    expect(css).toContain('translateY(calc(100% + 32px))')
+    expect(css).toContain('pointer-events: none')
+  })
+})
