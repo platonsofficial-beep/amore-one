@@ -27,10 +27,10 @@ describe('top safe area', () => {
     expect(indexCss).toContain('--one-safe-top-chrome: calc(var(--one-safe-area-top) + var(--one-safe-top-gap))')
     expect(indexCss).toContain('--one-safe-top-gap: min(6px, var(--one-safe-area-top))')
     // Platon 2026-12-27: portrait-phone top icons lower, about STOCK
-    // eyebrow height, height only. Unconditional +28px: his iPhone
+    // eyebrow height, height only. Unconditional +16px: his iPhone
     // reports a 0 top inset, so a min(24px, inset) term moved nothing.
     expect(indexCss).toContain('--one-top-buttons-top: max(8px, var(--one-safe-top-chrome))')
-    expect(indexCss).toMatch(/@media \(orientation: portrait\) and \(max-width: 760px\) \{\s*:root \{\s*--one-top-buttons-top: calc\(max\(8px, var\(--one-safe-top-chrome\)\) \+ 28px\);/)
+    expect(indexCss).toMatch(/@media \(orientation: portrait\) and \(max-width: 760px\) \{\s*:root \{\s*--one-top-buttons-top: calc\(max\(8px, var\(--one-safe-top-chrome\)\) \+ 16px\);/)
     expect(indexCss).not.toContain('min(24px, var(--one-safe-area-top))')
     // Content band keeps the old base height so screens do not shift.
     expect(safeOverlay).toContain('--one-portrait-band: calc(max(8px, var(--one-safe-top-chrome)) + 52px)')
