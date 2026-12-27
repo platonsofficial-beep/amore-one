@@ -57433,3 +57433,6 @@ body.one-templates-panel-open .blend-grid-scroll,
 body.one-templates-panel-open .schedule-grid-scroll {
   overflow: hidden !important;
 }
+.schedule-template-department-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.schedule-template-department-chip{padding:10px 16px;border-radius:999px;border:1px solid var(--one-border,#3a4356);background:transparent;color:inherit;font:inherit;cursor:pointer}
+.schedule-template-department-chip.is-selected{background:var(--one-gold,#d4af37);color:#111;border-color:transparent;font-weight:700}

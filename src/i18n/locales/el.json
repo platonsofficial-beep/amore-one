@@ -6027,5 +6027,6 @@
   "Quantity, target, cost price.": "Ποσότητα, στόχος, τιμή κόστους.",
   "In what order you see them.": "Με ποια σειρά τα βλέπεις.",
   "Active filters": "Ενεργά φίλτρα",
-  "Remove filter": "Αφαίρεσε το φίλτρο"
+  "Remove filter": "Αφαίρεσε το φίλτρο",
+  "Which department is this template for?": "Για ποιο τμήμα είναι αυτό το πρότυπο; Π.χ. Κουζίνα, και μετά το ονομάζεις Κουζίνα πρωί ή Κουζίνα βράδυ."
 }

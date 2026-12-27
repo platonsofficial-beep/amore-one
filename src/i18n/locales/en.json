@@ -6027,5 +6027,6 @@
   "Quantity, target, cost price.": "Quantity, target, cost price.",
   "In what order you see them.": "In what order you see them.",
   "Active filters": "Active filters",
-  "Remove filter": "Remove filter"
+  "Remove filter": "Remove filter",
+  "Which department is this template for?": "Which department is this template for? e.g. Kitchen, then name it Kitchen Morning or Kitchen Evening."
 }

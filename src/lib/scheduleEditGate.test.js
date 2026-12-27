@@ -24,3 +24,13 @@ describe('schedule edit controls', () => {
     expect(appSource).toContain('setIsTemplateModalOpen(true)')
   })
 })
+
+describe('template department picker', () => {
+  it('offers venue departments first in the new template form', async () => {
+    const { readFileSync } = await import('node:fs')
+    const app = readFileSync('src/App.jsx', 'utf8')
+    expect(app).toContain('listWorkspaceDepartments(activeWorkspaceId)')
+    expect(app).toContain('schedule-template-department-chip')
+    expect(app).toContain("'Bar', 'Service', 'Kitchen', 'Housekeeping'")
+  })
+})

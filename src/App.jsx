@@ -23,6 +23,7 @@ import { createEmployee, deleteEmployee, getEmployees, isEmployeeDisabled, setEm
 import { getDisabledEmployeeKey, setDisabledEmployeeIds } from './lib/removedEmployeeShifts'
 import { updateMembershipDisplayName } from './services/membershipService'
 import { createShift, deleteShift, getShifts, updateShift } from './services/scheduleService'
+import { listWorkspaceDepartments } from './services/workspaceDepartmentService'
 import { createShiftTemplate, deleteShiftTemplate, getShiftTemplates, moveShiftTemplatesByDrag, reorderShiftTemplates, sortShiftTemplates, updateShiftTemplate, archiveShiftTemplate, getShiftCountForTemplate, didUseLegacyShiftTemplateSchema } from './services/shiftTemplateService'
 import { getScheduleCapacities, upsertScheduleCapacity, deleteScheduleCapacitiesForDates, copyScheduleCapacitiesForWeek, applyScheduleCapacitiesForWeek, applyMinimumCapacitiesFromShifts } from './services/scheduleCapacityService'
 import { draftMatchesPublishedSnapshot } from './services/publishedShiftService'
@@ -15607,6 +15608,15 @@ function App() {
   const [editingShift, setEditingShift] = useState(null)
   const [shiftTemplates, setShiftTemplates] = useState([])
   const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false)
+  const [templateDepartments, setTemplateDepartments] = useState([])
+  useEffect(() => {
+    if (!isTemplateModalOpen || !activeWorkspaceId) return
+    let cancelled = false
+    listWorkspaceDepartments(activeWorkspaceId)
+      .then((result) => { if (!cancelled) setTemplateDepartments((result?.departments ?? []).filter((d) => d.active !== false).map((d) => d.name).filter(Boolean)) })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [isTemplateModalOpen, activeWorkspaceId])
   const [editingTemplate, setEditingTemplate] = useState(null)
   const [templateForm, setTemplateForm] = useState(() => buildTemplateForm())
   const [isSavingTemplate, setIsSavingTemplate] = useState(false)
@@ -28845,6 +28855,30 @@ function App() {
 
               <form className="employee-form schedule-template-form" onSubmit={handleTemplateSubmit}>
                 <div className="form-grid schedule-template-form-grid">
+                  <div className="form-field full-width">
+                    <span>{t("Department")}</span>
+                    <small className="field-helper">{t("Which department is this template for?")}</small>
+                    <div className="schedule-template-department-chips">
+                      {[...new Set([...templateDepartments, ...getUniqueTemplateAreas(shiftTemplates), 'Bar', 'Service', 'Kitchen', 'Housekeeping'])].map((department) => {
+                        const selected = resolveTemplateDefaultArea(templateForm, shiftTemplates).toLowerCase() === department.toLowerCase()
+                        return (
+                          <button
+                            key={`template-department-${department}`}
+                            type="button"
+                            className={`schedule-template-department-chip${selected ? ' is-selected' : ''}`}
+                            aria-pressed={selected}
+                            onClick={() => setTemplateForm((current) => ({
+                              ...current,
+                              ...getTemplateAreaFormState(department),
+                              name: current.name.trim() ? current.name : `${department} `,
+                            }))}
+                          >
+                            {translateKnownLabel(department)}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
                   <label className="form-field full-width">
                     <span>{t("Template name")}</span>
                     <input value={templateForm.name} onChange={(event) => setTemplateForm((current) => ({ ...current, name: event.target.value }))} placeholder={t("e.g. Dinner service")} required />
@@ -28869,21 +28903,9 @@ function App() {
                     <span>{t("Default role")}</span>
                     <input value={templateForm.defaultRole} onChange={(event) => setTemplateForm((current) => ({ ...current, defaultRole: event.target.value }))} placeholder={t("Optional")} />
                   </label>
-                  <label className="form-field">
-                    <span>{t("Default area")}</span>
-                    <select
-                      value={templateForm.defaultAreaOption}
-                      onChange={(event) => setTemplateForm((current) => ({ ...current, defaultAreaOption: event.target.value }))}
-                    >
-                      <option value="">{t("Select area")}</option>
-                      {scheduleAreaOptions.map((option) => (
-                        <option key={`template-area-${option}`} value={option}>{translateKnownLabel(option)}</option>
-                      ))}
-                    </select>
-                  </label>
                   {templateForm.defaultAreaOption === 'Other' ? (
                     <label className="form-field full-width">
-                      <span>{t("Custom area")}</span>
+                      <span>{t("Custom department")}</span>
                       <input
                         value={templateForm.defaultAreaCustom}
                         onChange={(event) => setTemplateForm((current) => ({ ...current, defaultAreaCustom: event.target.value }))}
