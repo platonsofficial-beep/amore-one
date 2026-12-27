@@ -19,9 +19,28 @@ body.one-chrome-hidden .app-shell.is-mobile-shell .mobile-bottom-nav {
   opacity: 0;
   pointer-events: none;
 }
+/* Hidden bar reserves no room: content runs to the real bottom edge.
+   Shown again, the nav inset/margin return with it. */
+body.one-chrome-hidden .app-shell.is-mobile-shell {
+  --one-mobile-bottom-inset: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+.app-shell.is-mobile-shell .mobile-app-content,
+.app-shell.is-mobile-shell .mobile-expanded-scroll {
+  transition: margin-bottom 280ms ease;
+}
+@media (orientation: portrait) {
+  body.one-chrome-hidden .app-shell.is-mobile-shell:not(.stock-focus-mode):not(:has(.inventory-count-session)):not(.is-host-only-station) .mobile-manager-app:not(.is-reservations-host-mode) .mobile-app-content,
+  body.one-chrome-hidden .app-shell.is-mobile-shell:not(.stock-focus-mode):not(:has(.inventory-count-session)):not(.is-host-only-station) .mobile-manager-app:not(.is-reservations-host-mode) .mobile-expanded-scroll,
+  body.one-chrome-hidden .app-shell.is-mobile-shell:not(.stock-focus-mode):not(:has(.inventory-count-session)) .mobile-staff-app .mobile-app-content,
+  body.one-chrome-hidden .app-shell.is-mobile-shell:not(.stock-focus-mode):not(:has(.inventory-count-session)) .mobile-staff-app .mobile-expanded-scroll {
+    margin-bottom: 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .app-shell.is-mobile-shell .mobile-shell-chat,
   .app-shell.is-mobile-shell .mobile-shell-bell,
   .app-shell.is-mobile-shell .help-mode-fallback,
-  .app-shell.is-mobile-shell .mobile-bottom-nav { transition: none; }
+  .app-shell.is-mobile-shell .mobile-bottom-nav,
+  .app-shell.is-mobile-shell .mobile-app-content,
+  .app-shell.is-mobile-shell .mobile-expanded-scroll { transition: none; }
 }

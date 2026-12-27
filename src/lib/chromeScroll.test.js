@@ -34,4 +34,9 @@ describe('chrome scroll visibility', () => {
     expect(css).toContain('translateY(calc(100% + 32px))')
     expect(css).toContain('pointer-events: none')
   })
+  it('hidden chrome reserves no bottom room for the nav', () => {
+    const css = readFileSync('src/chromeScroll.css', 'utf8')
+    expect(css).toMatch(/body\.one-chrome-hidden \.app-shell\.is-mobile-shell \{\s*--one-mobile-bottom-inset: calc\(16px/)
+    expect(css).toContain('.mobile-expanded-scroll {\n    margin-bottom: 0;')
+  })
 })
