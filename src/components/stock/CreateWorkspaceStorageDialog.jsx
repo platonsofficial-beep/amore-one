@@ -95,7 +95,6 @@ export function CreateWorkspaceStorageDialog({
   return createPortal(
     <div
       className="employee-modal-backdrop create-workspace-storage-backdrop"
-      onClick={handleDismiss}
       data-create-workspace-storage-dialog="true"
     >
       <div

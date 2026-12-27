@@ -863,7 +863,7 @@ export function StockOrderDetailDrawer({
 
   return (
     <OverlayPortal>
-      <div className="stock-product-history-backdrop stock-overlay" onClick={handleDismiss}>
+      <div className="stock-product-history-backdrop stock-overlay">
         <aside
           className="stock-product-history-drawer stock-order-detail-drawer"
           onClick={(event) => event.stopPropagation()}

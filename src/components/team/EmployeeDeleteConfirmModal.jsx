@@ -20,7 +20,7 @@ export function EmployeeDeleteConfirmModal({
   const employeeName = getEmployeeDeleteConfirmName(employee)
 
   return (
-    <div className="employee-modal-backdrop" onClick={onCancel}>
+    <div className="employee-modal-backdrop">
       <div className="employee-modal" onClick={(event) => event.stopPropagation()}>
         <div className="drawer-header">
           <div>

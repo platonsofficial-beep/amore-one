@@ -63,7 +63,7 @@ export function StockSupplierDetailDrawer({
   useEscapeToClose(onClose)
 
   return (
-    <div className="stock-product-history-backdrop" onClick={onClose}>
+    <div className="stock-product-history-backdrop">
       <aside
         className="stock-product-history-drawer stock-supplier-detail-drawer"
         onClick={(event) => event.stopPropagation()}

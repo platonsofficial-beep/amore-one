@@ -900,7 +900,7 @@ function StockBulkFieldModal({
   }
 
   return (
-    <div className="employee-modal-backdrop task-modal-backdrop" onClick={handleDismiss}>
+    <div className="employee-modal-backdrop task-modal-backdrop">
       <div className="employee-modal stock-dashboard-modal task-form-modal is-responsive-sheet" onClick={(event) => event.stopPropagation()}>
         <div className="drawer-header">
           <div>
@@ -1027,7 +1027,6 @@ function StockItemDeactivateConfirmModal({
   return createPortal(
     <div
       className="employee-modal-backdrop task-modal-backdrop stock-item-deactivate-backdrop"
-      onClick={handleDismiss}
     >
       <div
         className="employee-modal stock-dashboard-modal task-form-modal is-responsive-sheet"

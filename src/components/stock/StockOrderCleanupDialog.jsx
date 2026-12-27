@@ -226,7 +226,6 @@ export function StockOrderCleanupDialog({
   return createPortal(
     <div
       className="employee-modal-backdrop stock-order-cleanup-backdrop task-modal-backdrop"
-      onClick={handleDismiss}
     >
       <div
         className="employee-modal stock-order-cleanup-dialog task-form-modal is-responsive-sheet"

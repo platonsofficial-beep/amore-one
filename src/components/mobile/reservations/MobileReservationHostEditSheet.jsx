@@ -93,7 +93,7 @@ export function MobileReservationHostEditSheet({
 
   if (variant === 'panel') {
     return (
-      <div className="mobile-host-panel-backdrop" onClick={onClose}>
+      <div className="mobile-host-panel-backdrop">
         <div
           className="mobile-host-panel-dialog mobile-host-reservation-panel host-station-form-surface is-edit"
           onClick={(event) => event.stopPropagation()}
@@ -112,7 +112,7 @@ export function MobileReservationHostEditSheet({
   }
 
   return (
-    <div className="mobile-sheet-backdrop" onClick={onClose}>
+    <div className="mobile-sheet-backdrop">
       <div
         className="mobile-sheet mobile-host-reservation-sheet is-edit"
         onClick={(event) => event.stopPropagation()}

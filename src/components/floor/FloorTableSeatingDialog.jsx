@@ -39,11 +39,8 @@ export function FloorTableSeatingDialog({
 
   return createPortal(
     <div className={overlayClassName} role="presentation" data-testid="floor-table-seating-dialog">
-      <button
-        type="button"
-        className="floor-table-seating-dialog-backdrop"
-        onClick={onClose}
-        aria-label={t("Close table day view")}
+      <div
+        aria-hidden="true" className="floor-table-seating-dialog-backdrop"
       />
       <div
         className={`floor-table-seating-dialog floor-table-day-view${assignmentContext ? ' is-assignment-mode' : ''}`}

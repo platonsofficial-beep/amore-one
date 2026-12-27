@@ -139,7 +139,7 @@ export function EmployeeInviteModal({
   }
 
   return (
-    <div className="employee-modal-backdrop task-modal-backdrop" onClick={handleClose}>
+    <div className="employee-modal-backdrop task-modal-backdrop">
       <div
         className="employee-modal task-form-modal is-responsive-sheet employee-invite-modal"
         onClick={(event) => event.stopPropagation()}

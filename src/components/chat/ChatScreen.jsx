@@ -1093,7 +1093,7 @@ export function ChatScreen({
       ) : null}
 
       {sheet ? createPortal((
-        <div className={`chat-sheet-backdrop${isPanelSheet ? ' is-panel' : ''}`} role="presentation" onClick={() => setSheet(null)}>
+        <div className={`chat-sheet-backdrop${isPanelSheet ? ' is-panel' : ''}`} role="presentation">
           <div className={`chat-sheet${isPanelSheet ? ' is-panel' : ''}`} role="dialog" aria-label={isPanelSheet ? panelTitle : t("Chat actions")} onClick={(event) => event.stopPropagation()}>
             {isPanelSheet ? (
               <div className="chat-sheet-head">
@@ -1105,7 +1105,17 @@ export function ChatScreen({
                   </svg>
                 </button>
               </div>
-            ) : null}
+            ) : (
+              <div className="chat-sheet-head">
+                <span className="chat-sheet-grab" aria-hidden="true" />
+                <h3>{t("Chat actions")}</h3>
+                <button type="button" className="chat-sheet-close" aria-label={t("Close")} onClick={() => setSheet(null)}>
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                    <path fill="currentColor" d="M18.3 5.7 16.9 4.3 12 9.2 7.1 4.3 5.7 5.7 10.6 10.6 5.7 15.5l1.4 1.4 4.9-4.9 4.9 4.9 1.4-1.4-4.9-4.9z" />
+                  </svg>
+                </button>
+              </div>
+            )}
             {sheet === 'actions' && activeMessage ? (
               <>
                 <div className="chat-emoji-row">
@@ -1326,7 +1336,7 @@ export function ChatScreen({
         </div>
       ), document.body) : null}
       {pendingDelete ? createPortal(
-        <div className="venue-sheet-backdrop" role="presentation" onClick={() => { setPendingDelete(null) }}>
+        <div className="venue-sheet-backdrop" role="presentation">
           <div className="venue-sheet panel staff-panel" role="dialog" aria-modal="true" aria-label={t('Delete chat')} onClick={(event) => { event.stopPropagation() }}>
             <header className="venue-sheet-header">
               <h3>{t('Delete chat')}</h3>

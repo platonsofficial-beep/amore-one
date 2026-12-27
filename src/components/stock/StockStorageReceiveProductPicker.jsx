@@ -69,7 +69,6 @@ export function StockStorageReceiveProductPicker({
   return (
     <div
       className="employee-modal-backdrop task-modal-backdrop"
-      onClick={onClose}
       data-testid={testId}
     >
       <div

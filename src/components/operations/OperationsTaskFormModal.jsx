@@ -75,7 +75,7 @@ export function OperationsTaskFormModal({
   }
 
   return (
-    <div className="employee-modal-backdrop task-modal-backdrop operations-form-backdrop" onClick={onClose}>
+    <div className="employee-modal-backdrop task-modal-backdrop operations-form-backdrop">
       <div
         className="employee-modal task-form-modal is-responsive-sheet operations-form-modal"
         onClick={(event) => event.stopPropagation()}

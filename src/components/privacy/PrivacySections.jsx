@@ -51,7 +51,7 @@ export function ConfirmSheet({ title, children, confirmLabel, expected, prompt, 
   }
 
   const sheet = (
-    <div className="venue-sheet-backdrop" role="presentation" onClick={() => !busy && onClose?.()}>
+    <div className="venue-sheet-backdrop" role="presentation">
       <form className="venue-sheet panel staff-panel" role="dialog" aria-modal="true" aria-label={title}
         onClick={(event) => event.stopPropagation()} onSubmit={submit}>
         <header className="venue-sheet-header">

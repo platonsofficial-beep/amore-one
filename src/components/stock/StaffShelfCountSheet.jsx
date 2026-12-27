@@ -107,9 +107,6 @@ export function StaffShelfCountSheet({
       className="employee-modal-backdrop staff-shelf-count-backdrop"
       role="presentation"
       data-testid="staff-shelf-count-sheet"
-      onClick={() => {
-        if (!isSubmitting) onClose?.()
-      }}
     >
       <div
         role="dialog"

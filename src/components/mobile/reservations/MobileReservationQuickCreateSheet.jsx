@@ -681,7 +681,7 @@ export function MobileReservationQuickCreateSheet({
 
   if (variant === 'panel') {
     return (
-      <div className="mobile-host-panel-backdrop" onClick={handleClose}>
+      <div className="mobile-host-panel-backdrop">
         <div
           className="mobile-host-panel-dialog mobile-host-reservation-panel host-station-form-surface"
           onClick={(event) => event.stopPropagation()}
@@ -700,7 +700,7 @@ export function MobileReservationQuickCreateSheet({
   }
 
   return (
-    <div className="mobile-sheet-backdrop" onClick={handleClose}>
+    <div className="mobile-sheet-backdrop">
       <div
         className="mobile-sheet mobile-host-reservation-sheet"
         onClick={(event) => event.stopPropagation()}

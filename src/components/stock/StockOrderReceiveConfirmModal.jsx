@@ -49,7 +49,7 @@ export function StockOrderReceiveConfirmModal({
   const isReceivePending = isSaving || isSubmitting
 
   return (
-    <div className="employee-modal-backdrop stock-order-receive-confirm-backdrop task-modal-backdrop" onClick={handleDismiss}>
+    <div className="employee-modal-backdrop stock-order-receive-confirm-backdrop task-modal-backdrop">
       <div
         className="employee-modal stock-order-receive-confirm-modal task-form-modal is-responsive-sheet"
         onClick={(event) => event.stopPropagation()}

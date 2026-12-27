@@ -507,7 +507,7 @@ export function TeamPeopleView({
 
       {selectedEmployee ? (
         <div className="employee-profile-drawer-layer">
-        <div className="drawer-backdrop" onClick={() => onSelectEmployee(null)} />
+        <div className="drawer-backdrop" />
         <aside className="employee-drawer employee-profile-drawer" aria-label={`${selectedEmployee.name} profile`}>
           <div className="employee-profile-drawer-top">
             <p className="eyebrow">{t("Employee profile")}</p>

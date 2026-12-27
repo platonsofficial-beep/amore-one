@@ -1170,7 +1170,6 @@ export function StockStorageDetailWorkspace({
         <div
           className="employee-modal-backdrop task-modal-backdrop"
           data-testid="stock-fast-count-confirm"
-          onClick={() => setFastCountConfirmOpen(false)}
         >
           <div
             className="employee-modal stock-dashboard-modal task-form-modal is-responsive-sheet stock-fast-count-confirm"

@@ -116,7 +116,7 @@ export function TodayQuickActions({
         ))}
       </div>
       {open ? createPortal(
-        <div className="today-quick-sheet-backdrop" onClick={() => setOpen(false)}>
+        <div className="today-quick-sheet-backdrop">
           <div
             className="today-quick-sheet"
             role="dialog"

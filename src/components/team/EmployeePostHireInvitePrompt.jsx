@@ -16,7 +16,6 @@ export function EmployeePostHireInvitePrompt({
   return (
     <div
       className="employee-modal-backdrop"
-      onClick={onLater}
       role="presentation"
     >
       <div

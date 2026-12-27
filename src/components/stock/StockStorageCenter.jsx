@@ -300,7 +300,6 @@ function DepartmentNameDialog({ mode, initialName = '', onClose, onSubmit }) {
   return createPortal(
     <div
       className="employee-modal-backdrop create-workspace-storage-backdrop"
-      onClick={handleDismiss}
       data-testid="stock-department-name-dialog"
     >
       <div

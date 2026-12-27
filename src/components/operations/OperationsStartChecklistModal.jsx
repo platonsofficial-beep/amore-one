@@ -13,7 +13,7 @@ export function OperationsStartChecklistModal({
   const activeTemplates = templates.filter((template) => template.active !== false && (template.items?.length ?? 0) > 0)
 
   return (
-    <div className="employee-modal-backdrop task-modal-backdrop operations-form-backdrop" onClick={onClose}>
+    <div className="employee-modal-backdrop task-modal-backdrop operations-form-backdrop">
       <div
         className="employee-modal task-form-modal is-responsive-sheet operations-form-modal operations-start-modal"
         onClick={(event) => event.stopPropagation()}

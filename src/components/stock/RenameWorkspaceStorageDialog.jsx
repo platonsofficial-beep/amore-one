@@ -87,7 +87,6 @@ export function RenameWorkspaceStorageDialog({
   return createPortal(
     <div
       className="employee-modal-backdrop create-workspace-storage-backdrop"
-      onClick={handleDismiss}
       data-testid="rename-storage-dialog"
     >
       <div

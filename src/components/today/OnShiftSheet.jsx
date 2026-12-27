@@ -79,10 +79,6 @@ function DetailSheet({ row, onClose }) {
   return (
     <div
       className="on-shift-detail-backdrop"
-      onClick={(event) => {
-        event.stopPropagation()
-        onClose()
-      }}
     >
       <div
         className="on-shift-detail"
@@ -204,7 +200,7 @@ export function OnShiftSheet({
   }[filter]
 
   const sheet = (
-    <div className="on-shift-backdrop" onClick={onClose}>
+    <div className="on-shift-backdrop">
       <section
         className="on-shift-sheet"
         role="dialog"

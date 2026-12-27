@@ -209,7 +209,7 @@ export function StockProductHistoryDrawer({
   })
 
   return (
-    <div className="stock-product-history-backdrop" onClick={onClose}>
+    <div className="stock-product-history-backdrop">
       <aside
         className="stock-product-history-drawer"
         onClick={(event) => event.stopPropagation()}

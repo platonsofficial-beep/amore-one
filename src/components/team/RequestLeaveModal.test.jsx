@@ -768,7 +768,7 @@ describe('RequestLeave staff UI', () => {
     cleanup()
   })
 
-  it('closes leave history details from the backdrop', async () => {
+  it('does not close leave history details from the backdrop', async () => {
     fetchEmployeeLeaveHistoryMock.mockResolvedValue(LEAVE_HISTORY)
     const { container, cleanup } = renderModal()
 
@@ -779,7 +779,7 @@ describe('RequestLeave staff UI', () => {
       container.querySelector('.leave-history-details-backdrop')?.click()
     })
 
-    expect(container.querySelector('.leave-history-details-modal')).toBeNull()
+    expect(container.querySelector('.leave-history-details-modal')).not.toBeNull()
     expect(container.querySelector('.request-leave-modal')).not.toBeNull()
     cleanup()
   })

@@ -54,7 +54,7 @@ export function StockSupplierFormModal({
   }
 
   return (
-    <div className="employee-modal-backdrop task-modal-backdrop stock-supplier-form-backdrop" onClick={onClose}>
+    <div className="employee-modal-backdrop task-modal-backdrop stock-supplier-form-backdrop">
       <div
         className="employee-modal task-form-modal is-responsive-sheet stock-supplier-form-modal"
         onClick={(event) => event.stopPropagation()}

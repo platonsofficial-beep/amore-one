@@ -963,9 +963,6 @@ export function InventoryCountPostedReview({
           className="employee-modal-backdrop inventory-count-reverse-overlay"
           role="presentation"
           data-inventory-count-reverse-dialog="true"
-          onClick={() => {
-            if (!isReversing) closeReverseDialog()
-          }}
         >
           <div
             role="dialog"

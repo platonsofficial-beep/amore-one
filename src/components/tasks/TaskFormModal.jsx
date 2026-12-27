@@ -70,7 +70,7 @@ export default function TaskFormModal({
 
 
   return (
-    <div className="employee-modal-backdrop task-modal-backdrop" onClick={onClose}>
+    <div className="employee-modal-backdrop task-modal-backdrop">
       <div
         className="employee-modal task-form-modal is-responsive-sheet"
         onClick={(event) => event.stopPropagation()}

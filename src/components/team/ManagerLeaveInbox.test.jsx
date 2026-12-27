@@ -338,7 +338,7 @@ describe('ManagerLeaveDetailsDrawer', () => {
     cleanup()
   })
 
-  it('closes the drawer from the close button, backdrop, and Escape', async () => {
+  it('closes the drawer from the close button and Escape, not the backdrop', async () => {
     const { container, cleanup } = renderInbox()
 
     await openDrawer(container)
@@ -353,7 +353,8 @@ describe('ManagerLeaveDetailsDrawer', () => {
     await act(async () => {
       container.querySelector('.drawer-backdrop')?.click()
     })
-    expect(container.querySelector('.manager-leave-details-drawer')).toBeNull()
+    // Platon rule: backdrop tap must not close the window
+    expect(container.querySelector('.manager-leave-details-drawer')).not.toBeNull()
 
     await openDrawer(container)
     await act(async () => {

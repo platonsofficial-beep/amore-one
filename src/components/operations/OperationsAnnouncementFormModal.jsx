@@ -89,7 +89,6 @@ export function OperationsAnnouncementFormModal({
   return createPortal(
     <div
       className="employee-modal-backdrop task-modal-backdrop operations-form-backdrop"
-      onClick={onClose}
     >
       <div
         className="employee-modal task-form-modal is-responsive-sheet operations-form-modal operations-announcement-form-modal"

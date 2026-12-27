@@ -314,7 +314,6 @@ export function InventoryCountWizard({ isOpen, onClose, onStartSession }) {
   return (
     <div
       className="employee-modal-backdrop inventory-count-wizard-backdrop"
-      onClick={handleClose}
     >
       <div
         className="inventory-count-wizard"

@@ -254,7 +254,7 @@ export function StockCreateOrderModal({
 
   return (
     <OverlayPortal>
-    <div className="employee-modal-backdrop task-modal-backdrop stock-create-order-backdrop stock-overlay" onClick={handleDismiss}>
+    <div className="employee-modal-backdrop task-modal-backdrop stock-create-order-backdrop stock-overlay">
       <form
         className="employee-modal stock-create-order-modal task-form-modal is-responsive-sheet"
         onClick={(event) => event.stopPropagation()}

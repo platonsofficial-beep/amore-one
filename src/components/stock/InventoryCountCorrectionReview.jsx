@@ -188,9 +188,6 @@ function ApplyCorrectionsConfirmDialog({
     <div
       className="employee-modal-backdrop inventory-count-correction-confirm-overlay"
       role="presentation"
-      onClick={() => {
-        if (!isApplying) onCancel?.()
-      }}
     >
       <div
         role="dialog"
@@ -251,9 +248,6 @@ function CorrectionSummaryPanel({
     <div
       className="employee-modal-backdrop inventory-count-correction-summary-overlay"
       role="presentation"
-      onClick={() => {
-        if (!isApplying) onClose?.()
-      }}
     >
       <div
         role="dialog"

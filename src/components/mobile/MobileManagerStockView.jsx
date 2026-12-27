@@ -97,7 +97,7 @@ function MobileStockDetailSheet({
 
   return (
     <div className="mobile-stock-detail-sheet" role="presentation">
-      <button type="button" className="mobile-stock-detail-backdrop" aria-label={t("Close product")} onClick={onClose} />
+      <div aria-hidden="true" className="mobile-stock-detail-backdrop" />
       <section className="mobile-stock-detail-card" role="dialog" aria-modal="true" aria-labelledby="mobile-stock-detail-title">
         <header className="mobile-stock-detail-header">
           <div>

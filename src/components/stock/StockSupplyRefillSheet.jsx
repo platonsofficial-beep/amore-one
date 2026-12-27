@@ -279,9 +279,6 @@ export function StockSupplyRefillSheet({
   return (
     <div
       className="employee-modal-backdrop task-modal-backdrop"
-      onClick={() => {
-        if (!busy) onClose?.()
-      }}
     >
       <div
         className="employee-modal stock-dashboard-modal task-form-modal is-responsive-sheet stock-supply-refill-sheet"

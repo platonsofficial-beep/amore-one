@@ -153,7 +153,7 @@ export function RequestLeaveModal({
   }
 
   return (
-    <div className="employee-modal-backdrop" onClick={handleClose}>
+    <div className="employee-modal-backdrop">
       <div
         className="employee-modal blend-compact-modal request-leave-modal is-responsive-sheet"
         role="dialog"

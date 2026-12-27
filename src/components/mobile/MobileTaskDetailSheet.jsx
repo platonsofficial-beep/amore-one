@@ -105,7 +105,7 @@ export function MobileTaskDetailSheet({
   }
 
   return (
-    <div className="mobile-sheet-backdrop" onClick={handleClose}>
+    <div className="mobile-sheet-backdrop">
       <div
         className="mobile-sheet mobile-task-sheet"
         onClick={(event) => event.stopPropagation()}

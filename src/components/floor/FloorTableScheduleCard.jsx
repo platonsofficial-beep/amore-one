@@ -80,11 +80,8 @@ export function FloorTableScheduleCard({
 
   return (
     <div className="floor-table-schedule-card-overlay" role="presentation">
-      <button
-        type="button"
-        className="floor-table-schedule-card-backdrop"
-        onClick={onClose}
-        aria-label={t("Close table schedule")}
+      <div
+        aria-hidden="true" className="floor-table-schedule-card-backdrop"
       />
       <div
         className="floor-table-schedule-card"

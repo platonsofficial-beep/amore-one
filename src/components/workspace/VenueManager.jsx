@@ -106,7 +106,6 @@ export function TodayVenueControl({
           className="venue-sheet-backdrop is-today-venue"
           role="presentation"
           style={{ '--today-venue-nav-clearance': `${navClearance}px` }}
-          onClick={close}
         >
           <div
             className="venue-sheet panel staff-panel"
@@ -204,7 +203,7 @@ export function NewVenueSheet({ onClose, onCreated }) {
   }
 
   return (
-    <div className="venue-sheet-backdrop" role="presentation" onClick={() => !isSaving && onClose?.()}>
+    <div className="venue-sheet-backdrop" role="presentation">
       <form
         className="venue-sheet panel staff-panel"
         role="dialog"

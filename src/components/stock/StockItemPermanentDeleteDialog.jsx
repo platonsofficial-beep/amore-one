@@ -302,7 +302,6 @@ export function StockItemPermanentDeleteDialog({
   return createPortal(
     <div
       className="employee-modal-backdrop task-modal-backdrop stock-item-permanent-delete-backdrop"
-      onClick={handleDismiss}
     >
       <div
         className="employee-modal stock-item-permanent-delete-dialog task-form-modal is-responsive-sheet has-viewport-max-height"

@@ -446,7 +446,7 @@ export function StockMovementModal({
   const previewOperationLabel = operation === 'remove' ? t('Remove') : t('Add')
 
   return (
-    <div className="employee-modal-backdrop task-modal-backdrop" onClick={handleDismiss}>
+    <div className="employee-modal-backdrop task-modal-backdrop">
       <div
         className="employee-modal stock-dashboard-modal stock-movement-modal task-form-modal is-responsive-sheet"
         onClick={(event) => event.stopPropagation()}
@@ -702,7 +702,6 @@ export function StockMovementModal({
           <div
             className="stock-movement-storage-sheet-backdrop"
             data-testid="stock-movement-storage-sheet"
-            onClick={() => setPickerOpen(false)}
           >
             <div
               className="stock-movement-storage-sheet"
@@ -710,7 +709,10 @@ export function StockMovementModal({
               aria-label={t("Choose storage")}
               onClick={(event) => event.stopPropagation()}
             >
-              <h4>{t("Choose storage")}</h4>
+              <div className="stock-movement-storage-sheet-head">
+                <h4>{t("Choose storage")}</h4>
+                <button type="button" className="icon-btn" aria-label={t("Close")} onClick={() => setPickerOpen(false)}>✕</button>
+              </div>
               {storageChoices.length === 0 ? (
                 <p className="stock-movement-storage-gap">{t("No active storage is available.")}</p>
               ) : storageChoices.map((storage) => {

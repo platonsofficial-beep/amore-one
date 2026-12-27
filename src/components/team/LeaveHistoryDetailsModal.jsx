@@ -140,7 +140,7 @@ export function LeaveHistoryDetailsModal({
 
   return (
     <>
-    <div className="employee-modal-backdrop leave-history-details-backdrop" onClick={handleClose}>
+    <div className="employee-modal-backdrop leave-history-details-backdrop">
       <div
         className="employee-modal blend-compact-modal leave-history-details-modal is-responsive-sheet"
         role="dialog"
@@ -387,7 +387,7 @@ export function LeaveHistoryDetailsModal({
     </div>
 
     {confirmWithdraw ? (
-      <div className="employee-modal-backdrop" onClick={handleConfirmCancel}>
+      <div className="employee-modal-backdrop">
         <div
           className="employee-modal blend-compact-modal leave-history-withdraw-confirm-modal is-responsive-sheet"
           role="dialog"

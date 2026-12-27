@@ -151,7 +151,7 @@ export function ManagerLeaveDetailsDrawer({
 
   return (
     <>
-      <div className="drawer-backdrop" onClick={handleClose} />
+      <div className="drawer-backdrop" />
       <aside
         className="employee-drawer manager-leave-details-drawer"
         role="dialog"
@@ -378,7 +378,7 @@ export function ManagerLeaveDetailsDrawer({
       </aside>
 
       {confirmAction === 'approve' ? (
-        <div className="employee-modal-backdrop" onClick={handleConfirmCancel}>
+        <div className="employee-modal-backdrop">
           <div
             className="employee-modal blend-compact-modal manager-leave-approve-confirm-modal is-responsive-sheet"
             role="dialog"
@@ -430,7 +430,7 @@ export function ManagerLeaveDetailsDrawer({
       ) : null}
 
       {confirmAction === 'reject' ? (
-        <div className="employee-modal-backdrop" onClick={handleConfirmCancel}>
+        <div className="employee-modal-backdrop">
           <div
             className="employee-modal blend-compact-modal manager-leave-reject-confirm-modal is-responsive-sheet"
             role="dialog"

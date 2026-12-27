@@ -127,7 +127,7 @@ export function HelpAssistant({
 
   return (
     <div className="help-assistant-root" data-help-chrome="">
-      <button type="button" className="help-assistant-backdrop" aria-label={copy.close} onClick={onClose} />
+      <div aria-hidden="true" className="help-assistant-backdrop" />
       <section
         className="help-assistant-sheet"
         role="dialog"

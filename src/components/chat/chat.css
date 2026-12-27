@@ -1796,3 +1796,27 @@
 .chat-sheet.is-panel .chat-sheet-search {
   width: auto;
 }
+
+/* Sheets close only from the X (Platon 2026-12-27): the close button
+   shows on every chat sheet, not just panel sheets, and the head
+   sticks while the sheet scrolls. */
+.chat-sheet .chat-sheet-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--one-form-surface);
+  box-shadow: 0 -16px 0 var(--one-form-surface);
+}
+.chat-sheet .chat-sheet-close {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  background: var(--one-overlay-06);
+  color: var(--one-text-soft);
+  flex-shrink: 0;
+}

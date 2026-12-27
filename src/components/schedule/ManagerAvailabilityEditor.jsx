@@ -39,7 +39,7 @@ export function ManagerAvailabilityEditor({
   const days = Array.isArray(week?.days) ? week.days : []
 
   return (
-    <div className="employee-modal-backdrop" onClick={onClose}>
+    <div className="employee-modal-backdrop">
       <div
         className="employee-modal manager-availability-modal"
         role="dialog"

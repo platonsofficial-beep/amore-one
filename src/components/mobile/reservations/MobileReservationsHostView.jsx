@@ -916,11 +916,8 @@ export function MobileReservationsHostView({
 
       {isSettingsOpen && hostSettingsProps ? (
         <div className="mobile-host-settings-overlay" role="presentation">
-          <button
-            type="button"
-            className="mobile-host-settings-backdrop"
-            onClick={() => setIsSettingsOpen(false)}
-            aria-label={t("Close settings")}
+          <div
+            aria-hidden="true" className="mobile-host-settings-backdrop"
           />
           <HostSettingsPanel
             {...hostSettingsProps}

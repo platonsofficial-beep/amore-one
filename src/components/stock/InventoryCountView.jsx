@@ -177,9 +177,6 @@ function InventoryCountDeleteDialog({
     <div
       className="employee-modal-backdrop inventory-count-delete-dialog-overlay"
       role="presentation"
-      onClick={() => {
-        if (!isDeleting) onCancel?.()
-      }}
     >
       <div
         role="dialog"

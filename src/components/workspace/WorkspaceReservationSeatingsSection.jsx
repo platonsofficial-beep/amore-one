@@ -533,7 +533,6 @@ export function WorkspaceReservationSeatingsSection({
         ? createPortal(
           <div
             className="employee-modal-backdrop seating-hours-followup"
-            onClick={onCancelEdit}
           >
             <div
               className="employee-modal seating-hours-editor"

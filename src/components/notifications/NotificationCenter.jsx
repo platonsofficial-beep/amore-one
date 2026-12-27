@@ -45,11 +45,8 @@ export function NotificationBell({
 
   const sheet = open ? (
     <>
-      <button
-        type="button"
-        className="notification-drawer-backdrop"
-        aria-label={t("Close notifications")}
-        onClick={() => setOpen(false)}
+      <div
+        aria-hidden="true" className="notification-drawer-backdrop"
       />
       <section className="notification-drawer" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <header className="notification-drawer-header">

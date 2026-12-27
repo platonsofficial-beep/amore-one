@@ -57452,3 +57452,48 @@ body.one-templates-panel-open .schedule-grid-scroll {
 .schedule-template-modal .schedule-compact-modal-header .icon-btn {
   flex-shrink: 0;
 }
+
+/* Modals/sheets close only from X/Cancel (Platon 2026-12-27, whole
+   app): backdrop taps no longer close windows, so the header with
+   the X sticks to the top of the scrolling window and stays visible. */
+.employee-modal .drawer-header,
+.employee-drawer .drawer-header,
+.guest-profile-drawer .drawer-header,
+.venue-sheet .venue-sheet-header,
+.today-quick-sheet .today-quick-sheet-head {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  padding-top: 4px;
+  padding-bottom: 8px;
+  background: var(--one-form-surface);
+  box-shadow: 0 -28px 0 var(--one-form-surface);
+}
+.mobile-sheet .mobile-sheet-header {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  padding-top: 4px;
+  padding-bottom: 8px;
+  background: var(--one-surface-raised);
+  box-shadow: 0 -16px 0 var(--one-surface-raised);
+}
+.stock-movement-storage-sheet-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  background: var(--one-surface-raised);
+  box-shadow: 0 -20px 0 var(--one-surface-raised);
+}
+.stock-movement-storage-sheet-head h4 {
+  margin: 0;
+}
+.venue-sheet .venue-sheet-header {
+  background: var(--one-surface-card, #122033);
+  box-shadow: 0 -20px 0 var(--one-surface-card, #122033);
+}

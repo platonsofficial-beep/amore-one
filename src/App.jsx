@@ -2571,7 +2571,6 @@ function EmployeePremiumAdditionalPositionsField({
     ? createPortal(
       <div
         className="employee-premium-custom-position-remove-backdrop"
-        onClick={cancelRemoveDialog}
       >
         <div
           ref={removeDialogRef}
@@ -7109,7 +7108,7 @@ function ScheduleView({
       ) : null}
 
       {isSaveWeekTemplateModalOpen ? (
-        <div className="employee-modal-backdrop" onClick={() => setIsSaveWeekTemplateModalOpen(false)}>
+        <div className="employee-modal-backdrop">
           <div className="employee-modal blend-compact-modal" onClick={(event) => event.stopPropagation()}>
             <div className="drawer-header">
               <div>
@@ -7142,7 +7141,7 @@ function ScheduleView({
       ) : null}
 
       {isLoadWeekTemplateModalOpen ? (
-        <div className="employee-modal-backdrop" onClick={() => setIsLoadWeekTemplateModalOpen(false)}>
+        <div className="employee-modal-backdrop">
           <div className="employee-modal blend-compact-modal" onClick={(event) => event.stopPropagation()}>
             <div className="drawer-header">
               <div>
@@ -7186,7 +7185,7 @@ function ScheduleView({
       ) : null}
 
       {renamingTemplateId ? (
-        <div className="employee-modal-backdrop" onClick={() => setRenamingTemplateId(null)}>
+        <div className="employee-modal-backdrop">
           <div className="employee-modal blend-compact-modal" onClick={(event) => event.stopPropagation()}>
             <div className="drawer-header">
               <div>
@@ -7214,7 +7213,7 @@ function ScheduleView({
       ) : null}
 
       {isDeleteShiftTemplateModalOpen ? (
-        <div className="employee-modal-backdrop" onClick={() => setIsDeleteShiftTemplateModalOpen(false)}>
+        <div className="employee-modal-backdrop">
           <div className="employee-modal blend-compact-modal" onClick={(event) => event.stopPropagation()}>
             <div className="drawer-header">
               <div>
@@ -7239,7 +7238,7 @@ function ScheduleView({
       ) : null}
 
       {shiftTemplatePendingRename ? (
-        <div className="employee-modal-backdrop" onClick={() => setShiftTemplatePendingRename(null)}>
+        <div className="employee-modal-backdrop">
           <div className="employee-modal blend-compact-modal" onClick={(event) => event.stopPropagation()}>
             <div className="drawer-header">
               <div>
@@ -7271,7 +7270,7 @@ function ScheduleView({
       ) : null}
 
       {isCopyThisWeekModalOpen ? (
-        <div className="employee-modal-backdrop" onClick={() => setIsCopyThisWeekModalOpen(false)}>
+        <div className="employee-modal-backdrop">
           <div className="employee-modal blend-compact-modal" onClick={(event) => event.stopPropagation()}>
             <div className="drawer-header">
               <div>
@@ -7296,7 +7295,7 @@ function ScheduleView({
       ) : null}
 
       {isCopyDayModalOpen && copyDaySourceDay ? (
-        <div className="employee-modal-backdrop" onClick={() => setIsCopyDayModalOpen(false)}>
+        <div className="employee-modal-backdrop">
           <div className="employee-modal blend-compact-modal" onClick={(event) => event.stopPropagation()}>
             <div className="drawer-header">
               <div>
@@ -7352,7 +7351,7 @@ function ScheduleView({
       ) : null}
 
       {isClearDayModalOpen && clearDayTarget ? (
-        <div className="employee-modal-backdrop" onClick={() => setIsClearDayModalOpen(false)}>
+        <div className="employee-modal-backdrop">
           <div className="employee-modal blend-compact-modal" onClick={(event) => event.stopPropagation()}>
             <div className="drawer-header">
               <div>
@@ -7380,7 +7379,7 @@ function ScheduleView({
       ) : null}
 
       {isCopyWeekModalOpen ? (
-        <div className="employee-modal-backdrop" onClick={() => setIsCopyWeekModalOpen(false)}>
+        <div className="employee-modal-backdrop">
           <div className="employee-modal blend-compact-modal" onClick={(event) => event.stopPropagation()}>
             <div className="drawer-header">
               <div>
@@ -7431,7 +7430,7 @@ function ScheduleView({
       ) : null}
 
       {isClearWeekModalOpen ? (
-        <div className="employee-modal-backdrop" onClick={() => setIsClearWeekModalOpen(false)}>
+        <div className="employee-modal-backdrop">
           <div className="employee-modal blend-compact-modal" onClick={(event) => event.stopPropagation()}>
             <div className="drawer-header">
               <div>
@@ -7467,7 +7466,7 @@ function ScheduleView({
       ) : null}
 
       {clearCellPending ? (
-        <div className="employee-modal-backdrop" onClick={() => setClearCellPending(null)}>
+        <div className="employee-modal-backdrop">
           <div className="employee-modal blend-compact-modal" onClick={(event) => event.stopPropagation()}>
             <div className="drawer-header">
               <div>
@@ -7494,7 +7493,7 @@ function ScheduleView({
       ) : null}
 
       {capacityEditPending ? (
-        <div className="employee-modal-backdrop" onClick={() => setCapacityEditPending(null)}>
+        <div className="employee-modal-backdrop">
           <div className="employee-modal blend-compact-modal schedule-capacity-edit-modal" onClick={(event) => event.stopPropagation()}>
             <div className="drawer-header">
               <div>
@@ -7560,7 +7559,7 @@ function ScheduleView({
       ) : null}
 
       {cellCopyPending ? (
-        <div className="employee-modal-backdrop" onClick={() => setCellCopyPending(null)}>
+        <div className="employee-modal-backdrop">
           <div className="employee-modal blend-compact-modal" onClick={(event) => event.stopPropagation()}>
             <div className="drawer-header">
               <div>
@@ -7587,7 +7586,7 @@ function ScheduleView({
       ) : null}
 
       {isAutoFillModalOpen ? (
-        <div className="employee-modal-backdrop" onClick={() => setIsAutoFillModalOpen(false)}>
+        <div className="employee-modal-backdrop">
           <div className="employee-modal blend-compact-modal" onClick={(event) => event.stopPropagation()}>
             <div className="drawer-header">
               <div>
@@ -7647,7 +7646,7 @@ function ScheduleView({
       ) : null}
 
       {isAssignmentModalOpen ? (
-        <div className="employee-modal-backdrop" onClick={handleCloseAssignmentModal}>
+        <div className="employee-modal-backdrop">
           <div className="employee-modal blend-compact-modal schedule-assignment-modal" onClick={(event) => event.stopPropagation()}>
             <div className="drawer-header">
               <div>
@@ -7871,7 +7870,7 @@ function ScheduleView({
       ) : null}
 
       {pendingShiftDrop ? (
-        <div className="employee-modal-backdrop" onClick={handleCloseShiftDropPrompt}>
+        <div className="employee-modal-backdrop">
           <div className="employee-modal blend-compact-modal" onClick={(event) => event.stopPropagation()}>
             <div className="drawer-header">
               <div>
@@ -7898,7 +7897,7 @@ function ScheduleView({
       ) : null}
 
       {editingAssignmentShift ? (
-        <div className="employee-modal-backdrop" onClick={handleCloseAssignmentActions}>
+        <div className="employee-modal-backdrop">
           <div className="employee-modal blend-quick-actions-popover" onClick={(event) => event.stopPropagation()}>
             <div className="drawer-header">
               <div>
@@ -7921,7 +7920,7 @@ function ScheduleView({
       ) : null}
 
       {assignmentTimeEdit ? (
-        <div className="employee-modal-backdrop" onClick={handleCloseAssignmentTimeEdit}>
+        <div className="employee-modal-backdrop">
           <div className="employee-modal blend-compact-modal" onClick={(event) => event.stopPropagation()}>
             <div className="drawer-header">
               <div>
@@ -8035,7 +8034,7 @@ function ScheduleView({
       ) : null}
 
       {shiftPendingDelete ? (
-        <div className="employee-modal-backdrop" onClick={() => setShiftPendingDelete(null)}>
+        <div className="employee-modal-backdrop">
           <div className="employee-modal blend-compact-modal" onClick={(event) => event.stopPropagation()}>
             <div className="drawer-header">
               <div>
@@ -8060,7 +8059,7 @@ function ScheduleView({
 
       {selectedShift ? (
         <>
-          <div className="drawer-backdrop" onClick={handleCloseShiftDetails} />
+          <div className="drawer-backdrop" />
           <aside className="employee-drawer">
             <div className="drawer-header">
               <div>
@@ -8108,11 +8107,7 @@ function ScheduleView({
       ) : null}
 
       {isPublishConfirmOpen ? (
-        <div className="employee-modal-backdrop" onClick={() => {
-          if (isPublishing) return
-          setPublishError('')
-          setIsPublishConfirmOpen(false)
-        }}>
+        <div className="employee-modal-backdrop">
           <div className="employee-modal blend-compact-modal" onClick={(event) => event.stopPropagation()}>
             <div className="drawer-header">
               <div>
@@ -8144,7 +8139,7 @@ function ScheduleView({
       ) : null}
 
       {isUnpublishConfirmOpen ? (
-        <div className="employee-modal-backdrop" onClick={() => setIsUnpublishConfirmOpen(false)}>
+        <div className="employee-modal-backdrop">
           <div className="employee-modal blend-compact-modal" onClick={(event) => event.stopPropagation()}>
             <div className="drawer-header">
               <div>
@@ -13984,7 +13979,7 @@ function GuestProfileDrawer({
 
   return (
     <>
-      <div className="drawer-backdrop" onClick={onClose} />
+      <div className="drawer-backdrop" />
       <aside className="employee-drawer guest-profile-drawer">
         <div className="drawer-header">
           <div>
@@ -15522,7 +15517,7 @@ function ReservationsWorkspaceContent({
       ) : null}
 
       {noteDraftReservation ? (
-        <div className="employee-modal-backdrop" onClick={onCloseAddNote}>
+        <div className="employee-modal-backdrop">
           <div className="employee-modal blend-compact-modal" onClick={(event) => event.stopPropagation()}>
             <div className="drawer-header">
               <div>
@@ -28327,7 +28322,7 @@ function App() {
         })()}
 
         {isEmployeeModalOpen ? (
-          <div className="employee-modal-backdrop employee-premium-form-backdrop" onClick={handleCloseEmployeeModal}>
+          <div className="employee-modal-backdrop employee-premium-form-backdrop">
             <div ref={employeePremiumFormModalRef} className="employee-modal employee-premium-form-modal" onClick={(event) => event.stopPropagation()}>
               <div className="drawer-header employee-premium-form-header">
                 <div>
@@ -28589,7 +28584,7 @@ function App() {
         ) : null}
 
         {isShiftOverlapConfirmOpen ? (
-          <div className="employee-modal-backdrop" onClick={() => resolveShiftOverlapConfirmation(false)}>
+          <div className="employee-modal-backdrop">
             <div className="employee-modal blend-compact-modal" onClick={(event) => event.stopPropagation()}>
               <div className="drawer-header">
                 <div>
@@ -28610,7 +28605,7 @@ function App() {
         ) : null}
 
         {shiftDayOffConfirmConflicts?.length ? (
-          <div className="employee-modal-backdrop" onClick={cancelShiftDayOffConfirmation}>
+          <div className="employee-modal-backdrop">
             <div
               className="employee-modal blend-compact-modal"
               role="alertdialog"
@@ -28656,7 +28651,7 @@ function App() {
         ) : null}
 
         {isShiftModalOpen ? (
-          <div className="employee-modal-backdrop" onClick={handleCloseShiftModal}>
+          <div className="employee-modal-backdrop">
             <div className="employee-modal schedule-compact-modal" onClick={(event) => event.stopPropagation()}>
               <div className="drawer-header schedule-compact-modal-header">
                 <h3>{editingShift ? t("Edit shift") : t("Add shift")}</h3>
@@ -28954,7 +28949,7 @@ function App() {
         ) : null}
 
         {isReservationModalOpen && canManageReservationsRole ? (
-          <div className="employee-modal-backdrop reservation-modal-backdrop" onClick={handleCloseReservationModal}>
+          <div className="employee-modal-backdrop reservation-modal-backdrop">
             <div className="employee-modal reservation-smart-modal is-responsive-sheet" onClick={(event) => event.stopPropagation()}>
               <div className="drawer-header">
                 <div>
@@ -29130,7 +29125,7 @@ function App() {
         ) : null}
 
         {isQuickReservationOpen && canManageReservationsRole ? (
-          <div className="employee-modal-backdrop" onClick={handleCloseQuickReservation}>
+          <div className="employee-modal-backdrop">
             <div className="employee-modal quick-reservation-modal" onClick={(event) => event.stopPropagation()}>
               <div className="drawer-header">
                 <div>
@@ -29213,7 +29208,7 @@ function App() {
         ) : null}
 
         {isSupplierModalOpen ? (
-          <div className="employee-modal-backdrop task-modal-backdrop" onClick={handleCloseSupplierModal}>
+          <div className="employee-modal-backdrop task-modal-backdrop">
             <div className="employee-modal task-form-modal is-responsive-sheet" onClick={(event) => event.stopPropagation()}>
               <div className="drawer-header">
                 <div>
@@ -29276,7 +29271,7 @@ function App() {
         ) : null}
 
         {supplierPendingDelete ? (
-          <div className="employee-modal-backdrop task-modal-backdrop" onClick={handleCloseDeleteSupplierModal}>
+          <div className="employee-modal-backdrop task-modal-backdrop">
             <div
               className="employee-modal task-form-modal is-responsive-sheet"
               onClick={(event) => event.stopPropagation()}
@@ -29332,7 +29327,7 @@ function App() {
         ) : null}
 
         {positionPendingDelete ? (
-          <div className="employee-modal-backdrop" onClick={() => setPositionPendingDelete(null)}>
+          <div className="employee-modal-backdrop">
             <div className="employee-modal blend-compact-modal" onClick={(event) => event.stopPropagation()}>
               <div className="drawer-header">
                 <div>
@@ -29360,7 +29355,7 @@ function App() {
         ) : null}
 
         {reservationSeatingPendingDelete ? (
-          <div className={`employee-modal-backdrop${isSeatingHoursOpen ? ' seating-hours-followup' : ''}`} onClick={() => setReservationSeatingPendingDelete(null)}>
+          <div className={`employee-modal-backdrop${isSeatingHoursOpen ? ' seating-hours-followup' : ''}`}>
             <div className="employee-modal blend-compact-modal" onClick={(event) => event.stopPropagation()}>
               <div className="drawer-header">
                 <div>
@@ -29387,7 +29382,6 @@ function App() {
         {isSeatingHoursOpen ? (
           <div
             className="employee-modal-backdrop seating-hours-overlay"
-            onClick={() => setIsSeatingHoursOpen(false)}
           >
             <div
               className="employee-modal seating-hours-sheet"
