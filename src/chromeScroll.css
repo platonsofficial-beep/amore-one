@@ -44,3 +44,18 @@ body.one-chrome-hidden .app-shell.is-mobile-shell {
   .app-shell.is-mobile-shell .mobile-app-content,
   .app-shell.is-mobile-shell .mobile-expanded-scroll { transition: none; }
 }
+
+/* Platon 2026-12-27: slightly smaller top circles on portrait phone. */
+@media (orientation: portrait) and (max-width: 760px) {
+  .app-shell.is-mobile-shell .mobile-shell-bell .icon-btn,
+  .app-shell.is-mobile-shell .mobile-shell-chat .chat-header-btn,
+  .app-shell.is-mobile-shell .help-mode-fallback .help-mode-toggle {
+    width: 40px; height: 40px; min-width: 40px; min-height: 40px;
+  }
+  .app-shell.is-mobile-shell .help-mode-fallback {
+    right: calc(48px + max(8px, var(--safe-r, var(--one-safe-area-right, env(safe-area-inset-right, 0px)))));
+  }
+  .app-shell.is-mobile-shell .mobile-shell-chat {
+    right: calc(88px + max(8px, var(--safe-r, var(--one-safe-area-right, env(safe-area-inset-right, 0px)))));
+  }
+}

@@ -6,11 +6,15 @@ export const CHROME_HIDDEN_CLASS = 'one-chrome-hidden'
 
 const IGNORED = '[role="dialog"], .mobile-sheet-backdrop, .chat-sheet-backdrop, .employee-modal-backdrop, .notification-drawer, .help-mode-popover, .mobile-stock-detail-sheet'
 
-export function nextChromeHidden({ hidden, lastY, y }) {
+export function nextChromeHidden({ hidden, lastY, y, maxY }) {
   if (y <= 24) return false
   const delta = y - lastY
   if (delta > 24 && y > 64) return true
-  if (delta < -24) return false
+  // At the very bottom the iPhone bounce sends small upward deltas;
+  // chrome must not reappear there and cover the last row. Only a
+  // deliberate scroll up (Platon 2026-12-27) brings it back.
+  const atBottom = Number.isFinite(maxY) && maxY > 0 && (y >= maxY - 2 || lastY >= maxY - 2)
+  if (delta < (atBottom ? -64 : -24)) return false
   return hidden
 }
 
@@ -36,13 +40,17 @@ export function installChromeScrollVisibility(win = window) {
     const target = event.target
     if (!isPageScroller(target, win)) return
     const key = target === doc ? win : target
-    const y = target === doc || target === win ? (win.scrollY || 0) : (target.scrollTop || 0)
+    const rawY = target === doc || target === win ? (win.scrollY || 0) : (target.scrollTop || 0)
+    const maxY = target === doc || target === win
+      ? Math.max(0, (doc.documentElement?.scrollHeight || 0) - (win.innerHeight || 0))
+      : Math.max(0, (target.scrollHeight || 0) - (target.clientHeight || 0))
+    const y = Math.min(Math.max(0, rawY), maxY || rawY)
     const previous = lastY.get(key)
     if (previous === undefined) { lastY.set(key, y); if (y <= 24) apply(false); return }
     // Anchor only moves after 24px, so many small iOS scroll events
     // accumulate instead of each being too small to count.
     if (Math.abs(y - previous) > 24 || y <= 24) {
-      apply(nextChromeHidden({ hidden, lastY: previous, y }))
+      apply(nextChromeHidden({ hidden, lastY: previous, y, maxY }))
       lastY.set(key, y)
     }
   }

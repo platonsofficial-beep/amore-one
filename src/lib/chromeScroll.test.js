@@ -11,6 +11,10 @@ describe('chrome scroll visibility', () => {
     expect(nextChromeHidden({ hidden: true, lastY: 160, y: 100 })).toBe(false)
     expect(nextChromeHidden({ hidden: true, lastY: 100, y: 10 })).toBe(false)
     expect(nextChromeHidden({ hidden: false, lastY: 10, y: 40 })).toBe(false)
+    // Bottom bounce must not bring chrome back over the last row.
+    expect(nextChromeHidden({ hidden: true, lastY: 1000, y: 998, maxY: 1000 })).toBe(true)
+    expect(nextChromeHidden({ hidden: true, lastY: 1000, y: 960, maxY: 1000 })).toBe(true)
+    expect(nextChromeHidden({ hidden: true, lastY: 1000, y: 900, maxY: 1000 })).toBe(false)
   })
   it('nested stock scroller toggles body class', () => {
     document.body.innerHTML = '<div class="new-stock"><div id="s"></div></div>'
