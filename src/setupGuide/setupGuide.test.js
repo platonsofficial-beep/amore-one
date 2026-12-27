@@ -33,14 +33,16 @@ function memoryStorage() {
 const openProfile = { businessName: 'Amore', timezone: 'Europe/Athens', defaultPhoneCountryCode: 'GR' }
 
 describe('setup guide', () => {
-  it('shows the nine setup steps to the owner and hides settings steps from a manager', () => {
+  it('Platon takes the owner through the real screens and hides settings steps from a manager', () => {
     expect(visibleSetupSteps('owner').map((step) => step.id)).toEqual([
-      'venue', 'team', 'employees', 'roles', 'schedule', 'reservations', 'stock', 'operations', 'chat',
+      'welcome', 'venue', 'team', 'employees', 'roles', 'schedule', 'clock', 'reservations',
+      'operations', 'chat', 'stock', 'stock-suppliers', 'stock-orders', 'stock-count', 'finish',
     ])
-    expect(visibleSetupSteps('owner')[0].bodyKey).toContain('contact email')
+    expect(visibleSetupSteps('owner')[0].titleKey).toBe('Hi, I am Platon')
     expect(visibleSetupSteps('general_manager').map((step) => step.id)).toContain('team')
     expect(visibleSetupSteps('manager').map((step) => step.id)).toEqual([
-      'employees', 'roles', 'schedule', 'reservations', 'stock', 'operations', 'chat',
+      'welcome', 'employees', 'roles', 'schedule', 'clock', 'reservations',
+      'operations', 'chat', 'stock', 'stock-suppliers', 'stock-orders', 'stock-count', 'finish',
     ])
     expect(visibleSetupSteps('staff')).toEqual([])
     expect(visibleSetupSteps('host')).toEqual([])
@@ -74,7 +76,7 @@ describe('setup guide', () => {
         tables: [{ id: 't1' }],
       },
     })
-    expect(steps.every((step) => step.done)).toBe(true)
+    expect(steps.filter((step) => !step.info).every((step) => step.done)).toBe(true)
     expect(steps.find((step) => step.id === 'reservations').target).toBe('setup.online')
     expect(floorSetupDone({ zones: [{ label: 'Main' }], tables: [] })['floor-publish']).toBe(false)
     const open = withSetupDone(visibleSetupSteps('owner'), {
@@ -84,7 +86,7 @@ describe('setup guide', () => {
       floor: {},
     })
     expect(nextWizardStep(open, 'venue').id).toBe('team')
-    expect(nextWizardStep(open, '', ['venue', 'team']).id).toBe('employees')
+    expect(nextWizardStep(open, '', ['welcome', 'venue', 'team']).id).toBe('employees')
   })
 
   it('hides a finished venue until replay, and honors skip and remind tomorrow', () => {

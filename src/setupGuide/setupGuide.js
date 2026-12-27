@@ -15,93 +15,21 @@ export const STAFF_TOUR_STORAGE_PREFIX = 'one.staffTour.v1'
 export const STOCK_TOUR_STORAGE_PREFIX = 'one.stockTour.v1'
 
 export const VENUE_WIZARD_STEPS = [
-  {
-    id: 'venue',
-    view: 'settings',
-    settingsSection: 'profile',
-    target: 'setup.profile-name',
-    titleKey: 'Name the venue',
-    bodyKey: 'Set the venue name, address, phone, contact email, country, time zone, currency, and logo. The schedule and the booking page use these.',
-    needsSettings: true,
-    module: 'settings',
-  },
-  {
-    id: 'team',
-    view: 'settings',
-    settingsSection: 'positions',
-    target: 'setup.add-position',
-    titleKey: 'Departments and positions',
-    bodyKey: 'Add departments such as Bar and Kitchen, and the jobs you roster, such as Waiter.',
-    needsSettings: true,
-    module: 'settings',
-  },
-  {
-    id: 'employees',
-    view: 'team',
-    teamSection: 'members',
-    target: 'setup.invite',
-    titleKey: 'Invite your team',
-    bodyKey: 'Add the first people and send their invite.',
-    module: 'team',
-  },
-  {
-    id: 'roles',
-    view: 'team',
-    teamSection: 'members',
-    target: 'setup.permissions',
-    fallbackTarget: 'setup.invite',
-    titleKey: 'Roles and permissions',
-    bodyKey: 'Open a person and choose what they can see. Owners see the whole venue. Everyone else sees only their sections.',
-    module: 'team',
-  },
-  {
-    id: 'schedule',
-    view: 'team',
-    teamSection: 'schedule',
-    target: 'setup.schedule',
-    fallbackTarget: 'nav.team',
-    titleKey: 'First shifts',
-    bodyKey: 'Add the first shifts of the week.',
-    module: 'team',
-  },
-  {
-    id: 'reservations',
-    view: 'settings',
-    settingsSection: 'reservations',
-    target: 'setup.add-seating',
-    titleKey: 'Seatings, floor, and online booking',
-    bodyKey: 'Add a seating and the hours for each day, then the room and tables. Publish the floor, then turn on the public booking link.',
-    module: 'reservations',
-  },
-  {
-    id: 'stock',
-    view: 'stock',
-    stockSection: 'storages',
-    target: 'stock.storages-page',
-    fallbackTarget: 'stock.storages',
-    titleKey: 'Stock setup',
-    bodyKey: 'Check the storages, then add a supplier, products, and par levels.',
-    module: 'stock',
-  },
-  {
-    id: 'operations',
-    view: 'operations',
-    operationsSection: 'tasks',
-    target: 'setup.tasks',
-    fallbackTarget: 'nav.operations',
-    titleKey: 'Tasks and checklists',
-    bodyKey: 'Add the first task and a checklist for the shift.',
-    module: 'operations',
-  },
-  {
-    id: 'chat',
-    view: 'chat',
-    target: 'chat.new',
-    fallbackTarget: 'nav.chat',
-    titleKey: 'Tell the team',
-    bodyKey: 'Send the first announcement so the team knows you are open.',
-    module: 'chat',
-  },
+  { id: 'welcome', view: 'today', target: 'today.home', fallbackTarget: 'nav.today', info: true, titleKey: 'Hi, I am Platon', bodyKey: 'Welcome to ONE. I will help you set up your first venue, one real screen at a time. Press Next and we start with your venue.', module: 'today' },
+  { id: 'venue', view: 'settings', settingsSection: 'profile', target: 'setup.profile-name', titleKey: 'First, your venue', bodyKey: 'Put your venue name, logo, address, phone, email, country, time zone and currency here. The schedule and the booking page read these.', needsSettings: true, module: 'settings' },
+  { id: 'team', view: 'settings', settingsSection: 'positions', target: 'setup.add-position', titleKey: 'Your departments', bodyKey: 'Add your departments, like Bar, Service, Kitchen or Housekeeping, and the jobs you roster, like Waiter. Everything later hangs off these.', needsSettings: true, module: 'settings' },
+  { id: 'employees', view: 'team', teamSection: 'members', target: 'setup.invite', titleKey: 'Your people', bodyKey: 'Add your first people here and send their invite. Put each person in their department.', module: 'team' },
+  { id: 'roles', view: 'team', teamSection: 'members', target: 'setup.permissions', fallbackTarget: 'setup.invite', titleKey: 'Who sees what', bodyKey: 'Open a person and choose what they can see. You see the whole venue. Everyone else sees only their sections.', module: 'team' },
+  { id: 'schedule', view: 'team', teamSection: 'schedule', target: 'setup.schedule', fallbackTarget: 'nav.team', titleKey: 'Templates and shifts', bodyKey: 'Make a shift template for each department, name it yourself, like Bar Morning or Kitchen Evening, then put your people on the week and publish it.', module: 'team' },
+  { id: 'clock', view: 'time-clock', target: 'timeclock.clock-in', fallbackTarget: 'nav.time-clock', info: true, titleKey: 'Clock in, clock out', bodyKey: 'Your people clock in when they arrive and out when they leave, at the venue location you set. Here you see who is in, who is late, and the hours.', module: 'team' },
+  { id: 'reservations', view: 'settings', settingsSection: 'reservations', target: 'setup.add-seating', titleKey: 'Reservations and online booking', bodyKey: 'Add your seatings and hours, draw your floor and tables, publish it, then turn on your online booking link. Guests book, you see it here.', module: 'reservations' },
+  { id: 'operations', view: 'operations', operationsSection: 'tasks', target: 'setup.tasks', fallbackTarget: 'nav.operations', titleKey: 'Tasks and checklists', bodyKey: 'Add the first task and a checklist for the shift, for example closing. Your team ticks each step as it is done.', module: 'operations' },
+  { id: 'chat', view: 'chat', target: 'chat.new', fallbackTarget: 'nav.chat', titleKey: 'Announcements and chat', bodyKey: 'Send an announcement to the whole team or to one department, and chat with your people here.', module: 'chat' },
+  { id: 'stock', view: 'stock', stockSection: 'storages', target: 'stock.storages-page', fallbackTarget: 'stock.storages', titleKey: 'Your storages', bodyKey: 'Now stock. Service storages in front, like the Bar, back storages behind them. Check yours and set which department sees each one.', module: 'stock' },
+  { id: 'stock-suppliers', view: 'stock', stockSection: 'suppliers', target: 'stock.add-supplier', fallbackTarget: 'stock.suppliers', titleKey: 'Suppliers and products', bodyKey: 'Add your first supplier, then your products with their targets. You count in single units, always.', module: 'stock' },
+  { id: 'stock-orders', view: 'stock', stockSection: 'orders', target: 'stock.orders', info: true, titleKey: 'Orders and receiving', bodyKey: 'When the back storage falls below your limit, I prepare the order. You check it, change quantities yourself, send it, and receive what really arrived.', module: 'stock' },
+  { id: 'stock-count', view: 'stock', stockSection: 'count', target: 'stock.count-page', fallbackTarget: 'stock.count', info: true, titleKey: 'Transfer, count, history', bodyKey: 'Your bartender counts the shelves and transfers from the back. Counting, breakages, expiries and every movement stay in the history: who, what, from where, day and time.', module: 'stock' },
+  { id: 'finish', view: 'today', target: 'today.home', fallbackTarget: 'nav.today', info: true, titleKey: 'Your venue is ready', bodyKey: 'That is your venue, set up together. This Today screen is your home: bookings, shifts and what needs you. I am here in the guide whenever you want me again.', module: 'today' },
 ]
 
 export const SETUP_STEPS = VENUE_WIZARD_STEPS
@@ -450,6 +378,7 @@ export function withSetupDone(steps, facts = {}) {
     stock: (facts.suppliers ?? []).length > 0 && (facts.stockItems ?? []).length > 0,
     operations: (facts.tasks ?? []).length > 0 || (facts.checklists ?? []).length > 0,
     chat: (facts.announcements ?? []).length > 0,
+    'stock-suppliers': (facts.suppliers ?? []).length > 0 && (facts.stockItems ?? []).length > 0,
     ...floor,
   }
   return steps.map((step) => {
@@ -659,7 +588,7 @@ export function shouldShowSetupChecklist({ steps, progress, todayKey }) {
   const state = progress ?? emptySetupProgress()
   if (state.skipped && !state.replay) return false
   if (state.remindAfter && todayKey && todayKey < state.remindAfter) return false
-  const allDone = steps.every((step) => step.done)
+  const allDone = steps.filter((step) => !step.info).every((step) => step.done)
   if (allDone && !state.replay) return false
   return true
 }

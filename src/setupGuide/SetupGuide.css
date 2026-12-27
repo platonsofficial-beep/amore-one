@@ -465,3 +465,20 @@
     overflow: auto;
   }
 }
+
+.platon-guide { display:inline-flex; flex-direction:column; align-items:center; gap:2px; flex:0 0 auto; }
+.platon-guide svg { width:64px; height:64px; display:block; }
+.platon-guide.is-compact svg { width:40px; height:40px; }
+.platon-guide-name { color:var(--one-gold-light); font-size:.72rem; font-weight:800; line-height:1; }
+.platon-guide.is-compact .platon-guide-name { font-size:.62rem; }
+.platon-guide-bg { fill:var(--one-gold); }
+.platon-guide-face { fill:var(--one-bronze-light); }
+.platon-guide-hair { fill:var(--one-navy-950); }
+.platon-guide-eye { fill:var(--one-navy-950); }
+.platon-guide-smile { fill:none; stroke:var(--one-navy-950); stroke-width:2.4; stroke-linecap:round; }
+.platon-guide-shirt { fill:var(--one-navy-800); }
+.setup-guide-coach-head { display:flex; align-items:center; gap:10px; }
+.tutorial-optin .platon-guide { align-self:center; }
+.venue-wizard-bar .platon-guide { flex-direction:row; gap:6px; }
+.venue-wizard-bar .platon-guide svg { width:30px; height:30px; }
+body:has(> .venue-wizard-bar) .app-shell { padding-top: 52px; box-sizing: border-box; }

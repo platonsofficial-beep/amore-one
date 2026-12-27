@@ -40,6 +40,23 @@ function storage() {
   }
 }
 
+export function PlatonGuide({ compact = false }) {
+  return (
+    <span className={`platon-guide${compact ? ' is-compact' : ''}`} aria-hidden="true">
+      <svg viewBox="0 0 64 64" role="img">
+        <circle cx="32" cy="32" r="30" className="platon-guide-bg" />
+        <circle cx="32" cy="27" r="13" className="platon-guide-face" />
+        <path d="M19 25c2-9 8-13 13-13s11 4 13 13c-4-4-8-6-13-6s-9 2-13 6Z" className="platon-guide-hair" />
+        <circle cx="27" cy="28" r="1.8" className="platon-guide-eye" />
+        <circle cx="37" cy="28" r="1.8" className="platon-guide-eye" />
+        <path d="M26 34c2 2.4 4 3.4 6 3.4s4-1 6-3.4" className="platon-guide-smile" />
+        <path d="M14 56c3-8 10-12 18-12s15 4 18 12" className="platon-guide-shirt" />
+      </svg>
+      <span className="platon-guide-name">{t('Platon')}</span>
+    </span>
+  )
+}
+
 function bottomNavBox() {
   const nav = document.querySelector('.mobile-bottom-nav')
   if (!nav) return null
@@ -231,7 +248,8 @@ export function SetupGuideTodaySlot({
 
   if (!tutorialOn || !shouldShowSetupChecklist({ steps, progress, todayKey })) return null
 
-  const doneCount = steps.filter((step) => step.done).length
+  const doneCount = steps.filter((step) => step.done && !step.info).length
+  const setupTotal = steps.filter((step) => !step.info).length
   const save = (next) => {
     const stored = writeSetupProgress(userId, workspaceId, next, storage())
     setProgress(stored)
@@ -241,14 +259,15 @@ export function SetupGuideTodaySlot({
   return (
     <section className="setup-guide-card" aria-label={t('Set up your venue')}>
       <div className="setup-guide-card-heading">
+        <PlatonGuide compact />
         <div>
-          <h2>{t('Set up your venue')}</h2>
-          <p>{doneCount === steps.length
+          <h2>{t('Set up your venue with Platon')}</h2>
+          <p>{doneCount === setupTotal
             ? t('You are ready. Finished steps stay ticked.')
-            : t('Walk through the venue one page at a time.')}
+            : t('I take you through your real screens, one step at a time.')}
           </p>
         </div>
-        <strong className="setup-guide-count">{t('Setup progress {{done}} of {{total}}', { done: doneCount, total: steps.length })}</strong>
+        <strong className="setup-guide-count">{t('Setup progress {{done}} of {{total}}', { done: doneCount, total: setupTotal })}</strong>
       </div>
       {steps.map((step) => (
         <button
@@ -433,7 +452,7 @@ export function SetupGuideCoachHost({
     if (!shouldAutoOpenSetupGuide(progress)) return undefined
     if (!activeId) return undefined
     const current = steps.find((step) => step.id === activeId)
-    if (!current?.done) return undefined
+    if (!current?.done || current.info) return undefined
     const next = nextWizardStep(steps, activeId, progress.skippedStepIds)
     if (!next) {
       setActiveId('')
@@ -492,6 +511,7 @@ function VenueWizardBar({ step, total }) {
   }, [])
   return createPortal(
     <div className="venue-wizard-bar" role="status" style={{ top }}>
+      <PlatonGuide compact />
       <span>{t('Step {{step}} of {{total}}', { step, total })}</span>
       <span className="venue-wizard-track" aria-hidden="true">
         <span style={{ width: `${Math.round((step / total) * 100)}%` }} />
@@ -581,19 +601,12 @@ function SetupDock({
   showNext,
 }) {
   const dockRef = useRef(null)
-  const [detailsOpen, setDetailsOpen] = useState(function initialDetails() {
-    return !detailsAlreadySeen()
-  })
+  const [detailsOpen, setDetailsOpen] = useState(true)
   const [keyboard, setKeyboard] = useState(false)
 
-  useEffect(function collapseAfterFirstView() {
-    if (!detailsAlreadySeen()) {
-      setDetailsOpen(true)
-      rememberDetailsSeen()
-      return undefined
-    }
-    setDetailsOpen(false)
-    return undefined
+  useEffect(function openSpeechEachStep() {
+    setDetailsOpen(true)
+    rememberDetailsSeen()
   }, [step.id])
 
   useEffect(function watchKeyboard() {
@@ -644,6 +657,7 @@ function SetupDock({
         <span aria-hidden="true">×</span>
       </button>
       <div className="setup-guide-dock-row">
+        <PlatonGuide compact />
         <h2>{title}</h2>
         <button
           type="button"
@@ -823,7 +837,7 @@ function SetupCoachMount({
         step={step}
         dismissLabel={dismissLabel}
         continueLabel={continueLabel}
-        showNext={Boolean(step.done || !continueLabel)}
+        showNext={Boolean(step.done || step.info || !continueLabel)}
         onDismiss={function skipStep() {
           if (onDismiss) onDismiss()
           else onActive('')
@@ -872,7 +886,7 @@ function SetupCoachMount({
     <>
       {live?.ring ? <div className="setup-guide-coach-ring" style={live.ring} /> : null}
       <section className="setup-guide-coach" style={cardStyle} role="dialog" aria-label={t(step.titleKey)}>
-        <h2>{t(step.titleKey)}</h2>
+        <div className="setup-guide-coach-head"><PlatonGuide compact /><h2>{t(step.titleKey)}</h2></div>
         <p>{t(step.bodyKey)}</p>
         <div className="setup-guide-coach-actions">
           <button
@@ -897,7 +911,7 @@ function SetupCoachMount({
               {t(continueLabel)}
             </button>
           ) : null}
-          {step.done || !continueLabel ? (
+          {step.done || step.info || !continueLabel ? (
             <button type="button" className="primary-btn" onClick={goNext}>
               {t('Next')}
             </button>
@@ -1126,11 +1140,12 @@ export function TutorialOptIn({ userId = '', workspaceId = '' }) {
   return createPortal(
     <div className="tutorial-optin-scrim">
       <section className="tutorial-optin" role="dialog" aria-modal="true" aria-labelledby="tutorial-optin-title">
-        <h2 id="tutorial-optin-title">{t('Want a short guide?')}</h2>
-        <p>{t('The first time you open a screen, ONE explains what it does and how to use it. You can change this later in Settings or from your name menu.')}</p>
+        <PlatonGuide />
+        <h2 id="tutorial-optin-title">{t('Hi, I am Platon')}</h2>
+        <p>{t('Welcome to ONE. I will help you set up your first venue, step by step on your real screens: your venue, your team, reservations, operations and stock.')}</p>
         <div className="tutorial-optin-actions">
           <button type="button" className="ghost-btn" onClick={function no() { choose('no') }}>{t('No')}</button>
-          <button type="button" className="primary-btn" onClick={function yes() { choose('yes') }}>{t('Yes')}</button>
+          <button type="button" className="primary-btn" onClick={function yes() { choose('yes') }}>{t('Yes, let us start')}</button>
         </div>
       </section>
     </div>,
@@ -1249,8 +1264,8 @@ export function TutorialSettings({ userId = '', workspaceId = '' }) {
 
   return (
     <div className="tutorial-settings" data-help="tutorial.settings">
-      <h3>{t('Tutorial')}</h3>
-      <p>{t('Show a guide the first time you open each screen.')}</p>
+      <h3>{t('Platon guide')}</h3>
+      <p>{t('Platon takes you through your real screens, step by step.')}</p>
       <div className="tutorial-optin-actions">
         <button type="button" className={progress.choice === 'yes' ? 'primary-btn' : 'ghost-btn'} aria-pressed={progress.choice === 'yes'} onClick={function yes() { choose('yes') }}>{t('Yes')}</button>
         <button type="button" className={progress.choice === 'no' ? 'primary-btn' : 'ghost-btn'} aria-pressed={progress.choice === 'no'} onClick={function no() { choose('no') }}>{t('No')}</button>

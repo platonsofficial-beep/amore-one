@@ -26497,7 +26497,9 @@ function App() {
     if (step.view === 'chat') {
       if (useDedicatedShell) handleMobileTabChange('chat')
       else handleActiveViewChange('chat')
+      return
     }
+    if (step.view) handleActiveViewChange(step.view)
   }, [
     useDedicatedShell,
     handleActiveViewChange,
