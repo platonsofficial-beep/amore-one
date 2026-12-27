@@ -55,7 +55,26 @@ export function installChromeScrollVisibility(win = window) {
     }
   }
   const onClick = (event) => {
-    if (event.target?.closest?.('.mobile-bottom-nav, .nav-links, .mobile-back-btn, .new-stock-tabs')) apply(false)
+    if (event.target?.closest?.('.new-stock-tabs')) { apply(false); return }
+    const nav = event.target?.closest?.('.mobile-bottom-nav-item, .nav-links a, .nav-links button, .mobile-back-btn, .manager-more-item')
+    if (!nav || nav.dataset?.help === 'nav.more') return
+    apply(false)
+    // Module switch reuses the same .mobile-app-content scroller, so a
+    // deep Stock scroll survived into Reservations: only its sticky
+    // date bar showed over blank space (Platon 2026-12-27). After the
+    // new screen renders, start it at the top with chrome visible.
+    const reset = () => {
+      apply(false)
+      doc.querySelectorAll('.mobile-app-content, .mobile-expanded-scroll, .mobile-host-mode-screen').forEach((el) => {
+        el.scrollTop = 0
+        lastY.set(el, 0)
+      })
+      win.scrollTo?.(0, 0)
+      lastY.set(win, 0)
+    }
+    if (typeof win.requestAnimationFrame === 'function') {
+      win.requestAnimationFrame(() => win.requestAnimationFrame(reset))
+    } else reset()
   }
   doc.addEventListener('scroll', onScroll, { capture: true, passive: true })
   doc.addEventListener('click', onClick, { capture: true })

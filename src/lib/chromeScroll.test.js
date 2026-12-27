@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { CHROME_HIDDEN_CLASS, installChromeScrollVisibility, nextChromeHidden } from './chromeScroll.js'
 
@@ -42,5 +42,22 @@ describe('chrome scroll visibility', () => {
     const css = readFileSync('src/chromeScroll.css', 'utf8')
     expect(css).toMatch(/body\.one-chrome-hidden \.app-shell\.is-mobile-shell \{\s*--one-mobile-bottom-inset: calc\(16px/)
     expect(css).toContain('.mobile-expanded-scroll {\n    margin-bottom: 0;')
+  })
+})
+
+describe('module switch reset', () => {
+  it('Stock deep scroll -> Reservations starts at top, chrome visible', async () => {
+    document.body.innerHTML = '<div class="mobile-app-content" id="c"></div><nav class="mobile-bottom-nav"><button class="mobile-bottom-nav-item" data-help="nav.reservations">Reservations</button></nav>'
+    const c = document.getElementById('c')
+    Object.defineProperties(c, { clientHeight: { value: 600 }, scrollHeight: { value: 5000 }, scrollTop: { value: 0, writable: true } })
+    vi.stubGlobal('requestAnimationFrame', (cb) => { cb(); return 1 })
+    const off = installChromeScrollVisibility(window)
+    c.scrollTop = 50; c.dispatchEvent(new Event('scroll', { bubbles: true }))
+    c.scrollTop = 3000; c.dispatchEvent(new Event('scroll', { bubbles: true }))
+    expect(document.body.classList.contains(CHROME_HIDDEN_CLASS)).toBe(true)
+    document.querySelector('[data-help="nav.reservations"]').click()
+    expect(c.scrollTop).toBe(0)
+    expect(document.body.classList.contains(CHROME_HIDDEN_CLASS)).toBe(false)
+    off(); vi.unstubAllGlobals()
   })
 })
