@@ -28870,7 +28870,6 @@ function App() {
                             onClick={() => setTemplateForm((current) => ({
                               ...current,
                               ...getTemplateAreaFormState(department),
-                              name: current.name.trim() ? current.name : `${department} `,
                             }))}
                           >
                             {translateKnownLabel(department)}
