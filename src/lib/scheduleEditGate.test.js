@@ -34,3 +34,11 @@ describe('template department picker', () => {
     expect(app).toContain("'Bar', 'Service', 'Kitchen', 'Housekeeping'")
   })
 })
+
+describe('template departments effect order', () => {
+  it('declares activeWorkspaceId before the effect that uses it', async () => {
+    const { readFileSync } = await import('node:fs')
+    const app = readFileSync('src/App.jsx', 'utf8')
+    expect(app.indexOf('const activeWorkspaceId = useMemo')).toBeLessThan(app.indexOf('listWorkspaceDepartments(activeWorkspaceId)'))
+  })
+})

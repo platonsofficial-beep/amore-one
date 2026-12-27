@@ -15609,14 +15609,6 @@ function App() {
   const [shiftTemplates, setShiftTemplates] = useState([])
   const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false)
   const [templateDepartments, setTemplateDepartments] = useState([])
-  useEffect(() => {
-    if (!isTemplateModalOpen || !activeWorkspaceId) return
-    let cancelled = false
-    listWorkspaceDepartments(activeWorkspaceId)
-      .then((result) => { if (!cancelled) setTemplateDepartments((result?.departments ?? []).filter((d) => d.active !== false).map((d) => d.name).filter(Boolean)) })
-      .catch(() => {})
-    return () => { cancelled = true }
-  }, [isTemplateModalOpen, activeWorkspaceId])
   const [editingTemplate, setEditingTemplate] = useState(null)
   const [templateForm, setTemplateForm] = useState(() => buildTemplateForm())
   const [isSavingTemplate, setIsSavingTemplate] = useState(false)
@@ -16100,6 +16092,15 @@ function App() {
     () => resolveActiveWorkspaceId({ workspace, membership }),
     [workspace, membership],
   )
+
+  useEffect(() => {
+    if (!isTemplateModalOpen || !activeWorkspaceId) return
+    let cancelled = false
+    listWorkspaceDepartments(activeWorkspaceId)
+      .then((result) => { if (!cancelled) setTemplateDepartments((result?.departments ?? []).filter((d) => d.active !== false).map((d) => d.name).filter(Boolean)) })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [isTemplateModalOpen, activeWorkspaceId])
 
   const visibleWorkspaceLoadError = useMemo(() => {
     if (!shouldShowWorkspaceLoadError({
