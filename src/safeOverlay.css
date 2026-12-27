@@ -695,7 +695,7 @@ body {
 
 @media (orientation: portrait) and (max-width: 600px) {
   :root {
-    --one-portrait-band: calc(var(--one-top-buttons-top, max(8px, var(--one-safe-top-chrome))) + 52px);
+    --one-portrait-band: calc(max(8px, var(--one-safe-top-chrome)) + 52px);
   }
   /* Inside the app (same stacking level as the ? and bell, which sit above
      it at z 45); the body strip would cover them. */
@@ -719,6 +719,15 @@ body {
   }
   .mobile-screen.manager-portrait-reservations::before {
     height: var(--one-portrait-band);
+  }
+  /* The lowered icons (index.css, +56px) now sit at eyebrow height, so
+     the first tab row on Operations / Team starts below them instead
+     of underneath them. Nothing else moves. */
+  .app-shell.is-mobile-shell .operations-unified-tabs {
+    padding-top: 52px;
+  }
+  .mobile-manager-app .manager-portrait-module .module-section-tabs {
+    margin-top: 8px;
   }
 }
 

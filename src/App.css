@@ -55744,7 +55744,7 @@ summary:focus-visible {
   top: 0;
   left: 0;
   right: 0;
-  height: calc(var(--one-top-buttons-top, max(8px, env(safe-area-inset-top, 0px))) + 52px);
+  height: calc(max(8px, var(--one-safe-top-chrome, env(safe-area-inset-top, 0px))) + 52px);
   background: rgb(10, 22, 40);
   z-index: 44;
   pointer-events: none;
