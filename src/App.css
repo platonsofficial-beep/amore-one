@@ -57436,3 +57436,19 @@ body.one-templates-panel-open .schedule-grid-scroll {
 .schedule-template-department-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .schedule-template-department-chip{padding:10px 16px;border-radius:999px;border:1px solid var(--one-border,#3a4356);background:transparent;color:inherit;font:inherit;cursor:pointer}
 .schedule-template-department-chip.is-selected{background:var(--one-gold,#d4af37);color:#111;border-color:transparent;font-weight:700}
+
+/* Template modal closes only from its ✕ (Platon 2026-12-27): the
+   backdrop no longer closes it, so the header with the ✕ sticks to
+   the top of the scrolling modal and stays visible in landscape. */
+.schedule-template-modal .schedule-compact-modal-header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding-top: 4px;
+  padding-bottom: 8px;
+  background: var(--one-form-surface);
+  box-shadow: 0 -28px 0 var(--one-form-surface);
+}
+.schedule-template-modal .schedule-compact-modal-header .icon-btn {
+  flex-shrink: 0;
+}

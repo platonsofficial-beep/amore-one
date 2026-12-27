@@ -28800,8 +28800,11 @@ function App() {
         ) : null}
 
         {isTemplateModalOpen ? (
-          <div className="employee-modal-backdrop" onClick={handleCloseTemplateModal}>
-            <div className="employee-modal schedule-compact-modal schedule-template-modal" onClick={(event) => event.stopPropagation()}>
+          /* Platon 2026-12-27: tapping the empty backdrop must NOT close
+             this window — only the ✕ closes it, so a half-filled
+             template is never lost by a stray tap. */
+          <div className="employee-modal-backdrop schedule-template-modal-backdrop">
+            <div className="employee-modal schedule-compact-modal schedule-template-modal">
               <div className="drawer-header schedule-compact-modal-header">
                 <h3>{t("Manage templates")}</h3>
                 <button type="button" className="icon-btn" onClick={handleCloseTemplateModal} aria-label={t("Close")}>✕</button>
