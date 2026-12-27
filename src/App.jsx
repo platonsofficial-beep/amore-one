@@ -3016,6 +3016,7 @@ function ScheduleView({
   onUpdateTemplateDefaultRequired,
   onApplyAreaToTemplate,
   onRenameShiftTemplate,
+  onCreateShiftTemplate,
   onEditShiftTemplate,
   onDuplicateShiftTemplate,
   onDeleteShiftTemplate,
@@ -3718,6 +3719,12 @@ function ScheduleView({
     } catch (error) {
       setAssignmentError(error?.message || t("Unable to rename shift template right now."))
     }
+  }
+
+  const handleCreateShiftTemplateFromPanel = () => {
+    setTemplateActionMenuId(null)
+    setIsShiftTemplatesOpen(false)
+    onCreateShiftTemplate?.()
   }
 
   const handleEditShiftTemplateFromCard = (template) => {
@@ -6684,6 +6691,16 @@ function ScheduleView({
                 <p className="eyebrow">{t("Tools")}</p>
                 <h3>{t("Shift templates")}</h3>
                 <p className="schedule-templates-panel-note">{t("Assign employees to day cells in the week grid.")}</p>
+                <button
+                  type="button"
+                  className="primary-btn schedule-templates-new-btn"
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    handleCreateShiftTemplateFromPanel()
+                  }}
+                >
+                  {t("+ New template")}
+                </button>
               </div>
               <button
                 type="button"
@@ -20033,6 +20050,13 @@ function App() {
     setScheduleNotice(t("Shift template renamed."))
   }
 
+  const handleCreateShiftTemplate = () => {
+    setTemplateNotice('')
+    setEditingTemplate(null)
+    setTemplateForm(buildTemplateForm(null, shiftTemplates))
+    setIsTemplateModalOpen(true)
+  }
+
   const handleEditShiftTemplate = (template) => {
     setTemplateNotice('')
     setEditingTemplate(template)
@@ -27083,6 +27107,7 @@ function App() {
               onUpdateTemplateDefaultRequired={handleUpdateTemplateDefaultRequired}
               onApplyAreaToTemplate={handleApplyAreaToTemplate}
               onRenameShiftTemplate={handleRenameShiftTemplate}
+              onCreateShiftTemplate={handleCreateShiftTemplate}
               onEditShiftTemplate={handleEditShiftTemplate}
               onDuplicateShiftTemplate={handleDuplicateShiftTemplate}
               onDeleteShiftTemplate={handleDeleteShiftTemplate}

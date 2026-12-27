@@ -15,4 +15,12 @@ describe('schedule edit controls', () => {
     expect(appSource).toContain('isVisible={canRequestLeave}')
     expect(appSource).toContain('{schedulePublicationLabel}')
   })
+
+  it('offers creating a shift template from the templates panel', () => {
+    expect(appSource).toContain('schedule-templates-new-btn')
+    expect(appSource).toContain('{t("+ New template")}')
+    expect(appSource).toContain('onCreateShiftTemplate={handleCreateShiftTemplate}')
+    expect(appSource).toContain('setEditingTemplate(null)')
+    expect(appSource).toContain('setIsTemplateModalOpen(true)')
+  })
 })
