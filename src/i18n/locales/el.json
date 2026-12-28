@@ -1191,7 +1191,6 @@
   "No new products": "Κανένα νέο είδος",
   "No notes yet": "Ακόμα καμία σημείωση",
   "No notes yet today": "Καμία σημείωση σήμερα",
-  "No ONE account yet. Invite them before setting access.": "Δεν έχει ακόμα λογαριασμό ONE. Κάλεσέ τον πριν δώσεις πρόσβαση.",
   "No open tasks": "Καμία ανοιχτή εργασία",
   "No orders yet": "Ακόμα καμία παραγγελία",
   "No pending leave requests.": "Κανένα εκκρεμές αίτημα άδειας.",
@@ -6180,5 +6179,7 @@
   "Days per month": "Μέρες τον μήνα",
   "How many days they work in a month, e.g. 22.": "Πόσες μέρες δουλεύει τον μήνα, π.χ. 22.",
   "For part-time staff, e.g. 20 hours a week.": "Για part-time, π.χ. 20 ώρες την εβδομάδα.",
-  "Days per month must be a number between 0 and 31, or empty.": "Οι μέρες τον μήνα θέλουν αριθμό από 0 έως 31, ή να μείνουν κενές."
+  "Days per month must be a number between 0 and 31, or empty.": "Οι μέρες τον μήνα θέλουν αριθμό από 0 έως 31, ή να μείνουν κενές.",
+  "No ONE account yet. Set their access now and it will apply when they join.": "Δεν έχει ακόμα λογαριασμό ONE. Βάλε την πρόσβασή του από τώρα και θα ισχύσει όταν μπει.",
+  "Access saved. It will apply when they join ONE.": "Η πρόσβαση αποθηκεύτηκε. Θα ισχύσει όταν μπει στο ONE."
 }

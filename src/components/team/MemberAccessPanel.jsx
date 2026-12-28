@@ -9,7 +9,9 @@ import {
 } from '../../lib/memberAccess'
 import { getEmployeeLinkedMembership } from '../../services/inviteService'
 import {
+  fetchEmployeePendingPermissionRows,
   fetchMemberPermissionRows,
+  saveEmployeePendingPermissionLevels,
   saveMemberPermissionLevels,
 } from '../../services/memberPermissionService'
 import { t } from '../../i18n/i18n'
@@ -46,6 +48,8 @@ export function MemberAccessPanel({
   loadLinkedMembership = getEmployeeLinkedMembership,
   loadPermissionRows = fetchMemberPermissionRows,
   savePermissionRows = saveMemberPermissionLevels,
+  loadPendingPermissionRows = fetchEmployeePendingPermissionRows,
+  savePendingPermissionRows = saveEmployeePendingPermissionLevels,
 }) {
   const [linkedMembership, setLinkedMembership] = useState(null)
   const [draft, setDraft] = useState(null)
@@ -81,9 +85,20 @@ export function MemberAccessPanel({
         setLinkedMembership(membership)
 
         if (!membership?.id) {
-          setDraft(null)
-          setSaved(null)
-          setStatus('unlinked')
+          // No account yet: access can still be chosen now. It is stored
+          // against the employee and applied when they join.
+          let pendingRows = null
+          try {
+            pendingRows = await loadPendingPermissionRows(normalizedWorkspaceId, normalizedEmployeeId)
+          } catch (loadError) {
+            console.error('[MemberAccessPanel] pending permission load error:', loadError)
+            pendingRows = null
+          }
+          if (cancelled) return
+          const pendingLevels = levelsForMember('staff', pendingRows)
+          setDraft(pendingLevels)
+          setSaved(pendingLevels)
+          setStatus('pending')
           return
         }
 
@@ -131,11 +146,12 @@ export function MemberAccessPanel({
     actorMemberId,
     loadLinkedMembership,
     loadPermissionRows,
+    loadPendingPermissionRows,
   ])
 
   if (!visible) return null
 
-  const editable = Boolean(draft) && (status === 'ready' || status === 'preset' || status === 'saving')
+  const editable = Boolean(draft) && (status === 'ready' || status === 'preset' || status === 'pending' || status === 'saving')
   const dirty = editable && draft && saved && !levelsEqual(draft, saved)
   const presetName = presetLabelForRole(linkedMembership?.role)
 
@@ -145,36 +161,49 @@ export function MemberAccessPanel({
     setDraft((current) => ({ ...current, [module]: level }))
   }
 
+  const isPending = !linkedMembership?.id
+
   const persistLevels = async (levels, successNotice) => {
-    if (!linkedMembership?.id) return
+    const pending = isPending
     setStatus('saving')
     setErrorMessage('')
     setNotice('')
     try {
-      await savePermissionRows({
-        workspaceId: normalizedWorkspaceId,
-        memberId: linkedMembership.id,
-        levels,
-        updatedBy: `${actorUserId ?? ''}`.trim() || null,
-      })
+      if (pending) {
+        await savePendingPermissionRows({
+          workspaceId: normalizedWorkspaceId,
+          employeeId: normalizedEmployeeId,
+          levels,
+          updatedBy: `${actorUserId ?? ''}`.trim() || null,
+        })
+      } else {
+        await savePermissionRows({
+          workspaceId: normalizedWorkspaceId,
+          memberId: linkedMembership.id,
+          levels,
+          updatedBy: `${actorUserId ?? ''}`.trim() || null,
+        })
+      }
       setDraft(levels)
       setSaved(levels)
-      setStatus('ready')
+      setStatus(pending ? 'pending' : 'ready')
       setNotice(successNotice)
     } catch (error) {
-      setStatus('ready')
+      setStatus(pending ? 'pending' : 'ready')
       setErrorMessage(error?.message || t("Unable to save access right now."))
     }
   }
 
   const handleSave = () => {
     if (!draft || status === 'saving') return
-    persistLevels(draft, t('Access saved'))
+    persistLevels(draft, isPending
+      ? t('Access saved. It will apply when they join ONE.')
+      : t('Access saved'))
   }
 
   const handleReset = () => {
-    if (!linkedMembership || status === 'saving') return
-    const preset = presetLevelsForRole(linkedMembership.role)
+    if (status === 'saving') return
+    const preset = presetLevelsForRole(linkedMembership?.role || 'staff')
     persistLevels(preset, t('Access reset to the role default.'))
   }
 
@@ -186,8 +215,8 @@ export function MemberAccessPanel({
       {status === 'loading' || status === 'saving' ? (
         <p className="member-access-status">{status === 'saving' ? t("Saving access…") : t("Loading access…")}</p>
       ) : null}
-      {status === 'unlinked' ? (
-        <p className="member-access-status">{t("No ONE account yet. Invite them before setting access.")}</p>
+      {status === 'pending' || (status === 'saving' && isPending) ? (
+        <p className="member-access-status">{t("No ONE account yet. Set their access now and it will apply when they join.")}</p>
       ) : null}
       {status === 'locked' ? (
         <p className="member-access-locked">{t("Full access (owner)")}</p>

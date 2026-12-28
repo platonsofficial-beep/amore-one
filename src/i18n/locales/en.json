@@ -1191,7 +1191,6 @@
   "No new products": "No new products",
   "No notes yet": "No notes yet",
   "No notes yet today": "No notes yet today",
-  "No ONE account yet. Invite them before setting access.": "No ONE account yet. Invite them before setting access.",
   "No open tasks": "No open tasks",
   "No orders yet": "No orders yet",
   "No pending leave requests.": "No pending leave requests.",
@@ -6180,5 +6179,7 @@
   "Days per month": "Days per month",
   "How many days they work in a month, e.g. 22.": "How many days they work in a month, e.g. 22.",
   "For part-time staff, e.g. 20 hours a week.": "For part-time staff, e.g. 20 hours a week.",
-  "Days per month must be a number between 0 and 31, or empty.": "Days per month must be a number between 0 and 31, or empty."
+  "Days per month must be a number between 0 and 31, or empty.": "Days per month must be a number between 0 and 31, or empty.",
+  "No ONE account yet. Set their access now and it will apply when they join.": "No ONE account yet. Set their access now and it will apply when they join.",
+  "Access saved. It will apply when they join ONE.": "Access saved. It will apply when they join ONE."
 }

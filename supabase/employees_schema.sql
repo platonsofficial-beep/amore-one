@@ -20,6 +20,7 @@ create table if not exists public.employees (
   notes text not null default '',
   shift text not null default 'Evening',
   status text not null default 'Working',
+  active boolean not null default true,
   department text not null default 'Service',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -41,6 +42,7 @@ alter table public.employees add column if not exists days_per_month numeric;
 alter table public.employees add column if not exists notes text not null default '';
 alter table public.employees add column if not exists shift text not null default 'Evening';
 alter table public.employees add column if not exists status text not null default 'Working';
+alter table public.employees add column if not exists active boolean not null default true;
 alter table public.employees add column if not exists department text not null default 'Service';
 alter table public.employees add column if not exists created_at timestamptz not null default now();
 alter table public.employees add column if not exists updated_at timestamptz not null default now();

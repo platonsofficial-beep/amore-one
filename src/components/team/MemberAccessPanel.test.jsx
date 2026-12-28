@@ -149,6 +149,54 @@ describe('MemberAccessPanel', () => {
     view.unmount()
   })
 
+  it('lets the owner set access before invite and saves it as pending', async () => {
+    const loadLinkedMembership = vi.fn().mockResolvedValue(null)
+    const loadPendingPermissionRows = vi.fn().mockResolvedValue([{ module: 'stock', level: 2 }])
+    const savePendingPermissionRows = vi.fn().mockResolvedValue([])
+    const view = renderPanel({
+      actorRole: 'owner',
+      workspaceId: 'ws-1',
+      employeeId: 'emp-1',
+      actorMemberId: 'member-1',
+      actorUserId: 'user-1',
+      loadLinkedMembership,
+      loadPendingPermissionRows,
+      savePendingPermissionRows,
+      savePermissionRows: vi.fn(),
+    })
+    await view.flush()
+
+    expect(view.container.textContent).toContain(
+      'No ONE account yet. Set their access now and it will apply when they join.',
+    )
+    expect(view.container.querySelectorAll('.member-access-row')).toHaveLength(10)
+    const stock = [...view.container.querySelectorAll('.member-access-row')]
+      .find((row) => row.textContent.includes('Stock'))
+    const selected = [...stock.querySelectorAll('button')]
+      .find((button) => button.getAttribute('aria-pressed') === 'true')
+    expect(selected.textContent).toBe('Manage')
+
+    const tasksManage = [...[...view.container.querySelectorAll('.member-access-row')]
+      .find((row) => row.textContent.includes('Tasks & checklists'))
+      .querySelectorAll('button')]
+      .find((button) => button.textContent === 'Manage')
+    await act(async () => { tasksManage.click() })
+    const save = [...view.container.querySelectorAll('button')].find((button) => button.textContent === 'Save')
+    await act(async () => { save.click() })
+    await view.flush()
+
+    expect(savePendingPermissionRows).toHaveBeenCalledTimes(1)
+    expect(savePendingPermissionRows.mock.calls[0][0]).toMatchObject({
+      workspaceId: 'ws-1',
+      employeeId: 'emp-1',
+      updatedBy: 'user-1',
+      levels: expect.objectContaining({ stock: 'manage', tasks: 'manage' }),
+    })
+    expect(view.container.querySelector('[role="status"]')?.textContent)
+      .toBe('Access saved. It will apply when they join ONE.')
+    view.unmount()
+  })
+
   it('locks the owner row and does not offer controls', async () => {
     const loadLinkedMembership = vi.fn().mockResolvedValue({ ...MEMBERSHIP, id: 'member-1', role: 'owner' })
     const loadPermissionRows = vi.fn()

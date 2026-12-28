@@ -195,6 +195,23 @@ export function buildMemberPermissionUpsertRows({
   }))
 }
 
+export function buildEmployeePendingPermissionUpsertRows({
+  workspaceId,
+  employeeId,
+  levels,
+  updatedBy = null,
+  updatedAt = new Date().toISOString(),
+} = {}) {
+  return WORKSPACE_PERMISSION_MODULES.map((module) => ({
+    workspace_id: workspaceId,
+    employee_id: employeeId,
+    module,
+    level: permissionRankFromLevel(levels?.[module] ?? 'none'),
+    updated_by: updatedBy || null,
+    updated_at: updatedAt,
+  }))
+}
+
 function projectModuleOverride(module, level) {
   if (module === 'reservations') {
     if (level === 'none') {
