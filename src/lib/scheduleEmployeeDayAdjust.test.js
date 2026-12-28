@@ -66,6 +66,7 @@ describe('resolveEmployeeShiftAdjust', () => {
     const header = source.slice(headerAt, headerAt + 420)
     expect(header).not.toContain('handleAssignFocusedEmployeeToShift')
     expect(header).not.toContain('handleOpenAssignmentModal')
+    expect(header).not.toContain('setSelectedDay')
     const plusAt = source.indexOf('aria-label={t("Add employee")}')
     const plus = source.slice(plusAt - 700, plusAt)
     expect(plus).toContain('focusedEmployeeId')

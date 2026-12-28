@@ -6310,21 +6310,14 @@ function ScheduleView({
                   key={`head-${day.key}`}
                   className={`blend-grid-header blend-grid-header-day ${selectedDay === day.key ? 'active' : ''} ${isTodayColumn ? 'is-today' : ''}`}
                 >
-                  <button
-                    type="button"
-                    className="blend-grid-header-day-select"
-                    onClick={() => {
-                    selectedScheduleDayExplicitRef.current = true
-                    setSelectedDay(day.key)
-                  }}
-                  >
+                  <div className="blend-grid-header-day-select">
                     <strong className="blend-grid-header-day-name" title={dayHeader.weekdayLabel}>
                       {useShortScheduleDayNames ? dayHeader.weekdayShortLabel : dayHeader.weekdayLabel}
                     </strong>
                     <div className="blend-grid-header-day-meta">
                       <span className="blend-grid-header-day-date">{dayHeader.calendarLabel}</span>
                     </div>
-                  </button>
+                  </div>
                   <button
                     type="button"
                     className="blend-grid-header-day-menu-btn"
