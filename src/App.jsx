@@ -6205,7 +6205,7 @@ function ScheduleView({
                   <select value={filters.position} onChange={(event) => setFilters((current) => ({ ...current, position: event.target.value }))}>
                     {positionFilterOptions.map((option) => (
                       <option key={`schedule-position-filter-${option}`} value={option}>
-                        {option === 'All' ? t("All positions") : option}
+                        {option === 'All' ? t("All positions") : translateKnownLabel(option)}
                       </option>
                     ))}
                   </select>
@@ -6235,7 +6235,7 @@ function ScheduleView({
                         const employeeName = employee.full_name || employee.name || t('Staff')
                         const employeeKey = String(employee.id)
                         const displayNameLabel = staffAvailabilityDisplayLabels.get(employeeKey) || employeeName
-                        const positionLabel = getEmployeePrimaryPosition(employee)
+                        const positionLabel = translateKnownLabel(getEmployeePrimaryPosition(employee))
                         const scheduledHours = employeeWeeklyHoursMap.get(String(employee.id)) ?? 0
                         const weeklyTarget = parseWeeklyHoursTarget(employee.weeklyHours ?? employee.weekly_hours)
                         const hoursTracker = getEmployeeHoursTrackerState(scheduledHours, weeklyTarget)
@@ -7798,7 +7798,7 @@ function ScheduleView({
                   >
                     {positionFilterOptions.map((option) => (
                       <option key={`assignment-position-filter-${option}`} value={option}>
-                        {option === 'All' ? t("All positions") : option}
+                        {option === 'All' ? t("All positions") : translateKnownLabel(option)}
                       </option>
                     ))}
                   </select>
@@ -7815,7 +7815,8 @@ function ScheduleView({
                     const alreadyAssigned = assignmentContext?.cell
                       ? isEmployeeAssignedInCell(assignmentContext.cell, employee.id)
                       : false
-                    const positionLabel = getEmployeePrimaryPosition(employee) || t("Team member")
+                    const rawPositionLabel = getEmployeePrimaryPosition(employee)
+                    const positionLabel = rawPositionLabel ? translateKnownLabel(rawPositionLabel) : t("Team member")
                     const dayAvailability = resolveScheduleAvailabilityDayIndicator({
                       dayOfWeek: getAvailabilityDayOfWeekFromDateKey(assignmentDraft.shiftDate),
                       employeeAvailability: scheduleAvailabilityOverlay.byEmployeeId[employeeId] ?? null,

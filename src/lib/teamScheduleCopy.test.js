@@ -89,4 +89,28 @@ describe('team and schedule copy', () => {
     const positions = readFileSync(new URL('../components/workspace/WorkspacePositionsSection.jsx', import.meta.url), 'utf8')
     expect(positions).toContain('translateKnownLabel(position.name)')
   })
+
+  it('translates stored Greek positions in Assign employees list and filter', () => {
+    setLocale('en')
+    for (const [stored, shown] of [
+      ['Αρχιμπάρμαν', 'Head Bartender'],
+      ['Αρχισερβιτόρος', 'Head Waiter'],
+      ['Αρχισέφ', 'Head Chef'],
+      ['Κομι σεφ', 'Commis Chef'],
+      ['Σερβιτόρος', 'Waiter'],
+      ['Σεφ παρτί', 'Chef de Partie'],
+      ['Σου σεφ', 'Sous Chef'],
+      ['Υποδοχή', 'Host'],
+    ]) {
+      expect(translateKnownLabel(stored)).toBe(shown)
+    }
+    const app = readFileSync(new URL('../App.jsx', import.meta.url), 'utf8')
+    // Both position filters (Staff availability + Assign employees) display
+    // the translated label while keeping the stored value for matching.
+    expect(app.match(/option === 'All' \? t\("All positions"\) : translateKnownLabel\(option\)/g)).toHaveLength(2)
+    expect(app).not.toContain("option === 'All' ? t(\"All positions\") : option}")
+    // Assign employees rows + staff availability chips
+    expect(app).toContain('rawPositionLabel ? translateKnownLabel(rawPositionLabel)')
+    expect(app).toContain('const positionLabel = translateKnownLabel(getEmployeePrimaryPosition(employee))')
+  })
 })
