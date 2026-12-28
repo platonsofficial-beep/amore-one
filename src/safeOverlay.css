@@ -218,6 +218,26 @@ body.is-keyboard-open .employee-modal.reservation-smart-modal.is-responsive-shee
   max-height: var(--vvh, 100dvh);
 }
 
+/* Schedule template/shift modal with the keyboard open (Platon 2026-12-28,
+   landscape): the backdrop padding-bottom: var(--kb) above pushed the
+   modal up while it kept its layout-viewport height (88vh), so the whole
+   form shot above the visible area and the focused field was clipped at
+   the top. Pin the backdrop to the visual viewport instead and cap the
+   modal to the visible height, so it stays fully on screen, scrolls
+   inside itself, and revealFocusedSheetField can centre the focused
+   field in the visible area. */
+body.is-keyboard-open .employee-modal-backdrop:has(.schedule-compact-modal) {
+  top: var(--vv-top, 0px);
+  bottom: auto;
+  height: var(--vvh, 100dvh);
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+body.is-keyboard-open .employee-modal.schedule-compact-modal {
+  max-height: calc(var(--vvh, 100dvh) - 16px);
+}
+
 body.is-keyboard-open .stock-item-more-menu-panel.is-sheet {
   bottom: calc(var(--kb, 0px) + 8px);
   max-height: calc(var(--vvh, 100dvh) - 16px);

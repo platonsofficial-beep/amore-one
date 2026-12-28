@@ -164,7 +164,10 @@ function bindKeyboardViewport() {
     const { kb } = publishKeyboardInset()
     pinPageX()
     keepChatPinned()
-    if (Math.abs(kb - lastKb) >= 60) scheduleSheetReveal()
+    // Re-centre once the keyboard has settled: kb moves in small steps
+    // during the iOS animation, so any change while open re-arms the
+    // debounced reveal instead of only a single 60px jump.
+    if (kb >= 60 && kb !== lastKb) scheduleSheetReveal()
     if (lastKb >= 60 && kb < 60) scheduleScrollRestore()
     lastKb = kb
   }

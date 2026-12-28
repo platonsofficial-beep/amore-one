@@ -1122,7 +1122,9 @@ function buildTemplateForm(template = null, shiftTemplates = []) {
     defaultRole: template?.defaultRole ?? '',
     defaultAreaOption,
     defaultAreaCustom: areaState.defaultAreaCustom,
-    defaultRequiredCount: getTemplateDefaultRequiredCount(template),
+    // String while editing so the field can be emptied (delete the 0 and
+    // type 7, 10, …) instead of snapping back to 0 on every keystroke.
+    defaultRequiredCount: String(getTemplateDefaultRequiredCount(template)),
     notes: template?.notes ?? '',
   }
 }
@@ -23119,7 +23121,10 @@ function App() {
       return
     }
 
-    const defaultRequiredCount = Math.max(0, Math.min(99, Math.floor(Number(templateForm.defaultRequiredCount) || 1)))
+    const parsedRequiredCount = Number.parseInt(templateForm.defaultRequiredCount, 10)
+    const defaultRequiredCount = Number.isFinite(parsedRequiredCount)
+      ? Math.max(0, Math.min(99, parsedRequiredCount))
+      : 0
 
     const resolvedDefaultArea = resolveTemplateDefaultArea(templateForm, shiftTemplates)
     if (!resolvedDefaultArea) {
@@ -28926,13 +28931,16 @@ function App() {
                   <label className="form-field">
                     <span>{t("Required staff")}</span>
                     <input
-                      type="number"
-                      min="0"
-                      max="99"
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      maxLength={2}
+                      placeholder="0"
                       value={templateForm.defaultRequiredCount}
+                      onFocus={(event) => event.currentTarget.select()}
                       onChange={(event) => setTemplateForm((current) => ({
                         ...current,
-                        defaultRequiredCount: Math.max(0, Math.min(99, Math.floor(Number(event.target.value) || 0))),
+                        defaultRequiredCount: event.target.value.replace(/\D/g, '').slice(0, 2),
                       }))}
                     />
                   </label>
