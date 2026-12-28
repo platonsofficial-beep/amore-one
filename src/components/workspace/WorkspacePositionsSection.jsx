@@ -4,11 +4,12 @@ import { LoadFailureBanner } from '../shell/LoadFailureBanner'
 import { isLoadFailureMessage } from '../../lib/userFacingLoadError'
 import { useSettingsEditorScroll } from '../../lib/settingsEditorScroll'
 import { WorkspaceSaveNotice } from './WorkspaceSaveNotice'
-const POSITION_DEPARTMENTS = ['Bar', 'Service', 'Kitchen', 'Management', 'Other']
+import { buildVenueDepartmentNames, canonicalVenueDepartment } from '../../lib/venueDepartments'
 const CUSTOM_DEPARTMENT_OPTION = '__custom_department__'
 
 export function WorkspacePositionsSection({
   positions,
+  departments = [],
   isLoading,
   noticeMessage,
   form,
@@ -34,16 +35,13 @@ export function WorkspacePositionsSection({
   // Departments are not only the five presets (Platon 2026-12-28): a
   // venue can name its own (Reception, Housekeeping, Spa…). Custom
   // departments already used by a position stay in the picker.
-  const customDepartments = [...new Set(
-    positions.map((position) => `${position.department ?? ''}`.trim())
-      .filter((department) => department && !POSITION_DEPARTMENTS.includes(department)),
-  )]
   const [customMode, setCustomMode] = useState(false)
   useEffect(() => { setCustomMode(false) }, [editingPositionId])
-  const departmentOptions = [...POSITION_DEPARTMENTS, ...customDepartments]
+  // Same venue department list as Add employee (Platon 2026-12-28).
+  const departmentOptions = buildVenueDepartmentNames(departments, positions)
   const currentIsCustom = customMode
-    || (form.department && !departmentOptions.includes(form.department))
-  const selectValue = currentIsCustom ? CUSTOM_DEPARTMENT_OPTION : form.department
+    || (form.department && !departmentOptions.includes(canonicalVenueDepartment(form.department)))
+  const selectValue = currentIsCustom ? CUSTOM_DEPARTMENT_OPTION : canonicalVenueDepartment(form.department)
 
   return (
     <div ref={sectionRef}>
@@ -93,16 +91,9 @@ export function WorkspacePositionsSection({
                   }
                 }}
               >
-                {POSITION_DEPARTMENTS.map((department) => (
+                {departmentOptions.map((department) => (
                   <option key={department} value={department}>{t(department)}</option>
                 ))}
-                {customDepartments.length > 0 ? (
-                  <optgroup label={t("Custom departments")}>
-                    {customDepartments.map((department) => (
-                      <option key={department} value={department}>{department}</option>
-                    ))}
-                  </optgroup>
-                ) : null}
                 <option value={CUSTOM_DEPARTMENT_OPTION}>+ {t("Custom department")}</option>
               </select>
             </label>
@@ -152,7 +143,7 @@ export function WorkspacePositionsSection({
                 <article key={position.id} className="position-row" data-settings-row={position.id}>
                   <div>
                     <strong>{position.name}</strong>
-                    <p>{t(position.department)}</p>
+                    <p>{t(canonicalVenueDepartment(position.department))}</p>
                     {usage > 0 ? <small>{t("Used by {{count}} employee", { count: usage })}</small> : null}
                   </div>
                   <div className="action-group">

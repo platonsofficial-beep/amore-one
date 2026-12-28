@@ -30,7 +30,7 @@ const ROSTER = [
 
 describe('People department filter chips', () => {
   it('keeps the existing People filter chip values', () => {
-    expect(DEPARTMENT_FILTERS).toEqual(['All', 'Bar', 'Service', 'Kitchen', 'Management'])
+    expect(DEPARTMENT_FILTERS).toEqual(['All', 'Bar', 'Service', 'Kitchen', 'Management', 'Host'])
   })
 
   it('counts and lists only departments that have staff', () => {

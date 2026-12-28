@@ -31,7 +31,7 @@ describe('template department picker', () => {
     const app = readFileSync('src/App.jsx', 'utf8')
     expect(app).toContain('listWorkspaceDepartments(activeWorkspaceId)')
     expect(app).toContain('schedule-template-department-chip')
-    expect(app).toContain("'Bar', 'Service', 'Kitchen', 'Housekeeping'")
+    expect(app).toContain('buildVenueDepartmentNames(venueDepartmentNames, getUniqueTemplateAreas(shiftTemplates))')
   })
 })
 

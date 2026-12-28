@@ -17,6 +17,7 @@ import {
   isResolvedEmployeeOnLeaveToday,
 } from '../../lib/employeeTodayStatusPresentation'
 import { findDepartment } from '../../lib/venueCatalogTemplates'
+import { canonicalVenueDepartment, venueDepartmentsMatch, VENUE_DEPARTMENT_PRESETS } from '../../lib/venueDepartments'
 import { isEmployeeDisabled } from '../../services/staffService'
 import {
   formatEmployeeSalaryDisplay,
@@ -26,7 +27,7 @@ import {
 import { translateKnownLabel, translatePlaceLabel } from '../../lib/areaLabels'
 import { t } from '../../i18n/i18n'
 
-export const DEPARTMENT_FILTERS = ['All', 'Bar', 'Service', 'Kitchen', 'Management']
+export const DEPARTMENT_FILTERS = ['All', ...VENUE_DEPARTMENT_PRESETS.filter((d) => d !== 'Other')]
 export const DISABLED_PEOPLE_FILTER = 'Disabled'
 
 // Disabled people only show under the "Disabled" chip; every other chip
@@ -44,6 +45,7 @@ export function employeeMatchesPeopleFilter(employee, activeFilter) {
  */
 export function employeeMatchesPeopleDepartmentFilter(department, activeFilter) {
   if (activeFilter === 'All') return true
+  if (venueDepartmentsMatch(department, activeFilter)) return true
 
   const filterDepartment = findDepartment(activeFilter)
   if (!filterDepartment) {
@@ -138,10 +140,11 @@ export function buildPeopleDepartmentFilters(employeeList = []) {
       return
     }
 
-    const key = raw.toLowerCase()
+    const name = canonicalVenueDepartment(raw)
+    const key = name.toLowerCase()
     if (extraSeen.has(key)) return
     extraSeen.add(key)
-    extras.push(raw)
+    extras.push(name)
   })
 
   return [

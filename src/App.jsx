@@ -24,6 +24,7 @@ import { getDisabledEmployeeKey, setDisabledEmployeeIds } from './lib/removedEmp
 import { updateMembershipDisplayName } from './services/membershipService'
 import { createShift, deleteShift, getShifts, updateShift } from './services/scheduleService'
 import { listWorkspaceDepartments } from './services/workspaceDepartmentService'
+import { buildVenueDepartmentNames, canonicalVenueDepartment, venueDepartmentsMatch } from './lib/venueDepartments'
 import { createShiftTemplate, deleteShiftTemplate, getShiftTemplates, moveShiftTemplatesByDrag, reorderShiftTemplates, sortShiftTemplates, updateShiftTemplate, archiveShiftTemplate, getShiftCountForTemplate, didUseLegacyShiftTemplateSchema } from './services/shiftTemplateService'
 import { getScheduleCapacities, upsertScheduleCapacity, deleteScheduleCapacitiesForDates, copyScheduleCapacitiesForWeek, applyScheduleCapacitiesForWeek, applyMinimumCapacitiesFromShifts } from './services/scheduleCapacityService'
 import { draftMatchesPublishedSnapshot } from './services/publishedShiftService'
@@ -1538,18 +1539,11 @@ const EMPLOYEE_DATE_PICKER_WIDTH = 300
 
 const EMPLOYEE_CATALOG_VENUE_TYPE = 'restaurant'
 
-function buildEmployeeCatalogDepartmentOptions(currentDepartment) {
-  const catalogDepartments = getDepartmentsForVenueType(EMPLOYEE_CATALOG_VENUE_TYPE)
-  const catalogOptions = catalogDepartments.map((entry) => ({
-    key: entry.key,
-    label: entry.label,
-    aliases: entry.aliases,
-  }))
-
-  return preserveLegacyCatalogOption(currentDepartment, catalogOptions).map((entry) => ({
-    value: entry.label,
-    label: entry.label,
-  }))
+function buildEmployeeCatalogDepartmentOptions(currentDepartment, venueDepartmentNames = []) {
+  // Same department list as setup positions (Platon 2026-12-28): the
+  // venue's departments, short names — not a separate catalog list.
+  const names = buildVenueDepartmentNames(venueDepartmentNames, [currentDepartment])
+  return names.map((name) => ({ value: name, label: t(name) }))
 }
 
 function buildEmployeeCatalogPrimaryPositionOptions(department, primaryPosition) {
@@ -1591,6 +1585,7 @@ function getEmployeePrimaryPositionDepartmentMismatch(department, primaryPositio
 
 function employeeDepartmentOptionValuesMatch(left, right) {
   if (left === right) return true
+  if (venueDepartmentsMatch(left, right)) return true
 
   const leftEntry = findDepartment(left)
   const rightEntry = findDepartment(right)
@@ -2908,7 +2903,7 @@ function buildEmployeeForm(employee = null) {
     salary: employee?.salary ?? '',
     annualLeaveDays: employee?.annualLeaveDays ?? '',
     weeklyHours: employee?.weeklyHours ?? '',
-    department: employee?.department ?? 'Service',
+    department: canonicalVenueDepartment(employee?.department) || 'Service',
     shift: normalizeProfileShift(employee?.shift),
     status: isEmployeeDisabled(employee) ? 'Disabled' : (employee?.status ?? 'Working'),
     emergencyContact: employee?.emergencyContact ?? '',
@@ -15603,7 +15598,7 @@ function App() {
   const [editingShift, setEditingShift] = useState(null)
   const [shiftTemplates, setShiftTemplates] = useState([])
   const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false)
-  const [templateDepartments, setTemplateDepartments] = useState([])
+  const [venueDepartmentRows, setVenueDepartmentRows] = useState([])
   const [editingTemplate, setEditingTemplate] = useState(null)
   const [templateForm, setTemplateForm] = useState(() => buildTemplateForm())
   const [isSavingTemplate, setIsSavingTemplate] = useState(false)
@@ -16088,14 +16083,21 @@ function App() {
     [workspace, membership],
   )
 
+  // The venue's own departments (workspace_departments), loaded once per
+  // venue so employee, positions, setup and templates share one list.
   useEffect(() => {
-    if (!isTemplateModalOpen || !activeWorkspaceId) return
+    if (!activeWorkspaceId) { setVenueDepartmentRows([]); return undefined }
     let cancelled = false
     listWorkspaceDepartments(activeWorkspaceId)
-      .then((result) => { if (!cancelled) setTemplateDepartments((result?.departments ?? []).filter((d) => d.active !== false).map((d) => d.name).filter(Boolean)) })
+      .then((result) => { if (!cancelled) setVenueDepartmentRows((result?.departments ?? []).filter((d) => d.active !== false)) })
       .catch(() => {})
     return () => { cancelled = true }
-  }, [isTemplateModalOpen, activeWorkspaceId])
+  }, [activeWorkspaceId, isTemplateModalOpen])
+
+  const venueDepartmentNames = useMemo(
+    () => buildVenueDepartmentNames(venueDepartmentRows, positions, employees),
+    [venueDepartmentRows, positions, employees],
+  )
 
   const visibleWorkspaceLoadError = useMemo(() => {
     if (!shouldShowWorkspaceLoadError({
@@ -18273,20 +18275,12 @@ function App() {
     suppliersLoadFailed,
   ])
 
-  const workspaceVenueSetupProps = useMemo(() => {
-    const positionDepartments = Array.from(new Set(
-      positions.map((position) => `${position.department ?? ''}`.trim()).filter(Boolean),
-    )).sort((left, right) => left.localeCompare(right))
-
-    return {
-      staffDepartments: positionDepartments.length > 0
-        ? positionDepartments
-        : ['Bar', 'Service', 'Kitchen', 'Management'],
-      scheduleAreas: scheduleAreaOptions,
-      reservationAreas: DEFAULT_RESTAURANT_AREAS.map((area) => area.label),
-      taskBoards: TASK_PRESET_DEPARTMENTS.map((department) => department.label),
-    }
-  }, [positions])
+  const workspaceVenueSetupProps = useMemo(() => ({
+    staffDepartments: venueDepartmentNames,
+    scheduleAreas: scheduleAreaOptions,
+    reservationAreas: DEFAULT_RESTAURANT_AREAS.map((area) => area.label),
+    taskBoards: TASK_PRESET_DEPARTMENTS.map((department) => department.label),
+  }), [venueDepartmentNames])
 
   useEffect(() => {
     if (activeView !== 'today') return undefined
@@ -19461,8 +19455,8 @@ function App() {
   const employeePositionOptions = useMemo(() => buildEmployeePositionOptions(positions), [positions])
 
   const employeeCatalogDepartmentOptions = useMemo(
-    () => buildEmployeeCatalogDepartmentOptions(employeeForm.department),
-    [employeeForm.department],
+    () => buildEmployeeCatalogDepartmentOptions(employeeForm.department, venueDepartmentNames),
+    [employeeForm.department, venueDepartmentNames],
   )
 
   const employeeCatalogPrimaryPositionOptions = useMemo(
@@ -19772,7 +19766,7 @@ function App() {
       if (editingPositionId) {
         const updatedPosition = await updatePosition(activeWorkspaceId, editingPositionId, {
           name: positionForm.name.trim(),
-          department: positionForm.department,
+          department: canonicalVenueDepartment(positionForm.department) || 'Other',
         })
         setPositions((current) => current
           .map((position) => (position.id === updatedPosition.id ? updatedPosition : position))
@@ -19781,7 +19775,7 @@ function App() {
       } else {
         const createdPosition = await createPosition(activeWorkspaceId, {
           name: positionForm.name.trim(),
-          department: positionForm.department,
+          department: canonicalVenueDepartment(positionForm.department) || 'Other',
           sortOrder: positions.length + 1,
         })
         setPositions((current) => [...current, createdPosition]
@@ -21036,7 +21030,7 @@ function App() {
     try {
       await createPosition(activeWorkspaceId, {
         name: customName,
-        department: employeeForm.department || inferPositionDepartment(customName),
+        department: canonicalVenueDepartment(employeeForm.department) || inferPositionDepartment(customName),
         sortOrder: positions.length + 1,
       })
       await refreshPositions()
@@ -21296,7 +21290,7 @@ function App() {
       }),
       shift: employeeForm.shift,
       status: statusPlan.payloadStatus,
-      department: employeeForm.department,
+      department: canonicalVenueDepartment(employeeForm.department),
     }
 
     try {
@@ -27614,6 +27608,7 @@ function App() {
             }}
             positionsProps={{
               positions,
+              departments: venueDepartmentNames,
               isLoading: isPositionsLoading,
               noticeMessage: positionsNotice,
               form: positionForm,
@@ -28862,7 +28857,7 @@ function App() {
                     <span>{t("Department")}</span>
                     <small className="field-helper">{t("Which department is this template for?")}</small>
                     <div className="schedule-template-department-chips">
-                      {[...new Set([...templateDepartments, ...getUniqueTemplateAreas(shiftTemplates), 'Bar', 'Service', 'Kitchen', 'Housekeeping'])].map((department) => {
+                      {buildVenueDepartmentNames(venueDepartmentNames, getUniqueTemplateAreas(shiftTemplates)).map((department) => {
                         const selected = resolveTemplateDefaultArea(templateForm, shiftTemplates).toLowerCase() === department.toLowerCase()
                         return (
                           <button
