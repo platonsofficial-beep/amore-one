@@ -2925,6 +2925,18 @@ function formatScheduleHeaderWeekRange(days) {
   return `${formatDay(days[0].key)} – ${formatDay(days[days.length - 1].key)}`
 }
 
+function formatShiftActionsDate(dateKey) {
+  const normalized = `${dateKey ?? ''}`.trim()
+  if (!normalized) return ''
+  const date = parseLocalDate(normalized)
+  if (Number.isNaN(date.getTime())) return normalized
+  return date.toLocaleDateString(uiLocale('en-US'), {
+    weekday: 'long',
+    month: 'short',
+    day: 'numeric',
+  })
+}
+
 function ScheduleCollapsibleSection({ eyebrow, title, meta, children, className = '' }) {
   return (
     <details className={`schedule-collapsible panel staff-panel ${className}`.trim()}>
@@ -3088,6 +3100,7 @@ function ScheduleView({
   const [capacityDraftMap, setCapacityDraftMap] = useState({})
   const [capacityCustomValue, setCapacityCustomValue] = useState('')
   const [editingAssignmentShift, setEditingAssignmentShift] = useState(null)
+  const [shiftActionsContext, setShiftActionsContext] = useState(null)
   const [shiftPendingDelete, setShiftPendingDelete] = useState(null)
   const [isSaveWeekTemplateModalOpen, setIsSaveWeekTemplateModalOpen] = useState(false)
   const [saveWeekTemplateName, setSaveWeekTemplateName] = useState('')
@@ -5305,15 +5318,22 @@ function ScheduleView({
     }
   }
 
-  const handleOpenAssignmentActions = (shift) => {
+  const handleOpenAssignmentActions = (shift, template = null, day = null) => {
     if (!canEditSchedule) return
     setAssignmentError('')
+    setShiftActionsContext({
+      templateName: `${template?.name ?? ''}`.trim(),
+      templateStartTime: template?.startTime ?? '',
+      templateEndTime: template?.endTime ?? '',
+      dateKey: day?.key ?? shift?.date ?? '',
+    })
     setEditingAssignmentShift(shift)
   }
 
   const handleCloseAssignmentActions = () => {
     setAssignmentError('')
     setEditingAssignmentShift(null)
+    setShiftActionsContext(null)
   }
 
   const handleQuickEditShift = () => {
@@ -6631,7 +6651,7 @@ function ScheduleView({
                                     onDragEnd={handleDragEnd}
                                     onClick={(event) => {
                                       event.stopPropagation()
-                                      handleOpenAssignmentActions(shift)
+                                      handleOpenAssignmentActions(shift, row.template, cell.day)
                                     }}
                                     title={[
                                       employeeName,
@@ -7918,10 +7938,27 @@ function ScheduleView({
       {editingAssignmentShift ? (
         <div className="employee-modal-backdrop">
           <div className="employee-modal blend-quick-actions-popover" onClick={(event) => event.stopPropagation()}>
-            <div className="drawer-header">
+            <div className="drawer-header shift-actions-header">
               <div>
                 <p className="eyebrow">{t("Quick actions")}</p>
-                <h3>{t("Shift actions")}</h3>
+                <h3>{editingAssignmentShift.employees?.full_name || editingAssignmentShift.employeeName || editingAssignmentShift.employeeRecord?.name || t("Unassigned")}</h3>
+                <p className="shift-actions-meta">
+                  {[
+                    formatShiftActionsDate(shiftActionsContext?.dateKey || editingAssignmentShift.date),
+                    formatTimeRange24(
+                      editingAssignmentShift.startTime || shiftActionsContext?.templateStartTime,
+                      editingAssignmentShift.endTime || shiftActionsContext?.templateEndTime,
+                      '–',
+                    ),
+                    formatScheduleShiftDisplayName(
+                      shiftActionsContext?.templateName
+                      || scheduleGridTemplates.find((template) => resolveShiftTemplateId(template) === resolveShiftTemplateId(editingAssignmentShift))?.name
+                      || editingAssignmentShift.shiftTemplateName
+                      || editingAssignmentShift.templateName
+                      || t("Shift"),
+                    ),
+                  ].filter(Boolean).join(' · ')}
+                </p>
               </div>
               <button type="button" className="icon-btn" onClick={handleCloseAssignmentActions}>✕</button>
             </div>

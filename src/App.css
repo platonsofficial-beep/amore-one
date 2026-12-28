@@ -24581,6 +24581,23 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
   padding: 18px;
 }
 
+.shift-actions-header {
+  align-items: flex-start;
+}
+
+.shift-actions-header h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.shift-actions-meta {
+  margin: 6px 0 0;
+  color: var(--one-text-muted);
+  font-size: 0.85rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
 .quick-actions-list {
   display: flex;
   flex-direction: column;
