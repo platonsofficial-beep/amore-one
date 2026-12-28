@@ -581,24 +581,6 @@ function coachTargets(step) {
   return [step.target, step.fallbackTarget].filter(Boolean)
 }
 
-const DETAILS_SEEN_KEY = 'one.setupCoach.detailsSeen'
-
-function detailsAlreadySeen() {
-  try {
-    return localStorage.getItem(DETAILS_SEEN_KEY) === '1'
-  } catch {
-    return false
-  }
-}
-
-function rememberDetailsSeen() {
-  try {
-    localStorage.setItem(DETAILS_SEEN_KEY, '1')
-  } catch {
-    // Private mode can block storage. The description still opens this visit.
-  }
-}
-
 function keyboardCoversDock() {
   const viewport = window.visualViewport
   if (!viewport) return false
@@ -656,16 +638,14 @@ function SetupDock({
   showNext,
 }) {
   const dockRef = useRef(null)
-  const [detailsOpen, setDetailsOpen] = useState(false)
+  // Platon (2026-12-28): every page/step opens with his instructions
+  // already expanded, as if the i button was pressed. He can still
+  // collapse them; the next step opens them again.
+  const [detailsOpen, setDetailsOpen] = useState(true)
   const [keyboard, setKeyboard] = useState(false)
 
-  useEffect(function openSpeechFirstTimeOnly() {
-    if (detailsAlreadySeen()) {
-      setDetailsOpen(false)
-      return
-    }
+  useEffect(function openSpeechOnEveryStep() {
     setDetailsOpen(true)
-    rememberDetailsSeen()
   }, [step.id])
 
   useEffect(function watchKeyboard() {

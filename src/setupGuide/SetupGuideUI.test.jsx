@@ -94,6 +94,34 @@ describe('Platon guide walk', () => {
     expect(readSetupProgress(USER, VENUE, localStorage).visitedStepIds).toContain('venue')
   })
 
+  it('opens the instructions expanded on every step, even after collapsing', () => {
+    // Old "seen once" flag must not keep them closed any more.
+    localStorage.setItem('one.setupCoach.detailsSeen', '1')
+    writeSetupProgress(USER, VENUE, {
+      walking: true,
+      visitedStepIds: ['welcome'],
+    }, localStorage)
+    render(createElement(SetupGuideCoachHost, {
+      role: 'owner',
+      userId: USER,
+      workspaceId: VENUE,
+      profile: { businessName: 'Amore' },
+      tutorialOn: true,
+      onOpenStep: vi.fn(),
+    }))
+    const info = () => document.querySelector('.setup-guide-dock-info')
+    expect(info().getAttribute('aria-expanded')).toBe('true')
+    expect(document.querySelector('.setup-guide-dock p')?.textContent).toBeTruthy()
+
+    click(info())
+    expect(info().getAttribute('aria-expanded')).toBe('false')
+
+    click(buttonByText('Next'))
+    expect(dockTitle()).toBe('Your departments')
+    expect(info().getAttribute('aria-expanded')).toBe('true')
+    expect(document.querySelector('.setup-guide-dock p')?.textContent).toBeTruthy()
+  })
+
   it('stays closed after skip/dismiss on remount, screen guide included', () => {
     writeSetupProgress(USER, VENUE, {
       skipped: true,
