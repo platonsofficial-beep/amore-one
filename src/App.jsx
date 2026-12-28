@@ -3141,6 +3141,8 @@ function ScheduleView({
   const [publishError, setPublishError] = useState('')
   const [isScheduleMoreMenuOpen, setIsScheduleMoreMenuOpen] = useState(false)
   const scheduleMoreMenuRef = useRef(null)
+  const [isScheduleAddMenuOpen, setIsScheduleAddMenuOpen] = useState(false)
+  const scheduleAddMenuRef = useRef(null)
   const scheduleTemplatesPanelRef = useRef(null)
   const [availabilityRevision, setAvailabilityRevision] = useState(0)
   const [availabilityEditor, setAvailabilityEditor] = useState(null)
@@ -3261,9 +3263,10 @@ function ScheduleView({
     return installTemplatesPanelScrollLock(scheduleTemplatesPanelRef.current)
   }, [isShiftTemplatesOpen])
   useEscapeToClose(() => setIsScheduleMoreMenuOpen(false), { enabled: isScheduleMoreMenuOpen && !isShiftTemplatesOpen })
+  useEscapeToClose(() => setIsScheduleAddMenuOpen(false), { enabled: isScheduleAddMenuOpen && !isShiftTemplatesOpen })
 
   useEffect(() => {
-    if (!isScheduleMoreMenuOpen && !isShiftTemplatesOpen) return undefined
+    if (!isScheduleMoreMenuOpen && !isScheduleAddMenuOpen && !isShiftTemplatesOpen) return undefined
 
     const handlePointerDown = (event) => {
       const target = event.target
@@ -3271,6 +3274,10 @@ function ScheduleView({
 
       if (isScheduleMoreMenuOpen && scheduleMoreMenuRef.current && !scheduleMoreMenuRef.current.contains(target)) {
         setIsScheduleMoreMenuOpen(false)
+      }
+
+      if (isScheduleAddMenuOpen && scheduleAddMenuRef.current && !scheduleAddMenuRef.current.contains(target)) {
+        setIsScheduleAddMenuOpen(false)
       }
 
       if (isShiftTemplatesOpen && scheduleTemplatesPanelRef.current && !scheduleTemplatesPanelRef.current.contains(target)) {
@@ -3281,7 +3288,7 @@ function ScheduleView({
 
     document.addEventListener('pointerdown', handlePointerDown)
     return () => document.removeEventListener('pointerdown', handlePointerDown)
-  }, [isScheduleMoreMenuOpen, isShiftTemplatesOpen])
+  }, [isScheduleMoreMenuOpen, isScheduleAddMenuOpen, isShiftTemplatesOpen])
 
   useEscapeToClose(() => {
     setDayActionMenuKey(null)
@@ -6022,11 +6029,33 @@ function ScheduleView({
         </span>
 
         {canEditSchedule ? (
+        <div ref={scheduleAddMenuRef} className="schedule-more-menu schedule-add-menu schedule-header-control-surface" onClick={(event) => event.stopPropagation()}>
+          <button
+            type="button"
+            className="ghost-btn schedule-more-menu-btn schedule-add-menu-btn schedule-header-tertiary-btn"
+            onClick={() => { setIsScheduleMoreMenuOpen(false); setIsScheduleAddMenuOpen((current) => !current) }}
+            aria-expanded={isScheduleAddMenuOpen}
+            aria-haspopup="menu"
+            aria-label={t("New template or shift")}
+            title={t("New template or shift")}
+          >
+            +
+          </button>
+          {isScheduleAddMenuOpen ? (
+            <div className="template-card-menu schedule-more-menu-dropdown schedule-add-menu-dropdown" role="menu">
+              <button type="button" className="template-card-menu-item" role="menuitem" onClick={() => { setIsScheduleAddMenuOpen(false); handleCreateShiftTemplateFromPanel() }} disabled={isSaving}>{t("New template")}</button>
+              <button type="button" className="template-card-menu-item" role="menuitem" onClick={() => { setIsScheduleAddMenuOpen(false); handleOpenAddShiftForDate(selectedDate) }} disabled={isSaving}>{t("New shift")}</button>
+            </div>
+          ) : null}
+        </div>
+        ) : null}
+
+        {canEditSchedule ? (
         <div ref={scheduleMoreMenuRef} className="schedule-more-menu schedule-header-control-surface" onClick={(event) => event.stopPropagation()}>
           <button
             type="button"
             className="ghost-btn schedule-more-menu-btn schedule-header-tertiary-btn"
-            onClick={() => setIsScheduleMoreMenuOpen((current) => !current)}
+            onClick={() => { setIsScheduleAddMenuOpen(false); setIsScheduleMoreMenuOpen((current) => !current) }}
             aria-expanded={isScheduleMoreMenuOpen}
             aria-haspopup="menu"
           >
@@ -6034,7 +6063,6 @@ function ScheduleView({
           </button>
           {isScheduleMoreMenuOpen ? (
             <div className="template-card-menu schedule-more-menu-dropdown" role="menu">
-              <button type="button" className="template-card-menu-item" role="menuitem" onClick={() => { setIsScheduleMoreMenuOpen(false); handleOpenAddShiftForDate(selectedDate) }} disabled={isSaving}>{t("Add Shift")}</button>
               <button type="button" className="template-card-menu-item" role="menuitem" onClick={() => { setIsScheduleMoreMenuOpen(false); handleOpenSaveWeekTemplateModal() }} disabled={isSaving}>{t("Save as weekly template")}</button>
               {selectedWeeklyTemplateId ? (
                 <>
@@ -6088,7 +6116,7 @@ function ScheduleView({
   )
 
   return (
-    <section className={scheduleWorkspaceClassName} onClick={() => { setCapacityPickerKey(''); setDayActionMenuKey(null); setCellActionMenuKey(''); setIsScheduleMoreMenuOpen(false); setTemplateActionMenuId(null) }}>
+    <section className={scheduleWorkspaceClassName} onClick={() => { setCapacityPickerKey(''); setDayActionMenuKey(null); setCellActionMenuKey(''); setIsScheduleMoreMenuOpen(false); setIsScheduleAddMenuOpen(false); setTemplateActionMenuId(null) }}>
       {scheduleHeader}
 
       {shouldShowScheduleDraftChangesBanner({

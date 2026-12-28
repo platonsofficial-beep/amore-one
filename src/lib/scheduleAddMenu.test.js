@@ -1,0 +1,23 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+const appSource = readFileSync(resolve(process.cwd(), 'src/App.jsx'), 'utf8')
+
+describe('schedule toolbar + menu', () => {
+  it('puts a + button beside More with New template and New shift', () => {
+    const addMenu = appSource.indexOf('schedule-add-menu-btn')
+    const moreMenu = appSource.indexOf("t('More ▾')")
+    expect(addMenu).toBeGreaterThan(-1)
+    expect(moreMenu).toBeGreaterThan(addMenu)
+    expect(appSource).toContain('handleCreateShiftTemplateFromPanel() }} disabled={isSaving}>{t("New template")}')
+    expect(appSource).toContain('handleOpenAddShiftForDate(selectedDate) }} disabled={isSaving}>{t("New shift")}')
+  })
+
+  it('keeps week actions in More, not Add Shift', () => {
+    expect(appSource).not.toContain('>{t("Add Shift")}</button>')
+    expect(appSource).toContain('{t("Copy Week")}')
+    expect(appSource).toContain('{t("Clear Week")}')
+    expect(appSource).toContain('{t("Save as weekly template")}')
+  })
+})

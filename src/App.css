@@ -19354,6 +19354,20 @@ a.ghost-btn.reservation-call-link {
   background: transparent;
 }
 
+.schedule-add-menu-btn {
+  min-width: 44px;
+  font-size: 1.3rem;
+  line-height: 1;
+  font-weight: 600;
+  color: var(--one-gold);
+  border-color: var(--one-gold-a24);
+  background: var(--one-gold-a08);
+}
+
+.schedule-add-menu-dropdown {
+  min-width: 190px;
+}
+
 .schedule-collapsible {
   margin: 0;
   overflow: hidden;
