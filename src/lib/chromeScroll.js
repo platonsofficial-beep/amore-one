@@ -9,7 +9,7 @@ const IGNORED = '[role="dialog"], .mobile-sheet-backdrop, .chat-sheet-backdrop, 
 export function nextChromeHidden({ hidden, lastY, y, maxY }) {
   if (y <= 24) return false
   const delta = y - lastY
-  if (delta > 24 && y > 64) return true
+  if (delta > 16 && y > 32) return true
   // At the very bottom the iPhone bounce sends small upward deltas;
   // chrome must not reappear there and cover the last row. Only a
   // deliberate scroll up (Platon 2026-12-27) brings it back.
@@ -30,7 +30,10 @@ function isPageScroller(target, win) {
   // (Platon 2026-12-28). Landscape uses a lower floor, same behaviour.
   const landscape = (win.innerWidth || 0) > (win.innerHeight || 0)
   const minHeight = landscape ? 110 : 200
-  return target.clientHeight >= minHeight && target.scrollHeight > target.clientHeight + 60
+  // Portrait schedule with a few shifts overflows by only a few dozen
+  // px behind the guide card; +60 meant it never counted as a page
+  // scroller and the card never left (Platon 2026-12-28).
+  return target.clientHeight >= minHeight && target.scrollHeight > target.clientHeight + 8
 }
 
 export function installChromeScrollVisibility(win = window) {
@@ -54,7 +57,7 @@ export function installChromeScrollVisibility(win = window) {
     if (previous === undefined) { lastY.set(key, y); if (y <= 24) apply(false); return }
     // Anchor only moves after 24px, so many small iOS scroll events
     // accumulate instead of each being too small to count.
-    if (Math.abs(y - previous) > 24 || y <= 24) {
+    if (Math.abs(y - previous) > 16 || y <= 24) {
       apply(nextChromeHidden({ hidden, lastY: previous, y, maxY }))
       lastY.set(key, y)
     }
@@ -104,11 +107,35 @@ export function installChromeScrollVisibility(win = window) {
       win.requestAnimationFrame(() => win.requestAnimationFrame(reset))
     } else reset()
   }
+  // A short portrait page may have almost nowhere to scroll, so no
+  // scroll event ever fires and the guide card stays over the last
+  // rows. The swipe itself is the intent: finger up hides the card,
+  // finger down brings it back (Platon 2026-12-28).
+  let touchY = null
+  const onTouchStart = (event) => {
+    touchY = event.target?.closest?.(`${IGNORED}, .setup-guide-dock, .mobile-bottom-nav, .venue-wizard-bar`) ? null : (event.touches?.[0]?.clientY ?? null)
+  }
+  const onTouchMove = (event) => {
+    if (touchY === null) return
+    const y = event.touches?.[0]?.clientY
+    if (typeof y !== 'number') return
+    if (touchY - y > 48) { apply(true); touchY = y }
+    else if (y - touchY > 48) { apply(false); touchY = y }
+  }
+  const onTouchEnd = () => { touchY = null }
+  doc.addEventListener('touchstart', onTouchStart, { capture: true, passive: true })
+  doc.addEventListener('touchmove', onTouchMove, { capture: true, passive: true })
+  doc.addEventListener('touchend', onTouchEnd, { capture: true, passive: true })
+  doc.addEventListener('touchcancel', onTouchEnd, { capture: true, passive: true })
   doc.addEventListener('scroll', onScroll, { capture: true, passive: true })
   doc.addEventListener('click', onClick, { capture: true })
   win.addEventListener?.('resize', onResize)
   win.addEventListener?.('orientationchange', onResize)
   return () => {
+    doc.removeEventListener('touchstart', onTouchStart, { capture: true })
+    doc.removeEventListener('touchmove', onTouchMove, { capture: true })
+    doc.removeEventListener('touchend', onTouchEnd, { capture: true })
+    doc.removeEventListener('touchcancel', onTouchEnd, { capture: true })
     doc.removeEventListener('scroll', onScroll, { capture: true })
     doc.removeEventListener('click', onClick, { capture: true })
     win.removeEventListener?.('resize', onResize)

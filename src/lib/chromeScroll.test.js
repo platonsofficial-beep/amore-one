@@ -10,7 +10,7 @@ describe('chrome scroll visibility', () => {
     expect(nextChromeHidden({ hidden: false, lastY: 100, y: 160 })).toBe(true)
     expect(nextChromeHidden({ hidden: true, lastY: 160, y: 100 })).toBe(false)
     expect(nextChromeHidden({ hidden: true, lastY: 100, y: 10 })).toBe(false)
-    expect(nextChromeHidden({ hidden: false, lastY: 10, y: 40 })).toBe(false)
+    expect(nextChromeHidden({ hidden: false, lastY: 10, y: 40 })).toBe(true) // short pages hide early
     // Bottom bounce must not bring chrome back over the last row.
     expect(nextChromeHidden({ hidden: true, lastY: 1000, y: 998, maxY: 1000 })).toBe(true)
     expect(nextChromeHidden({ hidden: true, lastY: 1000, y: 960, maxY: 1000 })).toBe(true)
@@ -73,6 +73,26 @@ describe('chrome scroll visibility', () => {
     // reserved, not the bottom nav the dock sits above.
     expect(guideCss).toContain('padding-bottom: calc(var(--one-mobile-bottom-inset, 0px) + var(--setup-dock-space, 96px) + 8px);')
     expect(guideCss).not.toContain('padding-bottom: calc(8px + var(--setup-dock-space, 96px));')
+  })
+  it('short portrait page hides guide card on small scroll and on swipe', () => {
+    document.body.innerHTML = '<div class="mobile-app-content" id="s"></div><div class="setup-guide-dock"></div>'
+    const s = document.getElementById('s')
+    // Few shifts: only ~40px overflow behind the guide card.
+    Object.defineProperties(s, { clientHeight: { value: 700 }, scrollHeight: { value: 740 }, scrollTop: { value: 0, writable: true } })
+    Object.defineProperties(window, { innerWidth: { value: 393, configurable: true }, innerHeight: { value: 852, configurable: true } })
+    const off = installChromeScrollVisibility(window)
+    s.scrollTop = 10; s.dispatchEvent(new Event('scroll', { bubbles: true }))
+    s.scrollTop = 40; s.dispatchEvent(new Event('scroll', { bubbles: true }))
+    expect(document.body.classList.contains(CHROME_HIDDEN_CLASS)).toBe(true)
+    s.scrollTop = 0; s.dispatchEvent(new Event('scroll', { bubbles: true }))
+    expect(document.body.classList.contains(CHROME_HIDDEN_CLASS)).toBe(false)
+    // No scroll room at all: the swipe itself hides / shows the card.
+    const touch = (type, y) => { const e = new Event(type, { bubbles: true }); e.touches = [{ clientY: y }]; s.dispatchEvent(e) }
+    touch('touchstart', 600); touch('touchmove', 520)
+    expect(document.body.classList.contains(CHROME_HIDDEN_CLASS)).toBe(true)
+    touch('touchmove', 620)
+    expect(document.body.classList.contains(CHROME_HIDDEN_CLASS)).toBe(false)
+    off()
   })
   it('templates panel scroll does not toggle chrome', () => {
     document.body.innerHTML = '<aside class="schedule-templates-panel"><div id="s"></div></aside>'
