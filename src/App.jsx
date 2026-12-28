@@ -1965,7 +1965,7 @@ function filterEmployeePrimaryPositionPickerOptions(options, searchQuery) {
     const label = `${option?.label ?? ''}`.trim()
     const value = `${option?.value ?? ''}`.trim()
 
-    if (name) searchTokens.push(name)
+    if (name) searchTokens.push(name, translateKnownLabel(name))
     if (label) searchTokens.push(label)
     if (value) searchTokens.push(value)
 
@@ -2002,7 +2002,7 @@ function EmployeePremiumPositionField({
     [options, searchQuery],
   )
 
-  const displayLabel = `${value ?? ''}`.trim()
+  const displayLabel = translateKnownLabel(`${value ?? ''}`.trim())
 
   const setIsOpen = useCallback((nextOpen) => {
     if (nextOpen) {
@@ -2142,7 +2142,7 @@ function EmployeePremiumPositionField({
                 onMouseEnter={() => setActiveIndex(index)}
                 onClick={() => handleSelectOption(option.name)}
               >
-                {option.name}
+                {translateKnownLabel(option.name)}
               </button>
             </li>
           )) : (
@@ -2196,7 +2196,7 @@ function employeeAdditionalPositionMatchesSearch(position, searchQuery) {
   const needle = `${searchQuery ?? ''}`.trim().toLowerCase()
   if (!needle) return true
 
-  const tokens = [`${position?.label ?? ''}`.trim()]
+  const tokens = [`${position?.label ?? ''}`.trim(), translateKnownLabel(position?.label)]
   for (const alias of position?.aliases ?? []) {
     const trimmed = `${alias ?? ''}`.trim()
     if (trimmed) tokens.push(trimmed)
@@ -2363,7 +2363,7 @@ function countOtherEmployeePositionUsage(label, workspacePositionId, employees =
 function buildEmployeeAdditionalPositionClosedDisplayLabel(selectedValues, emptyLabel = 'No additional positions') {
   if (!Array.isArray(selectedValues) || selectedValues.length === 0) return t(emptyLabel)
 
-  const joined = selectedValues.join(', ')
+  const joined = selectedValues.map((name) => translateKnownLabel(name)).join(', ')
   if (joined.length <= 64) return joined
 
   return `${joined.slice(0, 61)}…`
@@ -2404,7 +2404,7 @@ function EmployeePremiumAdditionalPositionsField({
     [emptyLabel, selectedValues],
   )
 
-  const closedDisplayTitle = selectedValues.length > 0 ? selectedValues.join(', ') : undefined
+  const closedDisplayTitle = selectedValues.length > 0 ? selectedValues.map((name) => translateKnownLabel(name)).join(', ') : undefined
 
   const setIsOpen = useCallback((nextOpen) => {
     if (nextOpen) {
@@ -2580,7 +2580,7 @@ function EmployeePremiumAdditionalPositionsField({
           </h4>
           <div className="employee-premium-custom-position-remove-body">
             <p className="employee-premium-custom-position-remove-lead">
-              {t('“{{name}}” will be removed from this employee.', { name: removePending.label })}
+              {t('“{{name}}” will be removed from this employee.', { name: translateKnownLabel(removePending.label) })}
             </p>
             <p className="employee-premium-custom-position-remove-followup">
               {t("If no other employee uses this position, it will also be removed from the workspace catalog after you save this employee.")}
@@ -2642,8 +2642,8 @@ function EmployeePremiumAdditionalPositionsField({
           ) : null}
           {filteredGroups.length > 0 ? filteredGroups.map((group) => (
             <section key={group.departmentKey} className="employee-premium-additional-positions-group">
-              <h5 className="employee-premium-additional-positions-group-header">{group.departmentLabel}</h5>
-              <ul className="employee-premium-additional-positions-group-list" role="group" aria-label={group.departmentLabel}>
+              <h5 className="employee-premium-additional-positions-group-header">{t(group.departmentLabel)}</h5>
+              <ul className="employee-premium-additional-positions-group-list" role="group" aria-label={t(group.departmentLabel)}>
                 {group.positions.map((position) => {
                   const isPrimaryLocked = employeeAdditionalPositionMatchesPrimary(position, primaryPosition)
                   if (isPrimaryLocked && !employeeAdditionalSelectionIncludesPrimary(draftSelection, primaryPosition)) {
@@ -2662,7 +2662,7 @@ function EmployeePremiumAdditionalPositionsField({
                           disabled
                           aria-disabled="true"
                         >
-                          <span className="employee-premium-additional-positions-option-label">{storedLabel}</span>
+                          <span className="employee-premium-additional-positions-option-label">{translateKnownLabel(storedLabel)}</span>
                           <span className="employee-premium-additional-positions-option-meta">{t("Primary Position")}</span>
                         </button>
                       </li>
@@ -2679,7 +2679,7 @@ function EmployeePremiumAdditionalPositionsField({
                         aria-pressed={isSelected}
                         onClick={() => toggleDraftPosition(position.label)}
                       >
-                        <span className="employee-premium-additional-positions-option-label">{position.label}</span>
+                        <span className="employee-premium-additional-positions-option-label">{translateKnownLabel(position.label)}</span>
                         {position.custom ? (
                           <span className="employee-premium-additional-positions-option-meta">{t("Custom")}</span>
                         ) : null}
@@ -2688,7 +2688,7 @@ function EmployeePremiumAdditionalPositionsField({
                         <button
                           type="button"
                           className="employee-premium-additional-positions-remove-btn"
-                          aria-label={`Remove custom position ${position.label}`}
+                          aria-label={`Remove custom position ${translateKnownLabel(position.label)}`}
                           onPointerDown={(event) => event.stopPropagation()}
                           onClick={(event) => {
                             event.stopPropagation()

@@ -1,10 +1,11 @@
 import { useEscapeToClose } from '../../lib/useEscapeToClose'
 import { t } from '../../i18n/i18n'
+import { translateKnownLabel } from '../../lib/areaLabels'
 
 function resolveEmployeeLabel(employee) {
   const name = `${employee?.name ?? employee?.fullName ?? ''}`.trim() || t("Unnamed employee")
   const position = `${employee?.primaryPosition ?? employee?.position ?? ''}`.trim()
-  return position ? `${name} · ${position}` : name
+  return position ? `${name} · ${translateKnownLabel(position)}` : name
 }
 
 export function WorkspaceLinkEmployeeModal({

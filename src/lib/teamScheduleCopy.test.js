@@ -76,4 +76,16 @@ describe('team and schedule copy', () => {
     expect(block).toContain('text-overflow: unset')
     expect(block).not.toContain('text-overflow: ellipsis')
   })
+
+  it('translates stored position names in every position picker, not only the profile', () => {
+    const app = readFileSync(new URL('../App.jsx', import.meta.url), 'utf8')
+    // Primary position trigger + dropdown options (legacy stored «Υποδοχή»)
+    expect(app).toContain('translateKnownLabel(option.name)')
+    expect(app).not.toContain('>\n                {option.name}\n')
+    // Additional positions picker + closed label
+    expect(app).toContain('translateKnownLabel(position.label)')
+    expect(app).toContain('translateKnownLabel(storedLabel)')
+    const positions = readFileSync(new URL('../components/workspace/WorkspacePositionsSection.jsx', import.meta.url), 'utf8')
+    expect(positions).toContain('translateKnownLabel(position.name)')
+  })
 })

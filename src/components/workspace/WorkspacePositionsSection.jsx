@@ -5,6 +5,7 @@ import { isLoadFailureMessage } from '../../lib/userFacingLoadError'
 import { useSettingsEditorScroll } from '../../lib/settingsEditorScroll'
 import { WorkspaceSaveNotice } from './WorkspaceSaveNotice'
 import { buildVenueDepartmentNames, canonicalVenueDepartment } from '../../lib/venueDepartments'
+import { translateKnownLabel } from '../../lib/areaLabels'
 const CUSTOM_DEPARTMENT_OPTION = '__custom_department__'
 
 export function WorkspacePositionsSection({
@@ -142,7 +143,7 @@ export function WorkspacePositionsSection({
               return (
                 <article key={position.id} className="position-row" data-settings-row={position.id}>
                   <div>
-                    <strong>{position.name}</strong>
+                    <strong>{translateKnownLabel(position.name)}</strong>
                     <p>{t(canonicalVenueDepartment(position.department))}</p>
                     {usage > 0 ? <small>{t("Used by {{count}} employee", { count: usage })}</small> : null}
                   </div>
