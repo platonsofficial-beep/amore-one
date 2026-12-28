@@ -16,6 +16,7 @@ const BASE_EMPLOYEE = {
   hireDate: '2025-01-10',
   salary: '42000',
   weeklyHours: '40',
+  daysPerMonth: 22,
   phone: '+35700000000',
   email: 'alex@example.com',
   emergencyContact: 'Not provided',
@@ -103,7 +104,8 @@ describe('TeamPeopleView preferred shift', () => {
   it('keeps Preferred Shift after Weekly hours in Employment', () => {
     const { container, unmount } = renderPeopleDrawer({ shift: 'Morning' })
     const labels = Object.keys(getEmploymentFieldMap(container))
-    expect(labels).toEqual(['Start date', 'Weekly hours', 'Preferred Shift'])
+    expect(labels).toEqual(['Start date', 'Days per month',
+      'Weekly hours', 'Preferred Shift'])
     unmount()
   })
 })

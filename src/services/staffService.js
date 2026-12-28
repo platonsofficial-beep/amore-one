@@ -15,6 +15,18 @@ const EMPLOYEE_SELECT = `
 `
 
 const EMPLOYEE_NEW_POSITION_COLUMNS = ['primary_position', 'additional_positions']
+const EMPLOYEE_OPTIONAL_COLUMNS = [...EMPLOYEE_NEW_POSITION_COLUMNS, 'days_per_month']
+const EMPLOYEE_LEGACY_PUBLIC_COLUMNS = EMPLOYEE_PUBLIC_COLUMNS
+  .split(', ')
+  .filter((column) => column !== 'days_per_month')
+  .join(', ')
+const EMPLOYEE_LEGACY_SELECT = `
+  ${EMPLOYEE_LEGACY_PUBLIC_COLUMNS},
+  employee_positions(
+    position_id,
+    positions(id, name)
+  )
+`
 
 function requireWorkspaceId(workspaceId) {
   const normalizedWorkspaceId = `${workspaceId ?? ''}`.trim()
@@ -106,6 +118,7 @@ const mapEmployee = (record) => {
     annualLeaveDays: record.annual_leave_days ?? record.annualLeaveDays ?? null,
     emergencyContact: record.emergency_contact ?? record.emergencyContact ?? '',
     weeklyHours: record.weekly_hours ?? record.weeklyHours ?? '',
+    daysPerMonth: record.days_per_month ?? record.daysPerMonth ?? '',
     notes: record.notes ?? '',
     shift: record.shift ?? 'Evening',
     status: `${record.status ?? ''}`.trim() || 'Working',
@@ -162,6 +175,7 @@ const serializeEmployee = (employee) => {
     email: employee.email ?? '',
     hire_date: toDateOrNull(employee.hireDate ?? employee.hire_date),
     weekly_hours: normalizeNumericValue(employee.weeklyHours ?? employee.weekly_hours),
+    days_per_month: normalizeNumericValue(employee.daysPerMonth ?? employee.days_per_month),
     shift: employee.shift ?? 'Evening',
     status: employee.status ?? 'Working',
     department: employee.department ?? 'Service',
@@ -209,6 +223,7 @@ function stripUnsupportedPositionColumns(payload) {
   const cleaned = { ...payload }
   delete cleaned.primary_position
   delete cleaned.additional_positions
+  delete cleaned.days_per_month
   return cleaned
 }
 
@@ -355,7 +370,7 @@ export async function getEmployees(workspaceId) {
 
   const fallback = await supabase
     .from('employees')
-    .select(EMPLOYEE_PUBLIC_COLUMNS)
+    .select(isMissingColumnError(primary.error, ['days_per_month']) ? EMPLOYEE_LEGACY_SELECT : EMPLOYEE_PUBLIC_COLUMNS)
     .eq('workspace_id', normalizedWorkspaceId)
     .order('full_name', { ascending: true })
 
@@ -385,12 +400,12 @@ export async function createEmployee(workspaceId, employee) {
     .select(EMPLOYEE_PUBLIC_COLUMNS)
     .single()
 
-  if (error && isMissingColumnError(error, EMPLOYEE_NEW_POSITION_COLUMNS)) {
+  if (error && isMissingColumnError(error, EMPLOYEE_OPTIONAL_COLUMNS)) {
     const legacySerialized = stripUnsupportedPositionColumns(serialized)
     const retry = await supabase
       .from('employees')
       .insert([legacySerialized])
-      .select(EMPLOYEE_PUBLIC_COLUMNS)
+      .select(EMPLOYEE_LEGACY_PUBLIC_COLUMNS)
       .single()
 
     data = retry.data
@@ -429,14 +444,14 @@ export async function updateEmployee(workspaceId, id, employee) {
     .select(EMPLOYEE_PUBLIC_COLUMNS)
     .single()
 
-  if (error && isMissingColumnError(error, EMPLOYEE_NEW_POSITION_COLUMNS)) {
+  if (error && isMissingColumnError(error, EMPLOYEE_OPTIONAL_COLUMNS)) {
     const legacySerialized = stripUnsupportedPositionColumns(serialized)
     const retry = await supabase
       .from('employees')
       .update(legacySerialized)
       .eq('id', id)
       .eq('workspace_id', normalizedWorkspaceId)
-      .select(EMPLOYEE_PUBLIC_COLUMNS)
+      .select(EMPLOYEE_LEGACY_PUBLIC_COLUMNS)
       .single()
 
     data = retry.data

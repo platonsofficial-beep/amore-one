@@ -6176,5 +6176,9 @@
   "Workspace is required to save a weekly template.": "Χρειάζεται χώρος εργασίας για αποθήκευση εβδομαδιαίου προτύπου.",
   "Workspace is required to withdraw leave.": "Χρειάζεται χώρος εργασίας για απόσυρση άδειας.",
   "You do not have permission to edit the schedule.": "Δεν έχεις άδεια να επεξεργαστείς το πρόγραμμα.",
-  "schedule_capacity table is not ready yet.": "Η χωρητικότητα προγράμματος δεν είναι ακόμη έτοιμη."
+  "schedule_capacity table is not ready yet.": "Η χωρητικότητα προγράμματος δεν είναι ακόμη έτοιμη.",
+  "Days per month": "Μέρες τον μήνα",
+  "How many days they work in a month, e.g. 22.": "Πόσες μέρες δουλεύει τον μήνα, π.χ. 22.",
+  "For part-time staff, e.g. 20 hours a week.": "Για part-time, π.χ. 20 ώρες την εβδομάδα.",
+  "Days per month must be a number between 0 and 31, or empty.": "Οι μέρες τον μήνα θέλουν αριθμό από 0 έως 31, ή να μείνουν κενές."
 }

@@ -599,6 +599,15 @@ export function TeamPeopleView({
                   <EmployeeLeaveBalanceField workspaceId={workspaceId} employee={selectedEmployee} />
                 </EmployeeProfileDrawerField>
               ) : null}
+              <EmployeeProfileDrawerField label={t("Days per month")}>
+                {formatDrawerFieldValue(
+                  selectedEmployee.daysPerMonth === null
+                  || selectedEmployee.daysPerMonth === undefined
+                  || selectedEmployee.daysPerMonth === ''
+                    ? ''
+                    : `${selectedEmployee.daysPerMonth}`,
+                )}
+              </EmployeeProfileDrawerField>
               <EmployeeProfileDrawerField label={t("Weekly hours")}>
                 {formatEmployeeWeeklyHoursDisplay(selectedEmployee.weeklyHours)}
               </EmployeeProfileDrawerField>

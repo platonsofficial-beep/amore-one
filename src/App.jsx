@@ -2902,6 +2902,7 @@ function buildEmployeeForm(employee = null) {
     salary: employee?.salary ?? '',
     annualLeaveDays: employee?.annualLeaveDays ?? '',
     weeklyHours: employee?.weeklyHours ?? '',
+    daysPerMonth: employee?.daysPerMonth ?? '',
     department: canonicalVenueDepartment(employee?.department) || 'Service',
     shift: normalizeProfileShift(employee?.shift),
     status: isEmployeeDisabled(employee) ? 'Disabled' : (employee?.status ?? 'Working'),
@@ -19489,6 +19490,12 @@ function App() {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
   }
 
+  const isValidDaysPerMonthInput = (value) => {
+    if (value === null || value === undefined || `${value}`.trim() === '') return true
+    const parsed = Number(`${value}`.trim().replace(',', '.'))
+    return Number.isFinite(parsed) && parsed >= 0 && parsed <= 31
+  }
+
   const isNumericOrEmpty = (value) => {
     if (value === null || value === undefined || value === '') return true
     const trimmed = `${value}`.trim()
@@ -21210,6 +21217,13 @@ function App() {
       return
     }
 
+    if (!isValidDaysPerMonthInput(employeeForm.daysPerMonth)) {
+      const message = t("Days per month must be a number between 0 and 31, or empty.")
+      setSaveError(message)
+      setStaffNotice(message)
+      return
+    }
+
     const identityColorDraft = employeeForm.identityColor ?? null
     const identityColorBaseline = editingEmployee?.identityColor ?? null
     const identityColorChanged = identityColorDraft !== identityColorBaseline
@@ -21275,6 +21289,7 @@ function App() {
         isEditing: Boolean(editingEmployee),
       }),
       weeklyHours: normalizeNumericValue(employeeForm.weeklyHours),
+      daysPerMonth: normalizeNumericValue(employeeForm.daysPerMonth),
       notes: resolvePrivateTextForSave({
         formValue: employeeForm.notes,
         loadedValue: editingEmployee?.notes ?? '',
@@ -28416,8 +28431,14 @@ function App() {
                       />
                     </label>
                     <label className="form-field">
+                      <span>{t("Days per month")}</span>
+                      <input value={employeeForm.daysPerMonth} onChange={(event) => setEmployeeForm((current) => ({ ...current, daysPerMonth: event.target.value }))} placeholder={t("Days per month")} inputMode="decimal" />
+                      <small>{t("How many days they work in a month, e.g. 22.")}</small>
+                    </label>
+                    <label className="form-field">
                       <span>{t("Weekly Hours")}</span>
                       <input value={employeeForm.weeklyHours} onChange={(event) => setEmployeeForm((current) => ({ ...current, weeklyHours: event.target.value }))} placeholder={t("Weekly hours")} />
+                      <small>{t("For part-time staff, e.g. 20 hours a week.")}</small>
                     </label>
                     {canAssignManagerInviteRoleFlag ? (
                       <label className="form-field">

@@ -17,6 +17,7 @@ const EMPLOYEE = {
   hireDate: '2025-01-10',
   salary: '42000',
   weeklyHours: '40',
+  daysPerMonth: 22,
   phone: '+35700000000',
   email: 'alex@example.com',
   emergencyContact: 'Not provided',
@@ -71,6 +72,7 @@ describe('TeamPeopleView salary privacy', () => {
       'Salary',
       'Annual leave days',
       'Leave balance',
+      'Days per month',
       'Weekly hours',
       'Preferred Shift',
     ])
@@ -85,6 +87,7 @@ describe('TeamPeopleView salary privacy', () => {
 
     expect(labels).toEqual([
       'Start date',
+      'Days per month',
       'Weekly hours',
       'Preferred Shift',
     ])

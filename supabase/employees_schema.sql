@@ -16,6 +16,7 @@ create table if not exists public.employees (
   annual_leave_days numeric null,
   emergency_contact text not null default '',
   weekly_hours numeric null,
+  days_per_month numeric null,
   notes text not null default '',
   shift text not null default 'Evening',
   status text not null default 'Working',
@@ -36,6 +37,7 @@ alter table public.employees add column if not exists salary numeric;
 alter table public.employees add column if not exists annual_leave_days numeric;
 alter table public.employees add column if not exists emergency_contact text not null default '';
 alter table public.employees add column if not exists weekly_hours numeric;
+alter table public.employees add column if not exists days_per_month numeric;
 alter table public.employees add column if not exists notes text not null default '';
 alter table public.employees add column if not exists shift text not null default 'Evening';
 alter table public.employees add column if not exists status text not null default 'Working';

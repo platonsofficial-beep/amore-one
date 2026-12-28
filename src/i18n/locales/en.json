@@ -6176,5 +6176,9 @@
   "Workspace is required to save a weekly template.": "Workspace is required to save a weekly template.",
   "Workspace is required to withdraw leave.": "Workspace is required to withdraw leave.",
   "You do not have permission to edit the schedule.": "You do not have permission to edit the schedule.",
-  "schedule_capacity table is not ready yet.": "schedule_capacity table is not ready yet."
+  "schedule_capacity table is not ready yet.": "schedule_capacity table is not ready yet.",
+  "Days per month": "Days per month",
+  "How many days they work in a month, e.g. 22.": "How many days they work in a month, e.g. 22.",
+  "For part-time staff, e.g. 20 hours a week.": "For part-time staff, e.g. 20 hours a week.",
+  "Days per month must be a number between 0 and 31, or empty.": "Days per month must be a number between 0 and 31, or empty."
 }
