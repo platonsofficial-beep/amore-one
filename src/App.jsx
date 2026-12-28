@@ -6024,7 +6024,7 @@ function ScheduleView({
           onOpen={onOpenRequestLeave}
         />
 
-        <span className={`schedule-status-badge schedule-header-control-surface ${schedulePublicationBadgeState}`}>
+        <span className={`schedule-status-badge ${schedulePublicationBadgeState}`} role="status">
           {schedulePublicationLabel}
         </span>
 

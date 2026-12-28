@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const appSource = readFileSync(resolve(process.cwd(), 'src/App.jsx'), 'utf8')
+const appCss = readFileSync(resolve(process.cwd(), 'src/App.css'), 'utf8')
 
 describe('schedule toolbar + menu', () => {
   it('puts a + button beside More with New template and New shift', () => {
@@ -19,5 +20,12 @@ describe('schedule toolbar + menu', () => {
     expect(appSource).toContain('{t("Copy Week")}')
     expect(appSource).toContain('{t("Clear Week")}')
     expect(appSource).toContain('{t("Save as weekly template")}')
+  })
+
+  it('shows Draft schedule as a status pill, not a toolbar button', () => {
+    expect(appSource).toContain('className={`schedule-status-badge ${schedulePublicationBadgeState}`} role="status"')
+    expect(appSource).not.toContain('schedule-status-badge schedule-header-control-surface')
+    expect(appCss).toContain('.schedule-status-badge::before')
+    expect(appCss).not.toContain('.schedule-header .schedule-status-badge,\n.app-shell.schedule-focus-mode .schedule-staff-availability-summary')
   })
 })

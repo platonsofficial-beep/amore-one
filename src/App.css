@@ -16923,18 +16923,34 @@ a.ghost-btn.reservation-call-link {
   opacity: 0.92;
 }
 
+/* Status only, not a button: small pill with a dot, shorter than the
+   toolbar buttons beside it so nobody tries to tap it. */
 .schedule-status-badge {
   display: inline-flex;
   align-items: center;
-  padding: 0 10px;
-  border-radius: 10px;
-  font-size: 0.62rem;
+  align-self: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 3px 10px 3px 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
   font-weight: 600;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   text-transform: none;
-  border: 1px solid var(--one-overlay-06);
-  background: var(--one-overlay-02);
+  border: 1px dashed var(--one-overlay-08);
+  background: transparent;
   color: var(--one-text-subtle);
+  cursor: default;
+  user-select: none;
+}
+
+.schedule-status-badge::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
 }
 
 .schedule-header-nav-btn {
@@ -53980,7 +53996,6 @@ summary:focus-visible {
 
 .app-shell.schedule-focus-mode .schedule-header .ghost-btn,
 .app-shell.schedule-focus-mode .schedule-header .primary-btn,
-.app-shell.schedule-focus-mode .schedule-header .schedule-status-badge,
 .app-shell.schedule-focus-mode .schedule-staff-availability-summary {
   min-height: 44px;
 }
@@ -54089,12 +54104,19 @@ summary:focus-visible {
   }
 
   .schedule-focus-workspace .schedule-header .ghost-btn,
-  .schedule-focus-workspace .schedule-header .primary-btn,
-  .schedule-focus-workspace .schedule-header .schedule-status-badge {
+  .schedule-focus-workspace .schedule-header .primary-btn {
     min-height: 44px;
     height: 44px;
     padding: 0 10px;
     font-size: 0.78rem;
+  }
+
+  /* The status pill stays small beside the 44px buttons. */
+  .schedule-focus-workspace .schedule-header .schedule-status-badge {
+    min-height: 26px;
+    height: auto;
+    padding: 3px 10px 3px 8px;
+    font-size: 0.68rem;
   }
 
   .schedule-focus-workspace .schedule-header-eyebrow {
