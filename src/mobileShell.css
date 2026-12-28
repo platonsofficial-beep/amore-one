@@ -1814,7 +1814,7 @@
 .mobile-manager-command-header {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 6px;
   min-width: 0;
   padding: 0;
 }
@@ -4611,7 +4611,7 @@
   }
 
   .mobile-manager-command-center .mobile-manager-command-header {
-    gap: 0;
+    gap: 6px;
   }
 
   .mobile-manager-command-center .mobile-manager-command-greeting {

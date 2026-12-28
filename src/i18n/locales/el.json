@@ -1566,7 +1566,7 @@
   "Set up your venue": "Στήστε το μαγαζί",
   "Walk through the venue one page at a time.": "Περάστε το μαγαζί σελίδα σελίδα.",
   "You are ready. Finished steps stay ticked.": "Είστε έτοιμοι. Τα βήματα που τελειώσατε μένουν σημειωμένα.",
-  "Setup progress {{done}} of {{total}}": "{{done}} από {{total}}",
+  "{{done}} of {{total}} done": "{{done}} από {{total}} έτοιμα",
   "Skip setup": "Παράλειψη οδηγού",
   "Remind me tomorrow": "Θύμισέ μου αύριο",
   "Skip this step": "Παράλειψη βήματος",

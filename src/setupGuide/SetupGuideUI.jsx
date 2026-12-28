@@ -291,7 +291,7 @@ export function SetupGuideTodaySlot({
             : t('I take you through your real screens, one step at a time.')}
           </p>
         </div>
-        <strong className="setup-guide-count">{t('Setup progress {{done}} of {{total}}', { done: doneCount, total: setupTotal })}</strong>
+        <strong className="setup-guide-count">{t('{{done}} of {{total}} done', { done: doneCount, total: setupTotal })}</strong>
       </div>
       {steps.map((step) => (
         <button
@@ -511,7 +511,7 @@ export function SetupGuideCoachHost({
   return (
     <>
       {guideOpen && index ? (
-        <VenueWizardBar step={index} total={steps.length} />
+        <VenueWizardBar step={index} total={steps.length} done={steps.filter((step) => step.done).length} />
       ) : null}
       <SetupCoachMount
         activeId={guideOpen ? activeId : ''}
@@ -557,7 +557,7 @@ export function SetupGuideCoachHost({
   )
 }
 
-function VenueWizardBar({ step, total }) {
+function VenueWizardBar({ step, total, done = 0 }) {
   const [top, setTop] = useState(0)
   useEffect(() => {
     const banner = document.querySelector('.subscription-banner')
@@ -569,7 +569,7 @@ function VenueWizardBar({ step, total }) {
       <PlatonGuide compact />
       <span>{t('Step {{step}} of {{total}}', { step, total })}</span>
       <span className="venue-wizard-track" aria-hidden="true">
-        <span style={{ width: `${Math.round((step / total) * 100)}%` }} />
+        <span style={{ width: `${Math.round((done / total) * 100)}%` }} />
       </span>
     </div>,
     document.body,

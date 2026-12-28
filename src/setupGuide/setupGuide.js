@@ -15,7 +15,7 @@ export const STAFF_TOUR_STORAGE_PREFIX = 'one.staffTour.v1'
 export const STOCK_TOUR_STORAGE_PREFIX = 'one.stockTour.v1'
 
 export const VENUE_WIZARD_STEPS = [
-  { id: 'welcome', view: 'today', target: 'today.home', fallbackTarget: 'nav.today', info: true, titleKey: 'Hi, I am Platon', bodyKey: 'Welcome to ONE. I will help you set up your first venue, one real screen at a time. Press Next and we start with your venue.', module: 'today' },
+  { id: 'welcome', view: 'today', info: true, titleKey: 'Hi, I am Platon', bodyKey: 'Welcome to ONE. I will help you set up your first venue, one real screen at a time. Press Next and we start with your venue.', module: 'today' },
   { id: 'venue', view: 'settings', settingsSection: 'profile', target: 'setup.profile-name', titleKey: 'First, your venue', bodyKey: 'Put your venue name, logo, address, phone, email, country, time zone and currency here. The schedule and the booking page read these.', needsSettings: true, module: 'settings' },
   { id: 'team', view: 'settings', settingsSection: 'positions', target: 'setup.add-position', titleKey: 'Your departments', bodyKey: 'Add your departments, like Bar, Service, Kitchen or Housekeeping, and the jobs you roster, like Waiter. Everything later hangs off these.', needsSettings: true, module: 'settings' },
   { id: 'employees', view: 'team', teamSection: 'members', target: 'setup.invite', titleKey: 'Your people', bodyKey: 'Add your first people here and send their invite. Put each person in their department.', module: 'team' },
@@ -29,7 +29,7 @@ export const VENUE_WIZARD_STEPS = [
   { id: 'stock-suppliers', view: 'stock', stockSection: 'suppliers', target: 'stock.add-supplier', fallbackTarget: 'stock.suppliers', titleKey: 'Suppliers and products', bodyKey: 'Add your first supplier, then your products with their targets. You count in single units, always.', module: 'stock' },
   { id: 'stock-orders', view: 'stock', stockSection: 'orders', target: 'stock.orders', info: true, titleKey: 'Orders and receiving', bodyKey: 'When the back storage falls below your limit, I prepare the order. You check it, change quantities yourself, send it, and receive what really arrived.', module: 'stock' },
   { id: 'stock-count', view: 'stock', stockSection: 'count', target: 'stock.count-page', fallbackTarget: 'stock.count', info: true, titleKey: 'Transfer, count, history', bodyKey: 'Your bartender counts the shelves and transfers from the back. Counting, breakages, expiries and every movement stay in the history: who, what, from where, day and time.', module: 'stock' },
-  { id: 'finish', view: 'today', target: 'today.home', fallbackTarget: 'nav.today', info: true, titleKey: 'Your venue is ready', bodyKey: 'That is your venue, set up together. This Today screen is your home: bookings, shifts and what needs you. I am here in the guide whenever you want me again.', module: 'today' },
+  { id: 'finish', view: 'today', info: true, titleKey: 'Your venue is ready', bodyKey: 'That is your venue, set up together. This Today screen is your home: bookings, shifts and what needs you. I am here in the guide whenever you want me again.', module: 'today' },
 ]
 
 export const SETUP_STEPS = VENUE_WIZARD_STEPS

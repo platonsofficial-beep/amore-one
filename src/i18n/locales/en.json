@@ -1566,7 +1566,7 @@
   "Set up your venue": "Set up your venue",
   "Walk through the venue one page at a time.": "Walk through the venue one page at a time.",
   "You are ready. Finished steps stay ticked.": "You are ready. Finished steps stay ticked.",
-  "Setup progress {{done}} of {{total}}": "Setup progress {{done}} of {{total}}",
+  "{{done}} of {{total}} done": "{{done}} of {{total}} done",
   "Skip setup": "Skip setup",
   "Remind me tomorrow": "Remind me tomorrow",
   "Skip this step": "Skip this step",

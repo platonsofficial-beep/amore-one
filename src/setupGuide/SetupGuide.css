@@ -8,7 +8,7 @@
   gap: 12px;
   box-sizing: border-box;
   min-height: 44px;
-  padding: 8px 16px;
+  padding: calc(8px + var(--one-safe-area-top, 0px)) 16px 8px;
   background: var(--one-navy-800);
   color: var(--one-text);
   border-bottom: 1px solid var(--one-gold-line);
@@ -43,9 +43,14 @@
 
 .setup-guide-card-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
+}
+
+.setup-guide-card-heading > div {
+  flex: 1 1 180px;
+  min-width: 0;
 }
 
 .setup-guide-card h2,
@@ -495,4 +500,7 @@ body:has(.employee-modal-backdrop, .drawer-backdrop, .mobile-sheet-backdrop, .ch
 .tutorial-optin .platon-guide { align-self:center; }
 .venue-wizard-bar .platon-guide { flex-direction:row; gap:6px; }
 .venue-wizard-bar .platon-guide svg { width:30px; height:30px; }
-body:has(> .venue-wizard-bar) .app-shell { padding-top: 52px; box-sizing: border-box; }
+body:has(> .venue-wizard-bar) .app-shell { padding-top: calc(52px + var(--one-safe-area-top, 0px)); box-sizing: border-box; }
+/* The guide bar owns the top line while it walks: chat/help/bell move
+   below it instead of peeking out from under its bottom edge. */
+body:has(> .venue-wizard-bar) { --one-top-buttons-top: calc(var(--one-safe-area-top, 0px) + 64px); }
