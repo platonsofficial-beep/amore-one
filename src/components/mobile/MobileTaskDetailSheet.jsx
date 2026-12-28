@@ -60,9 +60,9 @@ function formatCompletedTimestamp(value) {
 
 function getStatusLabel(status) {
   const normalized = normalizeOperationsStatus(status)
-  if (normalized === 'completed') return 'Completed'
-  if (normalized === 'skipped') return 'Skipped'
-  return 'Pending'
+  if (normalized === 'completed') return t("Completed")
+  if (normalized === 'skipped') return t("Skipped")
+  return t("Pending")
 }
 
 export function MobileTaskDetailSheet({
@@ -221,7 +221,7 @@ export function MobileTaskDetailSheet({
                 onClick={handleClose}
                 disabled={isSaving}
               >
-                {canComplete && !isDone ? 'Cancel' : 'Close'}
+                {canComplete && !isDone ? t("Cancel") : t("Close")}
               </button>
             </div>
           </div>

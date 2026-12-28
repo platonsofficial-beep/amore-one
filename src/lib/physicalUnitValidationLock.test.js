@@ -21,6 +21,7 @@ import { resolve } from 'node:path'
 function validBaseForm(overrides = {}) {
   return {
     ...buildEmptyStockItemForm('Spirits'),
+    itemType: 'Vodka',
     name: 'Belvedere Vodka',
     currentQuantity: '18',
     minimumQuantity: '6',
@@ -110,6 +111,7 @@ describe('size separation — composites cannot be newly saved as unit', () => {
     // Soft Drink may not be valid for Beverages — use a valid type from options if needed
     const payloadReady = {
       ...buildEmptyStockItemForm('Beverages'),
+      itemType: 'Energy Drink',
       name: 'Red Bull',
       unitPreset: 'Can',
       size: '330 ml',

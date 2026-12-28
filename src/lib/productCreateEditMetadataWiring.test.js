@@ -46,6 +46,7 @@ describe('product form metadata save/load', () => {
     expect(form.packagingNote).toBe('')
     expect(validateStockItemForm({
       ...form,
+      itemType: 'Vodka',
       name: 'Belvedere Vodka',
       currentQuantity: '18',
       minimumQuantity: '6',
@@ -87,6 +88,7 @@ describe('product form metadata save/load', () => {
   it('serializes blank metadata as null', () => {
     const payload = stockFormToPayload({
       ...buildEmptyStockItemForm('Spirits'),
+      itemType: 'Vodka',
       name: 'Item',
       brand: '   ',
       size: '',

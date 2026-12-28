@@ -238,9 +238,12 @@ export function MobileManagerStockView({
   isSavingStock = false,
   onRecordMovement = null,
   onUpdateItem = null,
+  onCreateItem = null,
+  onOpenAddSupplier = null,
 }) {
   const [movementModal, setMovementModal] = useState(null)
   const [editingItem, setEditingItem] = useState(null)
+  const [isCreatingItem, setIsCreatingItem] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [categoryFilter, setCategoryFilter] = useState('All')
@@ -362,6 +365,31 @@ export function MobileManagerStockView({
           </>
         )}
       </button>
+      {/* Portrait had no way to add an item/supplier at all (only the
+          landscape dashboard/suppliers screens did), so the buttons looked
+          dead/absent on the phone. Same modals/handlers as landscape. */}
+      {typeof onCreateItem === 'function' ? (
+        <button
+          type="button"
+          className="mobile-manager-stock-quick-btn"
+          onClick={() => setIsCreatingItem(true)}
+          disabled={!isWorkspaceReady}
+          data-help="stock.add-item"
+        >
+          {t("Add item")}
+        </button>
+      ) : null}
+      {typeof onOpenAddSupplier === 'function' ? (
+        <button
+          type="button"
+          className="mobile-manager-stock-quick-btn"
+          onClick={onOpenAddSupplier}
+          disabled={!isWorkspaceReady}
+          data-help="stock.add-supplier"
+        >
+          {t("Add supplier")}
+        </button>
+      ) : null}
     </section>
   ) : null
 
@@ -545,6 +573,23 @@ export function MobileManagerStockView({
           isSaving={isSavingStock}
           onClose={() => setMovementModal(null)}
           onSubmit={onRecordMovement}
+        />
+      ) : null}
+
+      {isCreatingItem ? (
+        <StockItemFormModal
+          initialItem={null}
+          onClose={() => setIsCreatingItem(false)}
+          isSaving={isSavingStock}
+          workspaceId={workspaceId}
+          isWorkspaceReady={isWorkspaceReady}
+          suppliers={suppliers}
+          canManage={canManageStock}
+          onOpenAddSupplier={onOpenAddSupplier || undefined}
+          onSubmit={async (payload, extras) => {
+            await onCreateItem(payload, extras)
+            setIsCreatingItem(false)
+          }}
         />
       ) : null}
 

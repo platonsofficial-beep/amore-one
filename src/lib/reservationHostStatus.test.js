@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { setLocale } from '../i18n/i18n'
 import {
   canCompleteReservation,
   canMarkReservationArrived,
@@ -6,6 +7,7 @@ import {
   canSeatReservation,
   getHostReservationQuickActions,
   getHostStationStatusMenuOptions,
+  getHostStatusMeta,
 } from './reservationHostStatus'
 
 const TODAY = '2026-07-08'
@@ -85,5 +87,18 @@ describe('getHostStationStatusMenuOptions', () => {
     ])
     expect(options.find((entry) => entry.menuLabel === 'Arrived')?.status).toBe('Waiting')
     expect(options.find((entry) => entry.menuLabel === 'Seated')?.status).toBe('Checked In')
+  })
+})
+
+describe('host status labels', () => {
+  afterEach(() => setLocale('en'))
+
+  it('localizes the Pending label in Greek UI, keeping the stored id English', () => {
+    setLocale('el')
+    const meta = getHostStatusMeta('Pending')
+    expect(meta.id).toBe('Pending')
+    expect(meta.label).toBe('Εκκρεμεί')
+    setLocale('en')
+    expect(getHostStatusMeta('Pending').label).toBe('Pending')
   })
 })

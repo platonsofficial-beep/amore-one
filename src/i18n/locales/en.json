@@ -3588,6 +3588,7 @@
   "This changes the live floor for the whole team.": "This changes the live floor for the whole team.",
   "This color is not available in the ONE identity palette.": "This color is not available in the ONE identity palette.",
   "This control": "This control",
+  "A position with this name already exists in this department.": "A position with this name already exists in this department.",
   "This custom position already exists.": "This custom position already exists.",
   "This delivery is received into the supply storage. Choose another shelf only when it belongs somewhere else.": "This delivery is received into the supply storage. Choose another shelf only when it belongs somewhere else.",
   "This employee is already on this shift.": "This employee is already on this shift.",
@@ -6063,5 +6064,11 @@
   "Transfer, count, history": "Transfer, count, history",
   "Your bartender counts the shelves and transfers from the back. Counting, breakages, expiries and every movement stay in the history: who, what, from where, day and time.": "Your bartender counts the shelves and transfers from the back. Counting, breakages, expiries and every movement stay in the history: who, what, from where, day and time.",
   "Your venue is ready": "Your venue is ready",
-  "That is your venue, set up together. This Today screen is your home: bookings, shifts and what needs you. I am here in the guide whenever you want me again.": "That is your venue, set up together. This Today screen is your home: bookings, shifts and what needs you. I am here in the guide whenever you want me again."
+  "That is your venue, set up together. This Today screen is your home: bookings, shifts and what needs you. I am here in the guide whenever you want me again.": "That is your venue, set up together. This Today screen is your home: bookings, shifts and what needs you. I am here in the guide whenever you want me again.",
+  "Afternoon": "Afternoon",
+  "Discard unsaved availability changes?": "Discard unsaved availability changes?",
+  "Discard unsaved employee changes?": "Discard unsaved employee changes?",
+  "Discard unsaved layout changes and exit?": "Discard unsaved layout changes and exit?",
+  "Your plan does not include another venue. Upgrade your plan to add one.": "Your plan does not include another venue. Upgrade your plan to add one.",
+  "Your plan's staff limit is full. Upgrade your plan to add more people.": "Your plan's staff limit is full. Upgrade your plan to add more people."
 }

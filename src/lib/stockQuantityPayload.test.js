@@ -7,6 +7,7 @@ describe('catalog writes omit current quantity', () => {
   it('create and edit payloads do not send on-hand', () => {
     const form = {
       ...buildEmptyStockItemForm('Spirits'),
+      itemType: 'Vodka',
       name: 'Vodka',
       currentQuantity: '18',
       minimumQuantity: '2',

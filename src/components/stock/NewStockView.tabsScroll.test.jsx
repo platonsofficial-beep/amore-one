@@ -68,9 +68,12 @@ describe('stock tabs scroll band', () => {
     await act(async () => root.unmount())
   })
 
-  it('paints a solid full-width band above stuck tabs', () => {
+  it('keeps the stuck-tabs band inside the column (no 100vw overflow / black bar)', () => {
     const css = readFileSync('src/components/stock/newStock.css', 'utf8')
-    expect(css).toContain('box-shadow:100vw 0 0 var(--one-bg),-100vw 0 0 var(--one-bg)')
-    expect(css).toMatch(/\.new-stock-tabs\.is-stuck::before\{[^}]*left:-100vw;right:-100vw;bottom:100%;height:100vh;background:var\(--one-bg\)/)
+    expect(css).not.toContain('100vw')
+    expect(css).not.toContain('height:100vh;background:var(--one-bg)')
+    expect(css).toMatch(/\.new-stock\{[^}]*overflow-x:clip/)
+    expect(css).toMatch(/\.mobile-expanded-scroll \.new-stock-tabs\{top:var\(--one-portrait-band,0px\)\}/)
+    expect(css).toMatch(/\.new-stock-tabs\.is-stuck::before\{[^}]*left:0;right:0;bottom:100%;height:16px/)
   })
 })

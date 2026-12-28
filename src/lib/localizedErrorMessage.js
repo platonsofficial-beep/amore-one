@@ -56,7 +56,35 @@ function resolveFallback(fallback) {
   return trimmed
 }
 
+const PLAN_CAP_PATTERNS = [
+  [
+    /plan_venue_cap/i,
+    'Your plan does not include another venue. Upgrade your plan to add one.',
+  ],
+  [
+    /plan_staff_cap/i,
+    "Your plan's staff limit is full. Upgrade your plan to add more people.",
+  ],
+]
+
+/**
+ * Friendly localized sentence for a raw plan-cap refusal from the database
+ * (`plan_venue_cap` / `plan_staff_cap`), or '' when the error is not one.
+ * For call sites that show `error.message` directly and would otherwise
+ * surface the raw code.
+ */
+export function localizedPlanCapMessage(error) {
+  const raw = `${error?.message ?? error ?? ''}`
+  const code = `${error?.code ?? error?.cause?.code ?? ''}`
+  const combined = `${code} ${raw}`
+  for (const [pattern, key] of PLAN_CAP_PATTERNS) {
+    if (pattern.test(combined)) return t(key)
+  }
+  return ''
+}
+
 const KNOWN_PATTERNS = [
+  ...PLAN_CAP_PATTERNS,
   [
     /skipped line.*must be counted before posting/i,
     'Skipped lines must be counted before posting. Skipped lines are not treated as zero.',

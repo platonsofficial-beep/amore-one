@@ -214,7 +214,11 @@ export function normalizeReservationStatus(status) {
 
 export function getHostStatusMeta(status) {
   const normalized = normalizeReservationStatus(status)
-  return STATUS_BY_ID[normalized] ?? STATUS_BY_ID.Pending
+  const meta = STATUS_BY_ID[normalized] ?? STATUS_BY_ID.Pending
+  // Label is display text (Pending, Seated, ...): localize here so every
+  // surface that renders meta.label raw speaks the UI language. The stored
+  // status id stays English.
+  return { ...meta, label: t(meta.label) }
 }
 
 export function getHostStatusGroupId(status) {

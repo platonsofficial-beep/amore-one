@@ -14,7 +14,9 @@ export function buildStockItemUpdatePayload(item, changes = {}) {
   if (changes.category && !changes.itemType) {
     const typeOptions = getStockTypeOptionsForCategory(category)
     if (!typeOptions.includes(itemType)) {
-      itemType = typeOptions[0] ?? 'Other'
+      // Category changed under the old subcategory: mark it unassigned
+      // ('Other'), never guess the first option (Beer/Beef/...).
+      itemType = 'Other'
     }
   }
 

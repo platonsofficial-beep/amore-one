@@ -1703,7 +1703,7 @@ export function StockDashboardView({
             type="button"
             className={`${onCreateOrders ? 'secondary-btn' : 'primary-btn'} stock-add-item-btn`}
             onClick={openCreateItem}
-            disabled={!isWorkspaceReady || isStockActionBusy}
+            disabled={!isWorkspaceReady}
           >
             <StockActionIcon name="plus" />
             <span>{t("Add item")}</span>

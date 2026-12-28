@@ -152,7 +152,7 @@ export function ProfilePhotoBlock({ displayName = '' }) {
       {draft ? (
         <div className="profile-photo-actions">
           <button type="button" className="mobile-primary-btn" onClick={savePhoto} disabled={busy}>
-            {busy ? 'Saving…' : 'Save'}
+            {busy ? t("Saving…") : t("Save")}
           </button>
           <button type="button" className="mobile-secondary-btn" onClick={cancelDraft} disabled={busy}>
             {t("Cancel")}

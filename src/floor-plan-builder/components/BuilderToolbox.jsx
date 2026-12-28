@@ -7,6 +7,7 @@ import {
   resolveTableSizeForNewTable,
 } from '../models/floorPlanObject'
 import { floorBoundaryService } from '../services/FloorBoundaryService'
+import { findFreeTablePosition } from '../lib/autoArrangeLayout'
 import { PanelHeader } from './PanelHeader'
 import { t } from '../../i18n/i18n'
 
@@ -74,14 +75,18 @@ export function BuilderToolbox({ onClose, showCloseButton = false, closeLabel = 
       selectedTableIds: state.selectedTableIds,
     })
     const size = resolveTableSizeForNewTable(shape, referenceTable)
-    const tablesOnFloor = state.objects.filter((object) => (
-      object.floorId === state.activeFloorId && object.type === 'table'
-    )).length
-    const stackOffset = tablesOnFloor * 28
+    // First free spot on the floor, not centre + a diagonal offset per
+    // existing table (that stacked every new table on the previous one).
+    const freePosition = findFreeTablePosition(
+      state.objects,
+      state.activeFloorId,
+      size,
+      activeWorkspaceBounds,
+    )
     const centeredPosition = floorBoundaryService.clampToFloor(
-      {
-        x: activeWorkspaceBounds.centerX - (size.width / 2) + stackOffset,
-        y: activeWorkspaceBounds.centerY - (size.height / 2) + stackOffset,
+      freePosition ?? {
+        x: activeWorkspaceBounds.centerX - (size.width / 2),
+        y: activeWorkspaceBounds.centerY - (size.height / 2),
       },
       size,
       activeWorkspaceBounds,

@@ -1706,7 +1706,6 @@ body {
   .floor-plan-zoom-btn,
   .floor-plan-toolbar-more-summary,
   .floor-plan-mode-btn,
-  .mobile-manager-stock-quick-btn:not(.mobile-manager-stock-quick-btn-primary),
   .mobile-manager-stock-pending-btn,
   .schedule-availability-edit-btn
 ):not(.primary-btn):not([class*='danger']):not([class*='delete']):not([class*='remove']):not(.schedule-unpublish-btn) {
@@ -1732,7 +1731,6 @@ body {
     .floor-plan-zoom-btn,
     .floor-plan-toolbar-more-summary:not([aria-expanded='true']),
     .floor-plan-mode-btn,
-    .mobile-manager-stock-quick-btn:not(.mobile-manager-stock-quick-btn-primary),
     .mobile-manager-stock-pending-btn,
     .schedule-availability-edit-btn
   ):not(.primary-btn):not([class*='danger']):not([class*='delete']):not([class*='remove']):not(.schedule-unpublish-btn):not(:disabled):hover {

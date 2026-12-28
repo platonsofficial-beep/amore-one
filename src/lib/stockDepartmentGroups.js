@@ -64,7 +64,9 @@ export function isBuyingStorageColumnMissing(error) {
  * @returns {{ ok: boolean, value: string, error: string }}
  */
 export function validateWorkspaceDepartmentName(rawName) {
-  const trimmed = `${rawName ?? ''}`.trim()
+  // Collapse inner whitespace too, so "Pool  Bar" cannot duplicate "Pool Bar"
+  // past the DB's lower(btrim(name)) uniqueness.
+  const trimmed = `${rawName ?? ''}`.trim().replace(/\s+/g, ' ')
   if (!trimmed) {
     return { ok: false, value: '', error: t("Department name is required.") }
   }

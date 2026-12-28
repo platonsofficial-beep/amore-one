@@ -11451,3 +11451,41 @@ section.attendance-clock.attendance-clock-strip {
   .today-redesign .mobile-manager-command-primary { grid-row: 3 / span 2; }
   .today-redesign .today-actions-block { grid-column: 1; }
 }
+
+/* Stock quick actions (portrait): four actions in a 2x2 bar with solid
+   fills. The old 3-column bar left an empty third column, and the
+   translucent fill + near-white text read as white-on-white whenever the
+   bar painted over a light card / a stale CSS chunk. Solid surface + text
+   tokens here (entry bundle) keep contrast without safeOverlay. */
+.mobile-manager-app .mobile-manager-stock-action-bar {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.mobile-manager-app .mobile-manager-stock-action-bar .mobile-manager-stock-quick-btn {
+  min-width: 0;
+  /* !important + specificity: safeOverlay's secondary-button rule forces a
+     translucent fill on these, the white-on-white read over light cards. */
+  background: var(--one-surface-card, #18283d) !important;
+  color: var(--one-text, #f7f4ee) !important;
+  overflow-wrap: anywhere;
+}
+.mobile-manager-app .mobile-manager-stock-action-bar .mobile-manager-stock-quick-btn-primary {
+  background: linear-gradient(165deg, #e8c97a, var(--one-gold, #d4af37)) !important;
+  background-color: var(--one-gold, #d4af37) !important;
+  color: #1a1408 !important;
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  /* Two rows of quick actions: reserve their height above the tab bar so
+     the list end is never hidden under the bar. */
+  .mobile-manager-app .mobile-app-content:has(.mobile-manager-stock-inventory) {
+    padding-bottom: calc(152px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .mobile-manager-app .mobile-manager-stock-inventory .mobile-manager-stock-action-bar {
+    grid-template-columns: repeat(4, max-content);
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}

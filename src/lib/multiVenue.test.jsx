@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -16,6 +16,16 @@ function render(element) {
   const root = createRoot(container)
   act(() => root.render(element))
   return { container }
+}
+
+function typeInto(input, text) {
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set
+  for (const char of text) {
+    act(() => {
+      setter?.call(input, input.value + char)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+  }
 }
 
 const { rpcMock } = vi.hoisted(() => ({ rpcMock: vi.fn() }))
@@ -31,6 +41,7 @@ import {
   summarizeMemberships,
 } from '../services/membershipService'
 import { buildCreateVenueParams, createVenue, formatCreateVenueError } from '../services/workspaceService'
+import { setLocale } from '../i18n/i18n'
 import { pickWorkspaceProfileRecord } from '../services/workspaceProfileService'
 import {
   NewVenueSheet,
@@ -114,6 +125,23 @@ describe('createVenue', () => {
     rpcMock.mockResolvedValue({ data: null, error: { message: 'not_allowed' } })
     await expect(createVenue({ name: 'New Place' })).rejects.toThrow(/owners/)
     expect(formatCreateVenueError({ message: 'invalid_timezone' })).toMatch(/time zone/)
+  })
+
+  it('shows a friendly plan message instead of the raw plan_venue_cap code', async () => {
+    rpcMock.mockResolvedValue({ data: null, error: { code: 'P0001', message: 'plan_venue_cap' } })
+    setLocale('en')
+    await expect(createVenue({ name: 'New Place' })).rejects.toThrow(
+      'Your plan does not include another venue. Upgrade your plan to add one.',
+    )
+    setLocale('el')
+    const message = formatCreateVenueError({ code: 'P0001', message: 'plan_venue_cap' })
+    expect(message).toMatch(/[Α-ωΆ-ώ]/)
+    expect(message).not.toContain('plan_venue_cap')
+    setLocale('en')
+  })
+
+  it('keeps the spaces inside a venue name, trimming only the ends', () => {
+    expect(buildCreateVenueParams({ name: '  The Harbour Bar  ' }).p_name).toBe('The Harbour Bar')
   })
 
   it('rejects short names without calling the RPC', async () => {
@@ -205,6 +233,13 @@ describe('venue UI', () => {
     expect(selects[1].value).toBe('EUR')
     expect(container.textContent).toContain('Time zone')
     expect([...container.querySelectorAll('input')].map((input) => input.value)).toContain('Cyprus')
+  })
+
+  it('keeps spaces while typing a multi-word venue name', () => {
+    const { container } = render(<NewVenueSheet onClose={() => {}} />)
+    const input = container.querySelector('input')
+    typeInto(input, 'The Harbour Bar')
+    expect(input.value).toBe('The Harbour Bar')
   })
 
   it('renders nothing outside AuthProvider for non-managers', () => {

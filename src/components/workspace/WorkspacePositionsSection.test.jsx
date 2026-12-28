@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { createElement } from 'react'
+import { createElement, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { act } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -63,5 +63,47 @@ describe('WorkspacePositionsSection rename', () => {
     const view = renderSection()
     expect(view.container.querySelector('[data-settings-row="pos-waiter"]')).not.toBeNull()
     view.cleanup()
+  })
+})
+
+function typeInto(input, text) {
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set
+  for (const char of text) {
+    act(() => {
+      setter?.call(input, input.value + char)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+  }
+}
+
+describe('WorkspacePositionsSection position name typing', () => {
+  it('keeps spaces while typing a multi-word position name', () => {
+    function Harness() {
+      const [form, setForm] = useState({ name: '', department: 'Other' })
+      return createElement(WorkspacePositionsSection, {
+        positions: [],
+        isLoading: false,
+        noticeMessage: '',
+        form,
+        isSaving: false,
+        editingPositionId: null,
+        onFormChange: setForm,
+        onSubmit: (event) => event.preventDefault(),
+        onStartEdit: vi.fn(),
+        onCancelEdit: vi.fn(),
+        onRequestDelete: vi.fn(),
+        onMovePosition: vi.fn(),
+        getUsageCount: () => 0,
+      })
+    }
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    act(() => { root.render(createElement(Harness)) })
+    const input = container.querySelector('input')
+    typeInto(input, 'Head Bartender')
+    expect(input.value).toBe('Head Bartender')
+    act(() => { root.unmount() })
+    container.remove()
   })
 })

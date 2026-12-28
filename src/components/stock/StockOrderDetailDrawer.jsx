@@ -1371,7 +1371,7 @@ export function StockOrderDetailDrawer({
                           onClick={handleSaveDraft}
                           disabled={isSaving}
                         >
-                          {isSaving ? 'Saving…' : t("Save order")}
+                          {isSaving ? t("Saving…") : t("Save order")}
                         </button>
                         <button
                           type="button"
@@ -1380,7 +1380,7 @@ export function StockOrderDetailDrawer({
                           onClick={() => handleStatusAction('cancel')}
                           disabled={isSaving || !canCancelStockOrder(order)}
                         >
-                          {isSaving ? 'Saving…' : t("Cancel order")}
+                          {isSaving ? t("Saving…") : t("Cancel order")}
                         </button>
                       </div>
                     ) : null}
@@ -1391,7 +1391,7 @@ export function StockOrderDetailDrawer({
                     onClick={() => handleStatusAction('sent')}
                     disabled={isSaving || !canMarkStockOrderSent(order) || displayItems.length === 0}
                   >
-                    {isSaving ? 'Saving…' : t("Mark sent")}
+                    {isSaving ? t("Saving…") : t("Mark sent")}
                   </button>
                 </div>
               ) : null}

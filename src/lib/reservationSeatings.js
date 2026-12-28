@@ -544,7 +544,10 @@ export function formatSeatingDaysLabel(daysOfWeek = []) {
   const normalized = normalizeDaysOfWeek(daysOfWeek)
   if (normalized.length === ALL_DAYS_OF_WEEK.length) return t("Every day")
 
-  return normalized
+  // Monday-first, like the day chips in the editor: Sunday is last,
+  // never first ("Sat, Sun", not "Sun, Sat").
+  const mondayFirst = [...normalized].sort((left, right) => ((left + 6) % 7) - ((right + 6) % 7))
+  return mondayFirst
     .map((day) => {
       const label = DAY_OF_WEEK_OPTIONS.find((entry) => entry.value === day)?.label ?? ''
       return label ? t(label) : ''

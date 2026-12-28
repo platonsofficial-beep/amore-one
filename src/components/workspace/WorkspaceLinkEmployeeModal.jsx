@@ -78,7 +78,7 @@ export function WorkspaceLinkEmployeeModal({
             onClick={onSave}
             disabled={isSaving || !selectedEmployeeId || sortedEmployees.length === 0}
           >
-            {isSaving ? 'Saving…' : t("Save link")}
+            {isSaving ? t("Saving…") : t("Save link")}
           </button>
         </div>
       </div>

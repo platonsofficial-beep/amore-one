@@ -12,6 +12,7 @@ import {
   readStockTourProgress,
   shouldShowSetupChecklist,
   shouldShowStaffTour,
+  setupProgressCounts,
   shouldShowStockTour,
   visibleSetupSteps,
   visibleStaffTourSteps,
@@ -30,7 +31,7 @@ function memoryStorage() {
   }
 }
 
-const openProfile = { businessName: 'Amore', timezone: 'Europe/Athens', defaultPhoneCountryCode: 'GR' }
+const openProfile = { businessName: 'Amore', timezone: 'Europe/Athens', defaultPhoneCountryCode: 'GR', contactEmail: 'hi@amore.example' }
 
 describe('setup guide', () => {
   it('Platon takes the owner through the real screens and hides settings steps from a manager', () => {
@@ -52,12 +53,15 @@ describe('setup guide', () => {
     expect(isProfileSetupDone({ businessName: 'Amore' })).toBe(false)
     expect(isProfileSetupDone(openProfile)).toBe(true)
     expect(isVenueSetupDone({ businessName: '  ' })).toBe(false)
-    expect(isVenueSetupDone({ businessName: 'Amore' })).toBe(true)
+    // The name comes from signup; alone it must not tick the venue step.
+    expect(isVenueSetupDone({ businessName: 'Amore' })).toBe(false)
+    expect(isVenueSetupDone(openProfile)).toBe(true)
     const readyVenue = {
       businessName: 'Amore',
       city: 'Nicosia',
       countryCode: 'CY',
       timezone: 'Europe/Nicosia',
+      venuePhone: '+357 22000000',
     }
     expect(isVenueSetupDone(readyVenue)).toBe(true)
     const steps = withSetupDone(visibleSetupSteps('owner'), {
@@ -76,7 +80,10 @@ describe('setup guide', () => {
         tables: [{ id: 't1' }],
       },
     })
-    expect(steps.filter((step) => !step.info).every((step) => step.done)).toBe(true)
+    // Suppliers/products prove the suppliers step, not the storages step.
+    expect(steps.find((step) => step.id === 'stock-suppliers').done).toBe(true)
+    expect(steps.find((step) => step.id === 'stock').done).toBe(false)
+    expect(steps.filter((step) => !step.info && step.id !== 'stock').every((step) => step.done)).toBe(true)
     expect(steps.find((step) => step.id === 'reservations').target).toBe('setup.online')
     expect(floorSetupDone({ zones: [{ label: 'Main' }], tables: [] })['floor-publish']).toBe(false)
     const open = withSetupDone(visibleSetupSteps('owner'), {
@@ -203,7 +210,7 @@ describe('setup guide', () => {
     expect(shouldAutoOpenSetupGuide({ skipped: false, remindAfter: '', replay: true, walking: true, paused: false, dismissed: false })).toBe(true)
     expect(shouldAutoOpenSetupGuide({ skipped: false, remindAfter: '', replay: false, walking: true, paused: false, dismissed: false })).toBe(true)
     const named = withSetupDone(visibleSetupSteps('owner'), { profile: { businessName: 'SENTIO NICOSIA' } })
-    expect(named.find((step) => step.id === 'venue').done).toBe(true)
+    expect(named.find((step) => step.id === 'venue').done).toBe(false)
     expect(nextWizardStep(named, 'venue').id).toBe('team')
   })
 
@@ -216,5 +223,56 @@ describe('setup guide', () => {
     expect(readSetupProgress('user-1', 'venue-1', storage).dismissed).toBe(true)
     expect(shouldAutoOpenSetupGuide(readSetupProgress('user-1', 'venue-1', storage))).toBe(false)
     expect(readSetupProgress('user-1', 'venue-2', storage).dismissed).toBe(false)
+  })
+
+  it('counts the same total on the checklist and the wizard bar', () => {
+    const steps = withSetupDone(visibleSetupSteps('owner'), {}, ['welcome', 'venue'])
+    expect(setupProgressCounts(steps)).toEqual({ done: 2, total: 15 })
+    const managerSteps = withSetupDone(visibleSetupSteps('manager'), {}, ['welcome'])
+    expect(setupProgressCounts(managerSteps)).toEqual({ done: 1, total: 13 })
+  })
+
+  it('does not tick people or roles from the owner or a job title alone', () => {
+    const ownerOnly = withSetupDone(visibleSetupSteps('owner'), {
+      employees: [{ id: 'me', role: 'owner' }],
+    })
+    expect(ownerOnly.find((step) => step.id === 'employees').done).toBe(false)
+    expect(ownerOnly.find((step) => step.id === 'roles').done).toBe(false)
+    const waiter = withSetupDone(visibleSetupSteps('owner'), {
+      employees: [{ id: 'e1', position: 'Waiter' }],
+    })
+    expect(waiter.find((step) => step.id === 'employees').done).toBe(true)
+    // A job title is not an access role; confirming with Next ticks it.
+    expect(waiter.find((step) => step.id === 'roles').done).toBe(false)
+    const confirmed = withSetupDone(visibleSetupSteps('owner'), {
+      employees: [{ id: 'e1', position: 'Waiter' }],
+    }, ['roles'])
+    expect(confirmed.find((step) => step.id === 'roles').done).toBe(true)
+  })
+
+  it('resumes after the confirmed and skipped steps, not from welcome', () => {
+    const steps = withSetupDone(visibleSetupSteps('owner'), {}, ['welcome', 'venue'])
+    expect(nextWizardStep(steps, '', ['team'], ['welcome', 'venue']).id).toBe('employees')
+    expect(nextWizardStep(steps, '', [], ['welcome', 'venue']).id).toBe('team')
+  })
+
+  it('stays closed after skip or dismiss on reload, and remind-me expires', () => {
+    const storage = memoryStorage()
+    writeSetupProgress('u', 'v', {
+      skipped: true, paused: true, dismissed: true, walking: false, replay: false,
+      skippedStepIds: ['venue'], visitedStepIds: ['welcome'],
+    }, storage)
+    const reloaded = readSetupProgress('u', 'v', storage)
+    expect(reloaded.visitedStepIds).toEqual(['welcome'])
+    expect(reloaded.skippedStepIds).toEqual(['venue'])
+    expect(shouldAutoOpenSetupGuide(reloaded, '2026-11-22')).toBe(false)
+    expect(shouldAutoOpenSetupGuide(
+      { skipped: false, paused: false, dismissed: false, walking: false, replay: false, remindAfter: '2026-11-23' },
+      '2026-11-22',
+    )).toBe(false)
+    expect(shouldAutoOpenSetupGuide(
+      { skipped: false, paused: false, dismissed: false, walking: false, replay: false, remindAfter: '2026-11-23' },
+      '2026-11-23',
+    )).toBe(true)
   })
 })

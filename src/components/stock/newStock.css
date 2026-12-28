@@ -1,4 +1,4 @@
-.new-stock{padding:16px;color:var(--one-text);max-width:1200px;margin:0 auto;box-sizing:border-box}
+.new-stock{padding:16px;color:var(--one-text);max-width:1200px;margin:0 auto;box-sizing:border-box;overflow-x:clip;min-width:0}
 .new-stock *{box-sizing:border-box}
 .new-stock-header{display:flex;justify-content:space-between;gap:16px;align-items:start}
 .new-stock-header h2{margin:4px 0}
@@ -6,11 +6,19 @@
 .new-stock-gear{width:48px;height:48px;min-width:48px;border-radius:999px;border:1px solid var(--one-gold-line);background:var(--one-surface-muted);color:var(--one-gold);display:grid;place-items:center;cursor:pointer}
 .new-stock-gear.is-active{background:var(--one-primary-bg);color:var(--one-gold-ink)}
 .new-stock-tabs-sentinel{height:1px;margin-bottom:-1px}
-.new-stock-tabs{display:grid;grid-template-columns:repeat(var(--new-stock-tab-count,4),minmax(0,1fr));gap:8px;padding:12px 0;position:sticky;top:0;background:var(--one-bg);z-index:2;box-shadow:100vw 0 0 var(--one-bg),-100vw 0 0 var(--one-bg)}
-/* While the tabs are stuck, a solid band fills everything above them (up
-   behind the top icons, which stay on their own higher layer) so scrolled
-   products never show above or beside the tabs. */
-.new-stock-tabs.is-stuck::before{content:'';position:absolute;left:-100vw;right:-100vw;bottom:100%;height:100vh;background:var(--one-bg);z-index:-1}
+/* Sticky tabs paint only inside the stock column: the old viewport-width shadow and
+   viewport-height ::before band made the phone scroller ~2x the screen wide (sideways
+   scroll) and painted a black rectangle over the header/tabs. Full-bleed is
+   just the section padding, and the stuck lid is a short strip above the
+   tabs, clipped by .new-stock. Sticky top clears the portrait top band
+   (safeOverlay --one-portrait-band) so tabs never hide under the black bar. */
+.new-stock-tabs{display:grid;grid-template-columns:repeat(var(--new-stock-tab-count,4),minmax(0,1fr));gap:8px;margin-inline:-16px;padding:12px 16px;position:sticky;top:0;background:var(--one-bg);z-index:2}
+/* Expanded scroller pads only by the safe-top strip, so there the tabs must
+   stick below the portrait black band instead of under it. The portrait
+   module scroller already pads past the band, so top:0 lands below it. */
+.mobile-expanded-scroll .new-stock-tabs{top:var(--one-portrait-band,0px)}
+.new-stock-tabs.is-stuck::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:16px;background:var(--one-bg);z-index:-1;pointer-events:none}
+@media (max-width:640px){.new-stock-tabs{margin-inline:-12px;padding-inline:12px}}
 .new-stock-tabs button{min-width:0;min-height:44px;padding:8px 4px;border-radius:999px;border:1px solid var(--one-gold-line);background:var(--one-surface-muted);color:var(--one-text);font:inherit;overflow-wrap:anywhere}
 .new-stock-tabs button.is-active{background:var(--one-primary-bg);color:var(--one-gold-ink);font-weight:700}
 .new-stock-grid{display:grid;grid-template-columns:1fr;gap:12px;align-items:stretch}
@@ -253,3 +261,18 @@
 .new-stock-library-group-body .new-stock-library-filters{padding-top:12px}
 @media (orientation:landscape) and (min-width:700px){.new-stock-library-groups{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.new-stock-library-group-body .new-stock-library-filters{grid-template-columns:1fr}}
 @media (min-width:1024px){.new-stock-library-groups{grid-template-columns:repeat(2,minmax(0,1fr))}.new-stock-library-group-body .new-stock-library-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Phone overflow guards: long Greek labels/quantities wrap or shrink inside
+   the column instead of widening the scroller. */
+.new-stock img{max-width:100%}
+.new-stock-header>div,.new-stock-card-head>div,.new-stock-alert>div{min-width:0}
+.new-stock-actions{flex-wrap:wrap}
+.new-stock-actions>button{min-width:0;overflow-wrap:anywhere}
+.new-stock-row>strong{flex:0 1 auto;min-width:0;text-align:right;overflow-wrap:anywhere}
+.new-stock-history-row time{min-width:0;overflow-wrap:anywhere}
+.new-stock-setup-nav{max-width:100%}
+.new-stock-library-head,.new-stock-library-group-head,.new-stock-setup-section-head{max-width:100%}
+@media (max-width:640px){
+  .new-stock-header-actions{max-width:100%}
+  .new-stock-row input{width:76px;flex-basis:76px}
+}

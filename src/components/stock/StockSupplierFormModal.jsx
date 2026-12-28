@@ -147,7 +147,7 @@ export function StockSupplierFormModal({
               {t("Cancel")}
             </button>
             <button type="submit" className="primary-btn stock-supplier-form-action" disabled={isSaving}>
-              {isSaving ? 'Saving…' : t("Save supplier")}
+              {isSaving ? t("Saving…") : t("Save supplier")}
             </button>
           </div>
         </form>

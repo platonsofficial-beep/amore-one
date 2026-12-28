@@ -81,13 +81,10 @@ export function normalizeDayHours(raw, seating) {
       return
     }
     const start = normalizeClock(spec.start ?? spec.startTime) || legacy.start
-    let end = normalizeClock(spec.end ?? spec.endTime) || legacy.end
-    const startMinutes = clockMinutes(start)
-    let endMinutes = clockMinutes(end)
-    if (startMinutes != null && (endMinutes == null || endMinutes <= startMinutes)) {
-      endMinutes = Math.min(startMinutes + 15, (24 * 60) - 1)
-      end = formatMinutesAsTime(endMinutes)
-    }
+    // An end at/before the start is an overnight service (19:00–01:00),
+    // not a 15-minute one: keep the clock as entered and let
+    // seatingScheduleForDate add the day. Only a missing end falls back.
+    const end = normalizeClock(spec.end ?? spec.endTime) || legacy.end
     hours[day] = {
       open: spec.open === undefined ? legacy.open : Boolean(spec.open),
       start,
@@ -106,8 +103,11 @@ export function seatingScheduleForDate(seating, dateKey) {
   const start = clockMinutes(row.start)
   let end = clockMinutes(row.end)
   if (start == null || end == null) return null
-  if (end <= start) end = Math.min(start + 15, (24 * 60) - 1)
+  // Overnight: 19:00–01:00 ends at minute 1500, duration 360 — the same
+  // duration the seating form shows, not 15 minutes.
+  if (end <= start) end += 24 * 60
   let last = row.lastArrival ? clockMinutes(row.lastArrival) : end - 30
+  if (last != null && last < start) last += 24 * 60
   if (last == null || last < start) last = start
   if (last > end) last = end
   return {

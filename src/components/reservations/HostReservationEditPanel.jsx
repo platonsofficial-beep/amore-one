@@ -218,7 +218,7 @@ export function HostReservationEditPanel({
             type="button"
             className={`host-reservation-edit-save-icon${isSaving ? ' is-saving' : ''}`}
             aria-label={isSaving ? t("Saving reservation") : t("Save changes")}
-            title={isSaving ? 'Saving…' : t("Save changes")}
+            title={isSaving ? t("Saving…") : t("Save changes")}
             disabled={isSaving}
             onClick={handleSave}
           >

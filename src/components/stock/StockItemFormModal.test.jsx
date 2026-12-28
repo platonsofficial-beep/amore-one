@@ -220,6 +220,16 @@ describe('StockItemFormModal workspace storage integration', () => {
       setter?.call(categorySelect, 'Beverages')
       categorySelect.dispatchEvent(new Event('change', { bubbles: true }))
     })
+    // Subcategory is never guessed (Cola must not become Beer): choose it.
+    const subcategorySelect = [...host.querySelectorAll('select')].find((select) => (
+      [...select.options].some((option) => option.value === 'Soft Drink')
+    ))
+    expect(subcategorySelect.value).toBe('')
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value')?.set
+      setter?.call(subcategorySelect, 'Soft Drink')
+      subcategorySelect.dispatchEvent(new Event('change', { bubbles: true }))
+    })
     const parInput = host.querySelector('[data-testid="stock-item-default-storage-par"]')
     const nameInput = host.querySelector('input[placeholder="e.g. Belvedere Vodka"]')
 
@@ -251,6 +261,7 @@ describe('StockItemFormModal workspace storage integration', () => {
 
     expect(onSubmit).toHaveBeenCalled()
     expect(onSubmit.mock.calls[0][0].storageLocation).toBe('Main Storage')
+    expect(onSubmit.mock.calls[0][0].itemType).toBe('Soft Drink')
     expect(onSubmit.mock.calls[0][1]).toEqual({ storagePar: '6' })
     expect(onSubmit.mock.calls[0][0].targetQuantity).toBeNull()
 
@@ -327,6 +338,27 @@ describe('StockItemFormModal workspace storage integration', () => {
     expect(host.querySelector('.stock-location-preset.active')?.textContent).toBe('Cellar')
     expect(document.querySelector('[data-create-workspace-storage-dialog="true"]')).toBeNull()
 
+    cleanup()
+  })
+})
+
+function typeInto(input, text) {
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set
+  for (const char of text) {
+    act(() => {
+      setter?.call(input, input.value + char)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+  }
+}
+
+describe('StockItemFormModal product name typing', () => {
+  it('keeps spaces while typing a multi-word product name', () => {
+    listWorkspaceStoragesMock.mockResolvedValue([])
+    const { host, cleanup } = renderModal()
+    const input = host.querySelector('.stock-item-form input')
+    typeInto(input, 'Coca Cola Zero')
+    expect(input.value).toBe('Coca Cola Zero')
     cleanup()
   })
 })

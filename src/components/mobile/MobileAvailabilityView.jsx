@@ -341,7 +341,7 @@ export function MobileAvailabilityView({
             onClick={handleSave}
             disabled={isSaving || !isDirty}
           >
-            {isSaving ? 'Saving…' : t("Save Availability")}
+            {isSaving ? t("Saving…") : t("Save Availability")}
           </button>
         </div>
       ) : null}

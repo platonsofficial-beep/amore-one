@@ -1611,16 +1611,16 @@ function employeePositionOptionValuesMatch(left, right) {
 
 const EMPLOYEE_SHIFT_OPTIONS = liveLabels(() => ([
   { value: t("Flexible / Rotating"), label: t("Flexible / Rotating") },
-  { value: 'Morning', label: 'Morning' },
-  { value: 'Evening', label: 'Evening' },
-  { value: 'Night', label: 'Night' },
+  { value: 'Morning', label: t("Morning") },
+  { value: 'Evening', label: t("Evening") },
+  { value: 'Night', label: t("Night") },
 ]))
 
 const EMPLOYEE_STATUS_OPTIONS = liveLabels(() => ([
-  { value: 'Working', label: 'Working' },
-  { value: 'Break', label: 'Break' },
+  { value: 'Working', label: t("Working") },
+  { value: 'Break', label: t("Break") },
   { value: t("Day Off"), label: t("Day Off") },
-  { value: 'Leave', label: 'Leave' },
+  { value: 'Leave', label: t("Leave") },
 ]))
 
 function computeEmployeePremiumSelectPosition(anchorRect) {
@@ -5577,7 +5577,7 @@ function ScheduleView({
     const saved = JSON.stringify(availabilityEditor.savedWeek ?? null)
     const draft = JSON.stringify(availabilityEditor.week ?? null)
     if (availabilityEditor.savedWeek && draft !== saved) {
-      const discard = window.confirm('Discard unsaved availability changes?')
+      const discard = window.confirm(t("Discard unsaved availability changes?"))
       if (!discard) return
     }
     setAvailabilityEditor(null)
@@ -7133,7 +7133,7 @@ function ScheduleView({
 
               <div className="modal-actions">
                 <button type="button" className="ghost-btn" onClick={() => setIsSaveWeekTemplateModalOpen(false)}>{t("Cancel")}</button>
-                <button type="submit" className="primary-btn" disabled={isSaving}>{isSaving ? 'Saving…' : t("Save as weekly template")}</button>
+                <button type="submit" className="primary-btn" disabled={isSaving}>{isSaving ? t("Saving…") : t("Save as weekly template")}</button>
               </div>
             </form>
           </div>
@@ -7205,7 +7205,7 @@ function ScheduleView({
 
               <div className="modal-actions">
                 <button type="button" className="ghost-btn" onClick={() => setRenamingTemplateId(null)}>{t("Cancel")}</button>
-                <button type="submit" className="primary-btn" disabled={isSaving}>{isSaving ? 'Saving…' : t("Rename Template")}</button>
+                <button type="submit" className="primary-btn" disabled={isSaving}>{isSaving ? t("Saving…") : t("Rename Template")}</button>
               </div>
             </form>
           </div>
@@ -7909,8 +7909,8 @@ function ScheduleView({
 
             <div className="quick-actions-list">
               <button type="button" className="quick-action-item" onClick={handleQuickEditShift}>{t("Edit Shift")}</button>
-              <button type="button" className="quick-action-item" onClick={handleQuickCopyToNextDay} disabled={isSaving}>{isSaving ? 'Saving…' : t("Copy to Next Day")}</button>
-              <button type="button" className="quick-action-item" onClick={handleQuickCopyToRestOfWeek} disabled={isSaving}>{isSaving ? 'Saving…' : t("Copy to Rest of Week")}</button>
+              <button type="button" className="quick-action-item" onClick={handleQuickCopyToNextDay} disabled={isSaving}>{isSaving ? t("Saving…") : t("Copy to Next Day")}</button>
+              <button type="button" className="quick-action-item" onClick={handleQuickCopyToRestOfWeek} disabled={isSaving}>{isSaving ? t("Saving…") : t("Copy to Rest of Week")}</button>
               <button type="button" className="quick-action-item danger" onClick={handleRequestDeleteShift}>{t("Delete Shift")}</button>
             </div>
 
@@ -15539,7 +15539,7 @@ function ReservationsWorkspaceContent({
               <div className="modal-actions">
                 <button type="button" className="ghost-btn" onClick={onCloseAddNote}>{t("Cancel")}</button>
                 <button type="submit" className="primary-btn" disabled={isSaving}>
-                  {isSaving ? 'Saving…' : t("Save note")}
+                  {isSaving ? t("Saving…") : t("Save note")}
                 </button>
               </div>
             </form>
@@ -15659,7 +15659,7 @@ function App() {
     const baseline = employeeFormBaselineRef.current
     const currentForm = JSON.stringify(employeeFormRef.current)
     if (!skipEmployeeCloseConfirmRef.current && baseline != null && currentForm !== baseline) {
-      const discard = window.confirm('Discard unsaved employee changes?')
+      const discard = window.confirm(t("Discard unsaved employee changes?"))
       if (!discard) return
     }
     skipEmployeeCloseConfirmRef.current = false
@@ -27951,6 +27951,8 @@ function App() {
                           isSavingStock: isSavingStockItem,
                           onRecordMovement: handleRecordStockMovement,
                           onUpdateItem: handleUpdateStockItem,
+                          onCreateItem: handleCreateStockItem,
+                          onOpenAddSupplier: handleOpenAddSupplierFromStock,
                         }}
                         managerTasksProps={{
                           tasks: managerMobileOperationsTasks,

@@ -3588,6 +3588,7 @@
   "This changes the live floor for the whole team.": "Αυτό αλλάζει τη ζωντανή κάτοψη για όλη την ομάδα.",
   "This color is not available in the ONE identity palette.": "Αυτό το χρώμα δεν είναι στην παλέτα του ONE.",
   "This control": "Αυτό το στοιχείο",
+  "A position with this name already exists in this department.": "Υπάρχει ήδη θέση με αυτό το όνομα σε αυτό το τμήμα.",
   "This custom position already exists.": "Αυτή η θέση υπάρχει ήδη.",
   "This delivery is received into the supply storage. Choose another shelf only when it belongs somewhere else.": "Η παραλαβή μπαίνει στην αποθήκη τροφοδοσίας. Διάλεξε άλλο ράφι μόνο αν πάει αλλού.",
   "This employee is already on this shift.": "Είναι ήδη σε αυτή τη βάρδια.",
@@ -6063,5 +6064,11 @@
   "Transfer, count, history": "Μεταφορά, καταμέτρηση, ιστορικό",
   "Your bartender counts the shelves and transfers from the back. Counting, breakages, expiries and every movement stay in the history: who, what, from where, day and time.": "Ο μπάρμαν σου μετράει τα ράφια και μεταφέρει από πίσω. Καταμέτρηση, σπασίματα, λήξεις και κάθε κίνηση μένουν στο ιστορικό: ποιος, τι, από πού, μέρα και ώρα.",
   "Your venue is ready": "Το venue σου είναι έτοιμο",
-  "That is your venue, set up together. This Today screen is your home: bookings, shifts and what needs you. I am here in the guide whenever you want me again.": "Αυτό είναι το venue σου, στημένο μαζί. Αυτή η οθόνη Σήμερα είναι το σπίτι σου: κρατήσεις, βάρδιες και ό,τι σε χρειάζεται. Είμαι εδώ στον οδηγό όποτε με ξαναθες."
+  "That is your venue, set up together. This Today screen is your home: bookings, shifts and what needs you. I am here in the guide whenever you want me again.": "Αυτό είναι το venue σου, στημένο μαζί. Αυτή η οθόνη Σήμερα είναι το σπίτι σου: κρατήσεις, βάρδιες και ό,τι σε χρειάζεται. Είμαι εδώ στον οδηγό όποτε με ξαναθες.",
+  "Afternoon": "Απόγευμα",
+  "Discard unsaved availability changes?": "Να χαθούν οι αλλαγές διαθεσιμότητας που δεν αποθηκεύτηκαν;",
+  "Discard unsaved employee changes?": "Να χαθούν οι αλλαγές του εργαζομένου που δεν αποθηκεύτηκαν;",
+  "Discard unsaved layout changes and exit?": "Να χαθούν οι αλλαγές στο πλάνο που δεν αποθηκεύτηκαν και να βγεις;",
+  "Your plan does not include another venue. Upgrade your plan to add one.": "Το πλάνο σου δεν περιλαμβάνει άλλο κατάστημα. Αναβάθμισε το πλάνο σου για να προσθέσεις ένα.",
+  "Your plan's staff limit is full. Upgrade your plan to add more people.": "Έφτασες το όριο προσωπικού του πλάνου σου. Αναβάθμισε το πλάνο σου για να προσθέσεις περισσότερα άτομα."
 }

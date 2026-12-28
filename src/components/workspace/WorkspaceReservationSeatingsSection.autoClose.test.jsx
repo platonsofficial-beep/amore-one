@@ -35,8 +35,12 @@ describe('WorkspaceReservationSeatingsSection auto-close', () => {
 
     expect(container.textContent).toContain('Auto-close seated tables')
     expect(container.textContent).toContain('Europe/Nicosia')
-    const input = container.querySelector('input[type="time"]')
-    expect(input?.value).toBe('05:00')
+    // 24-hour field, never a native time input ("5:00 AM" on iOS).
+    expect(container.querySelector('input[type="time"]')).toBeNull()
+    const hour = container.querySelector('select[aria-label="Cutoff time hour"]')
+    const minute = container.querySelector('select[aria-label="Cutoff time minute"]')
+    expect(hour?.value).toBe('05')
+    expect(minute?.value).toBe('00')
 
     const save = [...container.querySelectorAll('button')].find((button) => button.textContent === 'Save cutoff')
     act(() => save?.dispatchEvent(new MouseEvent('click', { bubbles: true })))

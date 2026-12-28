@@ -54,6 +54,7 @@ describe('product form packaging note save/load', () => {
     expect(form.packagingNote).toBe('')
     expect(validateStockItemForm({
       ...form,
+      itemType: 'Vodka',
       name: 'Belvedere Vodka',
       currentQuantity: '42',
       minimumQuantity: '6',
@@ -86,6 +87,7 @@ describe('product form packaging note save/load', () => {
   it('serializes blank packaging note as null without touching inventory fields', () => {
     const withBlank = stockFormToPayload({
       ...buildEmptyStockItemForm('Spirits'),
+      itemType: 'Vodka',
       name: 'Belvedere Vodka',
       packagingNote: '   ',
       currentQuantity: '18',
@@ -97,6 +99,7 @@ describe('product form packaging note save/load', () => {
 
     const withNull = stockFormToPayload({
       ...buildEmptyStockItemForm('Spirits'),
+      itemType: 'Vodka',
       name: 'Belvedere Vodka',
       packagingNote: null,
       currentQuantity: '18',

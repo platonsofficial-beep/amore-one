@@ -295,7 +295,7 @@ describe('reservationSeatings', () => {
 
   it('normalizes days of week and formats labels', () => {
     expect(normalizeDaysOfWeek([6, 0, 0, 1])).toEqual([0, 1, 6])
-    expect(formatSeatingDaysLabel([0, 6])).toBe('Sun, Sat')
+    expect(formatSeatingDaysLabel([0, 6])).toBe('Sat, Sun')
     expect(formatSeatingDaysLabel([0, 1, 2, 3, 4, 5, 6])).toBe('Every day')
   })
 

@@ -4,6 +4,7 @@ import { t } from '../i18n/i18n'
 import { useHelpModeEnabled } from '../help/HelpMode'
 import { usePublishedFloorPlan } from '../lib/PublishedFloorPlanContext'
 import {
+  localDateKey,
   nextDateKey,
   nextWizardStep,
   readSetupProgress,
@@ -12,6 +13,8 @@ import {
   readStockTourProgress,
   shouldShowSetupChecklist,
   shouldShowStaffTour,
+  setupGuideAudience,
+  setupProgressCounts,
   shouldShowStockTour,
   useSetupCoachStep,
   visibleSetupSteps,
@@ -38,6 +41,21 @@ function storage() {
   } catch {
     return null
   }
+}
+
+// Guide state is stored per user and venue. Before both ids are known the
+// guide must stay closed: anything shown or saved under a placeholder key
+// would be forgotten once the real ids arrive, so a skipped tour would
+// reappear after reload.
+function hasGuideIds(userId, workspaceId) {
+  return Boolean(`${userId ?? ''}`.trim() && `${workspaceId ?? ''}`.trim())
+}
+
+function saveSetupProgress(userId, workspaceId, next) {
+  const merged = { ...readSetupProgress(userId, workspaceId, storage()), ...next }
+  const stored = writeSetupProgress(userId, workspaceId, merged, storage())
+  window.dispatchEvent(new Event('one-setup-progress'))
+  return stored
 }
 
 export function PlatonGuide({ compact = false }) {
@@ -234,7 +252,7 @@ export function SetupGuideTodaySlot({
   const [progress, setProgress] = useState(() => readSetupProgress(userId, workspaceId, storage()))
   const steps = withSetupDone(visibleSetupSteps(role), wizardFacts(profile, positions, seatings, floor, {
     employees, shifts, suppliers, stockItems, tasks, checklists, announcements,
-  }))
+  }), progress.visitedStepIds)
 
   useEffect(() => {
     setProgress(readSetupProgress(userId, workspaceId, storage()))
@@ -246,14 +264,20 @@ export function SetupGuideTodaySlot({
     return () => window.removeEventListener('one-setup-progress', refresh)
   }, [userId, workspaceId])
 
+  if (!hasGuideIds(userId, workspaceId)) return null
   if (!tutorialOn || !shouldShowSetupChecklist({ steps, progress, todayKey })) return null
 
-  const doneCount = steps.filter((step) => step.done && !step.info).length
-  const setupTotal = steps.filter((step) => !step.info).length
+  // Same total the wizard bar shows: every step Platon walks, info steps
+  // included. Counting only setup tasks here read as x/10 against x/15.
+  const { done: doneCount, total: setupTotal } = setupProgressCounts(steps)
   const save = (next) => {
-    const stored = writeSetupProgress(userId, workspaceId, next, storage())
-    setProgress(stored)
-    window.dispatchEvent(new Event('one-setup-progress'))
+    setProgress(saveSetupProgress(userId, workspaceId, next))
+  }
+  const openStep = (step) => {
+    if (!step) return
+    save({ skipped: false, remindAfter: '', replay: false, walking: true, paused: false, dismissed: false })
+    window.dispatchEvent(new CustomEvent('one-setup-coach', { detail: step }))
+    onOpenStep?.(step)
   }
 
   return (
@@ -274,16 +298,26 @@ export function SetupGuideTodaySlot({
           key={step.id}
           type="button"
           className={`setup-guide-step${step.done ? ' is-done' : ''}`}
-          onClick={() => {
-            window.dispatchEvent(new CustomEvent('one-setup-coach', { detail: step }))
-            onOpenStep?.(step)
-          }}
+          onClick={() => openStep(step)}
         >
           <span aria-hidden="true">{step.done ? '✓' : '○'}</span>
           <span>{t(step.titleKey)}</span>
         </button>
       ))}
       <div className="setup-guide-actions">
+        <button
+          type="button"
+          onClick={() => {
+            // Resume at the first step that is not done, confirmed or
+            // skipped — never back at the welcome step.
+            const next = nextWizardStep(steps, '', progress.skippedStepIds, progress.visitedStepIds)
+              || steps.find((step) => !step.done && (progress.skippedStepIds || []).includes(step.id))
+              || steps[steps.length - 1]
+            openStep(next)
+          }}
+        >
+          {t('Continue setup')}
+        </button>
         <button
           type="button"
           onClick={() => {
@@ -294,33 +328,27 @@ export function SetupGuideTodaySlot({
               walking: true,
               paused: false,
               dismissed: false,
-              skippedStepIds: progress.skippedStepIds || [],
+              skippedStepIds: [],
+              visitedStepIds: [],
             })
-            const next = steps.find((step) => !step.done) || steps[0]
-            if (!next) return
-            window.dispatchEvent(new CustomEvent('one-setup-coach', { detail: next }))
-            onOpenStep?.(next)
+            const first = steps[0]
+            if (!first) return
+            window.dispatchEvent(new CustomEvent('one-setup-coach', { detail: first }))
+            onOpenStep?.(first)
           }}
-        >
-          {t('Continue setup')}
-        </button>
-        <button
-          type="button"
-          onClick={() => save({
-            skipped: false,
-            remindAfter: '',
-            replay: true,
-            walking: true,
-            paused: false,
-            dismissed: false,
-            skippedStepIds: [],
-          })}
         >
           {t('Replay setup')}
         </button>
         <button
           type="button"
-          onClick={() => save({ skipped: true, remindAfter: '', replay: false, walking: false, paused: true })}
+          onClick={() => save({
+            skipped: true,
+            remindAfter: '',
+            replay: false,
+            walking: false,
+            paused: true,
+            dismissed: true,
+          })}
         >
           {t('Skip setup')}
         </button>
@@ -331,7 +359,8 @@ export function SetupGuideTodaySlot({
             remindAfter: nextDateKey(todayKey),
             replay: false,
             walking: false,
-            paused: true,
+            paused: false,
+            dismissed: false,
           })}
         >
           {t('Remind me tomorrow')}
@@ -390,10 +419,9 @@ export function SetupGuideCoachHost({
   const [progress, setProgress] = useState(() => readSetupProgress(userId, workspaceId, storage()))
   const steps = withSetupDone(visibleSetupSteps(role), wizardFacts(profile, positions, seatings, floor, {
     employees, shifts, suppliers, stockItems, tasks, checklists, announcements,
-  }))
+  }), progress.visitedStepIds)
   const openRef = useRef(onOpenStep)
   openRef.current = onOpenStep
-  const startedRef = useRef('')
 
   useEffect(() => {
     setProgress(readSetupProgress(userId, workspaceId, storage()))
@@ -406,30 +434,38 @@ export function SetupGuideCoachHost({
   }, [userId, workspaceId])
 
   const save = (next) => {
-    const stored = writeSetupProgress(userId, workspaceId, { ...progress, ...next }, storage())
+    const stored = saveSetupProgress(userId, workspaceId, next)
     setProgress(stored)
-    window.dispatchEvent(new Event('one-setup-progress'))
     return stored
   }
 
-  useEffect(() => {
+  useEffect(function autostart() {
     if (!tutorialOn || !nameReady || !steps.length) return undefined
     const pin = readWizardPin()
     if (pin) {
+      if (activeId) return undefined
       const pinnedId = pin === 'hold' ? 'venue' : pin
       const pinned = steps.find((step) => step.id === pinnedId) || steps[0]
-      if (pinned && startedRef.current !== `pin:${pinned.id}`) {
-        startedRef.current = `pin:${pinned.id}`
+      if (pinned) {
         setActiveId(pinned.id)
         openRef.current?.(pinned)
       }
       return undefined
     }
-    if (!shouldAutoOpenSetupGuide(progress)) return undefined
-    if (startedRef.current === 'walk' && !progress.replay) return undefined
-    const first = nextWizardStep(steps, '', progress.skippedStepIds)
-    if (!first) return undefined
-    startedRef.current = 'walk'
+    if (!hasGuideIds(userId, workspaceId)) return undefined
+    if (activeId && !progress.replay) return undefined
+    if (!shouldAutoOpenSetupGuide(progress, localDateKey())) return undefined
+    // A replay starts clean; a resume continues at the first step that is
+    // not done, confirmed with Next, or skipped — also after a reload.
+    const skippedStepIds = progress.replay ? [] : progress.skippedStepIds
+    const visitedStepIds = progress.replay ? [] : progress.visitedStepIds
+    const first = nextWizardStep(steps, '', skippedStepIds, visitedStepIds)
+    if (!first) {
+      if (progress.walking || progress.replay) {
+        save({ walking: false, paused: true, dismissed: true, replay: false, skippedStepIds, visitedStepIds })
+      }
+      return undefined
+    }
     if (!progress.walking || progress.replay) {
       save({
         skipped: false,
@@ -438,34 +474,39 @@ export function SetupGuideCoachHost({
         walking: true,
         replay: false,
         remindAfter: '',
-        skippedStepIds: progress.replay ? [] : progress.skippedStepIds,
+        skippedStepIds,
+        visitedStepIds,
       })
     }
     setActiveId(first.id)
     openRef.current?.(first)
     return undefined
-  }, [tutorialOn, nameReady, steps, progress, userId, workspaceId])
+    // steps is rebuilt every render; the activeId and progress guards above
+    // are what keep this from restarting a walk already on screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tutorialOn, nameReady, steps, progress, activeId, userId, workspaceId])
 
-  useEffect(() => {
-    const pin = readWizardPin()
-    if (pin) return undefined
-    if (!shouldAutoOpenSetupGuide(progress)) return undefined
-    if (!activeId) return undefined
-    const current = steps.find((step) => step.id === activeId)
-    if (!current?.done || current.info) return undefined
-    const next = nextWizardStep(steps, activeId, progress.skippedStepIds)
+  // No auto-advance: saved data ticking a step must never yank the owner to
+  // the next screen while they are still working on this one. Next and Skip
+  // are the only ways the walk moves.
+
+  const pin = readWizardPin()
+  const guideOpen = Boolean(activeId) && (Boolean(pin) || shouldAutoOpenSetupGuide(progress, localDateKey()))
+  const index = wizardStepNumber(steps, guideOpen ? activeId : '')
+
+  function followingStep() {
+    const current = steps.findIndex((step) => step.id === activeId)
+    return current >= 0 ? steps[current + 1] || null : null
+  }
+
+  function moveTo(next) {
     if (!next) {
       setActiveId('')
-      save({ walking: false, paused: true, dismissed: true, replay: false })
-      return undefined
+      return
     }
     setActiveId(next.id)
-    openRef.current?.(next)
-    return undefined
-  }, [activeId, steps, progress, progress.skippedStepIds])
-
-  const guideOpen = Boolean(activeId) && shouldAutoOpenSetupGuide(progress)
-  const index = wizardStepNumber(steps, guideOpen ? activeId : '')
+    onOpenStep?.(next)
+  }
 
   return (
     <>
@@ -481,17 +522,31 @@ export function SetupGuideCoachHost({
         docked
         dismissLabel="Skip this step"
         continueLabel="Finish setup later"
+        onAdvance={() => {
+          // Next is the owner confirming this step: tick it and move on,
+          // whether or not saved data already proves it.
+          const visitedStepIds = [...new Set([...(progress.visitedStepIds || []), activeId].filter(Boolean))]
+          const next = followingStep()
+          save({
+            visitedStepIds,
+            walking: Boolean(next),
+            paused: !next,
+            dismissed: !next,
+            replay: false,
+          })
+          moveTo(next)
+        }}
         onDismiss={() => {
           const skippedStepIds = [...new Set([...(progress.skippedStepIds || []), activeId].filter(Boolean))]
-          const next = nextWizardStep(steps, activeId, skippedStepIds)
-          save({ skippedStepIds, walking: Boolean(next), paused: !next, replay: false })
-          if (!next) {
-            setActiveId('')
-            save({ walking: false, paused: true, dismissed: true, replay: false })
-            return
-          }
-          setActiveId(next.id)
-          onOpenStep?.(next)
+          const next = followingStep()
+          save({
+            skippedStepIds,
+            walking: Boolean(next),
+            paused: !next,
+            dismissed: !next,
+            replay: false,
+          })
+          moveTo(next)
         }}
         onFinish={() => {
           save({ walking: false, paused: true, dismissed: true, replay: false })
@@ -601,10 +656,14 @@ function SetupDock({
   showNext,
 }) {
   const dockRef = useRef(null)
-  const [detailsOpen, setDetailsOpen] = useState(true)
+  const [detailsOpen, setDetailsOpen] = useState(false)
   const [keyboard, setKeyboard] = useState(false)
 
-  useEffect(function openSpeechEachStep() {
+  useEffect(function openSpeechFirstTimeOnly() {
+    if (detailsAlreadySeen()) {
+      setDetailsOpen(false)
+      return
+    }
     setDetailsOpen(true)
     rememberDetailsSeen()
   }, [step.id])
@@ -692,6 +751,7 @@ function SetupCoachMount({
   steps,
   onActive,
   onOpenStep,
+  onAdvance,
   onDismiss,
   onFinish,
   dismissLabel = 'Skip this step',
@@ -837,7 +897,7 @@ function SetupCoachMount({
         step={step}
         dismissLabel={dismissLabel}
         continueLabel={continueLabel}
-        showNext={Boolean(step.done || step.info || !continueLabel)}
+        showNext
         onDismiss={function skipStep() {
           if (onDismiss) onDismiss()
           else onActive('')
@@ -847,6 +907,10 @@ function SetupCoachMount({
           else onActive('')
         }}
         onNext={function goDockNext() {
+          if (onAdvance) {
+            onAdvance()
+            return
+          }
           const following = steps[index + 1] || null
           if (!following) {
             if (onFinish) onFinish()
@@ -911,11 +975,9 @@ function SetupCoachMount({
               {t(continueLabel)}
             </button>
           ) : null}
-          {step.done || step.info || !continueLabel ? (
-            <button type="button" className="primary-btn" onClick={goNext}>
-              {t('Next')}
-            </button>
-          ) : null}
+          <button type="button" className="primary-btn" onClick={goNext}>
+            {t('Next')}
+          </button>
         </div>
       </section>
     </>,
@@ -957,6 +1019,7 @@ export function StaffTourHost({
   }, [userId, workspaceId])
 
   useEffect(function autostart() {
+    if (!hasGuideIds(userId, workspaceId)) return undefined
     if (!progress.replay || !shouldShowStaffTour({ steps, progress })) return undefined
     if (startedRef.current && !progress.replay) return undefined
     startedRef.current = true
@@ -1042,6 +1105,7 @@ export function StockTourHost({
   }, [userId, workspaceId])
 
   useEffect(function autostart() {
+    if (!hasGuideIds(userId, workspaceId)) return undefined
     const otherTour = typeof document !== 'undefined' && document.body.dataset.oneActiveTour && document.body.dataset.oneActiveTour !== 'stock'
     const onStock = activeView === 'stock' || progress.replay
     if (!progress.replay || !onStock || otherTour || !shouldShowStockTour({ steps, progress })) return undefined
@@ -1129,6 +1193,7 @@ export function TutorialOptIn({ userId = '', workspaceId = '' }) {
     }
   }, [userId, workspaceId])
 
+  if (!hasGuideIds(userId, workspaceId)) return null
   if (progress.choice || typeof document === 'undefined') return null
 
   function choose(choice) {
@@ -1163,21 +1228,53 @@ export function ScreenGuideHost({
   const [progress, setProgress] = useState(function initial() {
     return readTutorial(userId, workspaceId, storage())
   })
+  const [setupProgress, setSetupProgress] = useState(function initialSetup() {
+    return readSetupProgress(userId, workspaceId, storage())
+  })
+  const [staffProgress, setStaffProgress] = useState(function initialStaff() {
+    return readStaffTourProgress(userId, workspaceId, storage())
+  })
+  const [stockProgress, setStockProgress] = useState(function initialStock() {
+    return readStockTourProgress(userId, workspaceId, storage())
+  })
   const [activeId, setActiveId] = useState('')
 
   useEffect(function load() {
     setProgress(readTutorial(userId, workspaceId, storage()))
+    setSetupProgress(readSetupProgress(userId, workspaceId, storage()))
+    setStaffProgress(readStaffTourProgress(userId, workspaceId, storage()))
+    setStockProgress(readStockTourProgress(userId, workspaceId, storage()))
   }, [userId, workspaceId])
 
   useEffect(function listen() {
     function refresh() {
       setProgress(readTutorial(userId, workspaceId, storage()))
+      setSetupProgress(readSetupProgress(userId, workspaceId, storage()))
+      setStaffProgress(readStaffTourProgress(userId, workspaceId, storage()))
+      setStockProgress(readStockTourProgress(userId, workspaceId, storage()))
     }
     window.addEventListener('one-tutorial-progress', refresh)
+    window.addEventListener('one-setup-progress', refresh)
+    window.addEventListener('one-staff-tour-progress', refresh)
+    window.addEventListener('one-stock-tour-progress', refresh)
     return function cleanup() {
       window.removeEventListener('one-tutorial-progress', refresh)
+      window.removeEventListener('one-setup-progress', refresh)
+      window.removeEventListener('one-staff-tour-progress', refresh)
+      window.removeEventListener('one-stock-tour-progress', refresh)
     }
   }, [userId, workspaceId])
+
+  // Closing, skipping or finishing the setup walk (or skipping the staff /
+  // stock tour) must not be followed by Platon popping up again on the next
+  // screen. The per-screen guide only runs while no walk was turned away.
+  const audience = setupGuideAudience(role)
+  const turnedAway = !hasGuideIds(userId, workspaceId)
+    || (audience !== 'staff' && audience !== 'none'
+      && (setupProgress.dismissed || setupProgress.skipped || setupProgress.paused || setupProgress.walking
+        || (setupProgress.remindAfter && localDateKey() < setupProgress.remindAfter)))
+    || (audience === 'staff' && staffProgress.skipped)
+    || (`${screenId}`.startsWith('stock:') && stockProgress.skipped)
 
   const seen = Boolean(screenId && progress.seen[screenId])
   useEffect(function yieldToVenueWizard() {
@@ -1198,7 +1295,7 @@ export function ScreenGuideHost({
       && document.body.dataset.oneActiveTour
       && document.body.dataset.oneActiveTour !== 'screen'
     const nextGuide = screenGuide(role, screenId)
-    if (progress.choice !== 'yes' || !nextGuide || seen || otherTour) {
+    if (progress.choice !== 'yes' || !nextGuide || seen || otherTour || turnedAway) {
       setActiveId('')
       return undefined
     }
@@ -1207,7 +1304,7 @@ export function ScreenGuideHost({
       return nextGuide.steps[0]?.id || ''
     })
     return undefined
-  }, [progress.choice, seen, screenId, role])
+  }, [progress.choice, seen, screenId, role, turnedAway])
 
   function remember() {
     const next = markScreenSeen(userId, workspaceId, screenId, storage())
@@ -1216,15 +1313,25 @@ export function ScreenGuideHost({
     publishTutorial(userId, workspaceId, next)
   }
 
-  if (!guide) return null
+  function skipGuide() {
+    // Skip means skip: turn the guide off instead of reappearing on the
+    // next unseen screen. It can be turned back on in Settings.
+    markScreenSeen(userId, workspaceId, screenId, storage())
+    const next = setTutorialChoice(userId, workspaceId, 'no', storage())
+    setProgress(next)
+    setActiveId('')
+    publishTutorial(userId, workspaceId, next)
+  }
+
+  if (!guide || turnedAway) return null
 
   return (
     <SetupCoachMount
       activeId={activeId}
       steps={guide.steps}
       onActive={setActiveId}
-      dismissLabel="Skip this screen"
-      onDismiss={remember}
+      dismissLabel="Skip the tour"
+      onDismiss={skipGuide}
       onFinish={remember}
       tourId="screen"
     />
@@ -1261,6 +1368,8 @@ export function TutorialSettings({ userId = '', workspaceId = '' }) {
     setProgress(next)
     publishTutorial(userId, workspaceId, next)
   }
+
+  if (!hasGuideIds(userId, workspaceId)) return null
 
   return (
     <div className="tutorial-settings" data-help="tutorial.settings">

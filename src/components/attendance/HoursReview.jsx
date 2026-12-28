@@ -488,11 +488,11 @@ export function HoursReview({
             <h3>{t("Fix time")}</h3>
             <label className="attendance-field">
               {t("Clock in")}
-              <input type="datetime-local" value={fixClockIn} onChange={function editIn(event) { setFixClockIn(event.target.value) }} required />
+              <input type="datetime-local" lang="en-GB" value={fixClockIn} onChange={function editIn(event) { setFixClockIn(event.target.value) }} required />
             </label>
             <label className="attendance-field">
               {t("Clock out")}
-              <input type="datetime-local" value={fixClockOut} onChange={function editOut(event) { setFixClockOut(event.target.value) }} />
+              <input type="datetime-local" lang="en-GB" value={fixClockOut} onChange={function editOut(event) { setFixClockOut(event.target.value) }} />
             </label>
             <label className="attendance-field">
               {t("Note")}

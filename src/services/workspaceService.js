@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabaseClient'
+import { localizedPlanCapMessage } from '../lib/localizedErrorMessage'
 
 const WORKSPACES_TABLE = 'workspaces'
 
@@ -182,6 +183,8 @@ export function buildCreateVenueParams(input = {}) {
 }
 
 export function formatCreateVenueError(error) {
+  const planCap = localizedPlanCapMessage(error)
+  if (planCap) return planCap
   const message = `${error?.message ?? ''}`
   const key = Object.keys(CREATE_VENUE_ERRORS).find((code) => message.includes(code))
   return key ? CREATE_VENUE_ERRORS[key] : (message || 'The venue could not be created.')

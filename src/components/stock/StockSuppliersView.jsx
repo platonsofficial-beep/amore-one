@@ -208,7 +208,7 @@ function StockSupplierDeleteModal({
               onClick={() => onConfirmDeactivate?.(supplier)}
               disabled={isSaving}
             >
-              {isSaving ? 'Saving…' : t("Deactivate supplier")}
+              {isSaving ? t("Saving…") : t("Deactivate supplier")}
             </button>
           ) : (
             <button
@@ -349,7 +349,6 @@ export function StockSuppliersView({
             className="primary-btn stock-suppliers-add-btn"
             data-help="stock.add-supplier"
             onClick={handleOpenCreate}
-            disabled={isSaving}
           >
             {t("Add supplier")}
           </button>

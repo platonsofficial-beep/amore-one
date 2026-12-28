@@ -326,11 +326,19 @@ export function reservationWizardFocus(facts = {}) {
   }
 }
 
-export function isVenueSetupDone(profile = {}) {
-  return Boolean(`${profile.businessName ?? ''}`.trim())
+export function isVenueSetupDone(profile) {
+  if (!profile) return false
+  // The venue name exists from signup, so it alone proves nothing. The step
+  // is done only once the basics the screen asks for are saved, including a
+  // contact detail or address that signup never fills in.
+  if (!isProfileSetupDone(profile)) return false
+  const contact = [profile.venuePhone, profile.contactEmail, profile.venueAddress]
+    .some((value) => `${value ?? ''}`.trim())
+  return contact
 }
 
-export function isProfileSetupDone(profile = {}) {
+export function isProfileSetupDone(profile) {
+  if (!profile) return false
   const name = `${profile.businessName ?? ''}`.trim()
   const timeZone = `${profile.timezone ?? ''}`.trim()
   const phoneCountry = `${profile.defaultPhoneCountryCode ?? profile.countryCode ?? ''}`.trim()
@@ -361,28 +369,48 @@ export function floorSetupDone(published = {}) {
   }
 }
 
-export function withSetupDone(steps, facts = {}) {
+function isOwnerPerson(person) {
+  if (!person) return false
+  if (person.isOwner === true || person.owner === true) return true
+  const role = `${person.accessRole ?? person.role ?? ''}`.trim().toLowerCase()
+  return role === 'owner'
+}
+
+function hasAccessRole(person) {
+  const role = `${person?.accessRole ?? person?.role ?? ''}`.trim().toLowerCase()
+  return ['manager', 'staff', 'host', 'general_manager'].includes(role)
+}
+
+export function withSetupDone(steps, facts = {}, visitedStepIds = []) {
   const floor = floorSetupDone(facts.floor)
   const reservationsReady = isSeatingsSetupDone(facts.seatings) && floor['floor-publish']
   const focus = reservationWizardFocus(facts)
+  const visited = new Set((visitedStepIds ?? []).map((id) => `${id ?? ''}`.trim()).filter(Boolean))
+  // The owner alone in the roster is not "your people added", and a job
+  // title (Waiter) is not an access role. Employee records carry no access
+  // role at all, so the roles step can only tick from a real access role
+  // here or from the owner confirming the step with Next (visited).
+  const otherPeople = (facts.employees ?? []).filter((person) => person && !isOwnerPerson(person))
   const doneById = {
-    profile: isProfileSetupDone(facts.profile),
+    profile: isVenueSetupDone(facts.profile),
     positions: isPositionsSetupDone(facts.positions),
     seatings: isSeatingsSetupDone(facts.seatings),
     venue: isVenueSetupDone(facts.profile),
     team: isPositionsSetupDone(facts.positions),
-    employees: (facts.employees ?? []).length > 0,
-    roles: (facts.employees ?? []).some((person) => `${person?.role ?? person?.accessRole ?? ''}`.trim()),
+    employees: otherPeople.length > 0,
+    roles: otherPeople.some(hasAccessRole),
     schedule: (facts.shifts ?? []).length > 0,
     reservations: reservationsReady,
-    stock: (facts.suppliers ?? []).length > 0 && (facts.stockItems ?? []).length > 0,
+    // Storages have no facts feed here; suppliers/products prove the next
+    // step, not this one. It ticks when the owner confirms it with Next.
+    stock: false,
     operations: (facts.tasks ?? []).length > 0 || (facts.checklists ?? []).length > 0,
     chat: (facts.announcements ?? []).length > 0,
     'stock-suppliers': (facts.suppliers ?? []).length > 0 && (facts.stockItems ?? []).length > 0,
     ...floor,
   }
   return steps.map((step) => {
-    const next = { ...step, done: Boolean(doneById[step.id]) }
+    const next = { ...step, done: Boolean(doneById[step.id]) || visited.has(step.id) }
     if (step.id === 'reservations') {
       next.view = focus.view
       next.settingsSection = focus.settingsSection
@@ -394,11 +422,19 @@ export function withSetupDone(steps, facts = {}) {
   })
 }
 
-export function nextWizardStep(steps, afterId = '', skippedIds = []) {
+export function setupProgressCounts(steps = []) {
+  return {
+    done: steps.filter((step) => step.done).length,
+    total: steps.length,
+  }
+}
+
+export function nextWizardStep(steps, afterId = '', skippedIds = [], visitedIds = []) {
   const skipped = new Set(skippedIds)
+  const visited = new Set(visitedIds)
   const start = steps.findIndex((step) => step.id === afterId)
   const ordered = start >= 0 ? steps.slice(start + 1) : steps
-  return ordered.find((step) => !step.done && !skipped.has(step.id)) ?? null
+  return ordered.find((step) => !step.done && !skipped.has(step.id) && !visited.has(step.id)) ?? null
 }
 
 export function wizardStepNumber(steps, stepId) {
@@ -411,17 +447,22 @@ export function wizardStepNumber(steps, stepId) {
 }
 
 export function emptySetupProgress() {
-  return { skipped: false, remindAfter: '', replay: false, walking: false, paused: false, dismissed: false, skippedStepIds: [] }
+  return { skipped: false, remindAfter: '', replay: false, walking: false, paused: false, dismissed: false, skippedStepIds: [], visitedStepIds: [] }
 }
 
-export function shouldAutoOpenSetupGuide(progress) {
+export function localDateKey(date = new Date()) {
+  const pad = (value) => `${value}`.padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+export function shouldAutoOpenSetupGuide(progress, todayKey = '') {
   const state = progress ?? emptySetupProgress()
   if (state.replay) return true
   if (state.dismissed) return false
   if (state.skipped) return false
   if (state.walking) return true
   if (state.paused) return false
-  if (state.remindAfter) return false
+  if (state.remindAfter && (!todayKey || todayKey < state.remindAfter)) return false
   return true
 }
 
@@ -451,6 +492,9 @@ export function readSetupProgress(userId, workspaceId, storage) {
     const skippedStepIds = Array.isArray(parsed?.skippedStepIds)
       ? parsed.skippedStepIds.map((id) => `${id ?? ''}`.trim()).filter(Boolean)
       : []
+    const visitedStepIds = Array.isArray(parsed?.visitedStepIds)
+      ? [...new Set(parsed.visitedStepIds.map((id) => `${id ?? ''}`.trim()).filter(Boolean))]
+      : []
     return {
       skipped: Boolean(parsed?.skipped),
       remindAfter: `${parsed?.remindAfter ?? ''}`.slice(0, 10),
@@ -459,6 +503,7 @@ export function readSetupProgress(userId, workspaceId, storage) {
       paused: Boolean(parsed?.paused),
       dismissed: Boolean(parsed?.dismissed),
       skippedStepIds,
+      visitedStepIds,
     }
   } catch {
     return fallback
@@ -542,7 +587,8 @@ export function writeSetupProgress(userId, workspaceId, progress, storage) {
     walking: Boolean(progress?.walking),
     paused: Boolean(progress?.paused),
     dismissed: Boolean(progress?.dismissed),
-    skippedStepIds: Array.isArray(progress?.skippedStepIds) ? progress.skippedStepIds : [],
+    skippedStepIds: Array.isArray(progress?.skippedStepIds) ? [...new Set(progress.skippedStepIds)] : [],
+    visitedStepIds: Array.isArray(progress?.visitedStepIds) ? [...new Set(progress.visitedStepIds)] : [],
   }
   storage.setItem(setupGuideStorageKey(userId, workspaceId), JSON.stringify(next))
   return next
@@ -589,6 +635,6 @@ export function shouldShowSetupChecklist({ steps, progress, todayKey }) {
   if (state.skipped && !state.replay) return false
   if (state.remindAfter && todayKey && todayKey < state.remindAfter) return false
   const allDone = steps.filter((step) => !step.info).every((step) => step.done)
-  if (allDone && !state.replay) return false
+  if (allDone && !state.replay && !state.walking) return false
   return true
 }

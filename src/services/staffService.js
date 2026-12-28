@@ -1,5 +1,6 @@
 import { isPaletteColorId } from '../lib/identity/identityColorPalette'
 import { formatProfileSaveError } from '../lib/profileSaveError'
+import { localizedPlanCapMessage } from '../lib/localizedErrorMessage'
 import { supabase } from '../lib/supabaseClient'
 import { EMPLOYEE_PUBLIC_COLUMNS } from './employeeReadColumns'
 import { ensurePositionByName, getPositions } from './positionsService'
@@ -403,7 +404,7 @@ export async function createEmployee(workspaceId, employee) {
       throw new Error('Employees table is not ready yet.')
     }
 
-    throw new Error(error.message || 'Unable to create employee right now.')
+    throw new Error(localizedPlanCapMessage(error) || error.message || 'Unable to create employee right now.')
   }
 
   try {
@@ -449,7 +450,7 @@ export async function updateEmployee(workspaceId, id, employee) {
       throw new Error('Employees table is not ready yet.')
     }
 
-    throw new Error(error.message || 'Unable to update employee right now.')
+    throw new Error(localizedPlanCapMessage(error) || error.message || 'Unable to update employee right now.')
   }
 
   try {
@@ -567,7 +568,7 @@ export async function setEmployeeEnabled(workspaceId, id, enabled) {
   if (!rpc.error) return rpc.data ?? { enabled: Boolean(enabled) }
   if (!isMissingRpcError(rpc.error)) {
     console.error('[staffService] set_employee_access error:', rpc.error)
-    throw new Error(rpc.error.message || 'Unable to change access right now.')
+    throw new Error(localizedPlanCapMessage(rpc.error) || rpc.error.message || 'Unable to change access right now.')
   }
 
   // Fallback until the database update is applied: mark the employee only.
@@ -582,7 +583,7 @@ export async function setEmployeeEnabled(workspaceId, id, enabled) {
 
   if (error) {
     console.error('[staffService] setEmployeeEnabled error:', error)
-    throw new Error(error.message || 'Unable to change access right now.')
+    throw new Error(localizedPlanCapMessage(error) || error.message || 'Unable to change access right now.')
   }
   if (Array.isArray(data) && data.length === 0) {
     throw new Error('Nothing changed. You may not have permission to manage this person.')

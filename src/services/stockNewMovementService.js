@@ -92,7 +92,8 @@ export function countNewStock({ requestId = newStockRequestId(), workspaceId, st
   })
 }
 export function createNewDepartment({ workspaceId, name } = {}) {
-  return rpcOnce(`dept:${workspaceId}:${name}:${Date.now()}`, 'stock_new_create_department', { p_workspace_id: workspaceId, p_name: name })
+  const normalizedName = `${name ?? ''}`.trim().replace(/\s+/g, ' ')
+  return rpcOnce(`dept:${workspaceId}:${normalizedName}:${Date.now()}`, 'stock_new_create_department', { p_workspace_id: workspaceId, p_name: normalizedName })
 }
 export function createNewStorage({ workspaceId, name, position, departmentIds = [] } = {}) {
   return rpcOnce(`storage:${workspaceId}:${name}:${Date.now()}`, 'stock_new_create_storage', {

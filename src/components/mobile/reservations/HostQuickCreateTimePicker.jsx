@@ -7,9 +7,9 @@ import {
 import { t, liveLabels } from '../../../i18n/i18n'
 
 const TIME_TABS = liveLabels(() => ([
-  { id: 'morning', label: 'Morning', start: '07:00', end: '13:45', spansMidnight: false },
-  { id: 'afternoon', label: 'Afternoon', start: '15:00', end: '19:45', spansMidnight: false },
-  { id: 'night', label: 'Night', start: '20:00', end: '00:45', spansMidnight: true },
+  { id: 'morning', label: t("Morning"), start: '07:00', end: '13:45', spansMidnight: false },
+  { id: 'afternoon', label: t("Afternoon"), start: '15:00', end: '19:45', spansMidnight: false },
+  { id: 'night', label: t("Night"), start: '20:00', end: '00:45', spansMidnight: true },
   { id: 'all-day', label: t("All Day"), start: '07:00', end: '00:45', spansMidnight: true },
 ]))
 

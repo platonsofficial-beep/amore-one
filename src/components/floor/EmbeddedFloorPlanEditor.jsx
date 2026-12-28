@@ -383,7 +383,7 @@ function EmbeddedFloorPlanEditorShell({
 
   const handleExit = () => {
     if (state.hasUnsavedChanges) {
-      const confirmed = window.confirm('Discard unsaved layout changes and exit?')
+      const confirmed = window.confirm(t("Discard unsaved layout changes and exit?"))
       if (!confirmed) return
       dispatch({ type: 'CANCEL_EDITING' })
     }
@@ -696,7 +696,7 @@ function EmbeddedFloorPlanEditorShell({
                 disabled={isBusy}
                 title={t("Save without publishing")}
               >
-                {isSavingDraft ? 'Saving…' : t("Save draft")}
+                {isSavingDraft ? t("Saving…") : t("Save draft")}
               </button>
               <button
                 type="button"
@@ -706,7 +706,7 @@ function EmbeddedFloorPlanEditorShell({
                 disabled={isBusy}
                 title={t("Publish to the host floor")}
               >
-                {isPublishingLayout ? 'Publishing…' : t("Publish layout")}
+                {isPublishingLayout ? t("Publishing…") : t("Publish layout")}
               </button>
               <button
                 type="button"

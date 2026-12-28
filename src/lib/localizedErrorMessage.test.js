@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setLocale, t } from '../i18n/i18n'
-import { localizedErrorMessage } from './localizedErrorMessage'
+import { localizedErrorMessage, localizedPlanCapMessage } from './localizedErrorMessage'
 
 const GREEK = /[Α-ωΆ-ώ]/
 
@@ -90,5 +90,24 @@ describe('localizedErrorMessage', () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
     localizedErrorMessage('mystery', 'Fallback.', { log: false })
     expect(spy).not.toHaveBeenCalled()
+  })
+
+  it('turns raw plan-cap codes into friendly sentences in both languages', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    setLocale('en')
+    expect(localizedErrorMessage(new Error('plan_venue_cap'))).toBe(
+      'Your plan does not include another venue. Upgrade your plan to add one.',
+    )
+    expect(localizedErrorMessage({ code: 'P0001', message: 'plan_staff_cap' })).toBe(
+      "Your plan's staff limit is full. Upgrade your plan to add more people.",
+    )
+    setLocale('el')
+    const venue = localizedErrorMessage(new Error('plan_venue_cap'))
+    const staff = localizedPlanCapMessage(new Error('plan_staff_cap'))
+    expect(venue).toMatch(GREEK)
+    expect(venue).not.toContain('plan_venue_cap')
+    expect(staff).toMatch(GREEK)
+    expect(staff).not.toContain('plan_staff_cap')
+    expect(localizedPlanCapMessage(new Error('something else'))).toBe('')
   })
 })

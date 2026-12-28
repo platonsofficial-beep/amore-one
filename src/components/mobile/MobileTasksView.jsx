@@ -15,13 +15,13 @@ import {
 import { formatTime24 } from '../../lib/timeFormatUtils'
 import { parseLocalDate } from '../../lib/weekUtils'
 import { MobileTaskDetailSheet } from './MobileTaskDetailSheet'
-import { t, uiLocale } from '../../i18n/i18n'
+import { liveLabels, t, uiLocale } from '../../i18n/i18n'
 
-const TASK_TABS = [
-  { id: 'upcoming', label: 'Upcoming' },
-  { id: 'pending', label: 'Pending' },
-  { id: 'completed', label: 'Completed' },
-]
+const TASK_TABS = liveLabels(() => ([
+  { id: 'upcoming', label: t("Upcoming") },
+  { id: 'pending', label: t("Pending") },
+  { id: 'completed', label: t("Completed") },
+]))
 
 function normalizeTaskDateKey(value) {
   if (!value) return ''

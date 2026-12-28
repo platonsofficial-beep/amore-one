@@ -14,6 +14,7 @@ import {
   writeHostDiningTimerDurationPolicy,
 } from '../../lib/hostDiningTimer'
 import { ReservationTimeSelect } from '../reservations/ReservationTimeSelect'
+import { HourMinuteField } from '../HourMinuteField'
 import { useEscapeToClose } from '../../lib/useEscapeToClose'
 import { formatUserFacingLoadError, isLoadFailureMessage, isTechnicalErrorText } from '../../lib/userFacingLoadError'
 import { LoadFailureBanner } from '../shell/LoadFailureBanner'
@@ -326,7 +327,9 @@ export function WorkspaceReservationSeatingsSection({
               value={form.durationMinutes}
               onChange={(event) => onFormChange({
                 ...form,
-                durationMinutes: Math.max(15, Number(event.target.value) || 120),
+                // Keep the field clearable while typing; validation
+                // enforces 15–480 on save instead of snapping to 120.
+                durationMinutes: event.target.value === '' ? '' : Number(event.target.value),
               })}
               required
             />
@@ -495,19 +498,22 @@ export function WorkspaceReservationSeatingsSection({
             <p className="workspace-section-subtitle">
               {t("At this Europe/Nicosia time, reservations still seated from a previous business day are checked out and marked auto-closed. Default 05:00.")}
             </p>
-            <label className="form-field">
+            <div className="form-field">
               <span>{t("Cutoff time")}</span>
-              <input
-                type="time"
+              {/* 24-hour field: a native time input renders 05:00 as
+                  "5:00 AM" on iOS/US locales. */}
+              <HourMinuteField
                 className="reservation-auto-close-time"
                 value={normalizeReservationAutoCloseTime(autoCloseTime)}
-                onChange={(event) => onAutoCloseTimeChange(
-                  normalizeReservationAutoCloseTime(event.target.value),
+                minuteStep={5}
+                allowEmpty={false}
+                ariaLabel={t("Cutoff time")}
+                onChange={(value) => onAutoCloseTimeChange(
+                  normalizeReservationAutoCloseTime(value),
                 )}
                 disabled={isSavingAutoClose}
-                required
               />
-            </label>
+            </div>
             <WorkspaceSaveNotice message={autoCloseNotice} />
             <div className="modal-actions">
               <button
@@ -586,7 +592,9 @@ export function WorkspaceReservationSeatingsSection({
                 value={form.durationMinutes}
                 onChange={(event) => onFormChange({
                   ...form,
-                  durationMinutes: Math.max(15, Number(event.target.value) || 120),
+                  // Keep the field clearable while typing; validation
+                  // enforces 15–480 on save instead of snapping to 120.
+                  durationMinutes: event.target.value === '' ? '' : Number(event.target.value),
                 })}
                 required
               />

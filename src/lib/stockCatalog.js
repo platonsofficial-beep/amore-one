@@ -453,13 +453,14 @@ export function buildEmptyStockItemForm(category = '') {
   }
 
   const normalizedCategory = normalizeStockCategory(requested)
-  const typeOptions = getStockTypeOptionsForCategory(normalizedCategory)
 
   return {
     name: '',
     brand: '',
     category: normalizedCategory,
-    itemType: typeOptions[0] ?? 'Other',
+    // Never default to the first subcategory (Beer/Beef/...): the user
+    // chooses, validation enforces it.
+    itemType: '',
     supplier: '',
     storageLocation: getDefaultLocationForCategory(normalizedCategory),
     unitPreset: getDefaultUnitForCategory(normalizedCategory),

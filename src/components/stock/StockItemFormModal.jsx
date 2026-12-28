@@ -149,12 +149,15 @@ export function StockItemFormModal({
     }
 
     const normalizedCategory = normalizeStockCategory(category)
-    const nextTypeOptions = getStockTypeOptionsForCategory(normalizedCategory)
 
     setForm((current) => ({
       ...current,
       category: normalizedCategory,
-      itemType: nextTypeOptions[0] ?? 'Other',
+      // No silent default: the first option (Beverages→Beer,
+      // Meat and Seafood→Beef) is wrong for most products, e.g. a soft
+      // drink or shrimp. The select stays on "Choose a subcategory"
+      // and validation requires an explicit choice.
+      itemType: '',
       storageLocation: getDefaultLocationForCategory(normalizedCategory),
       unitPreset: getDefaultUnitForCategory(normalizedCategory),
       customUnit: '',
