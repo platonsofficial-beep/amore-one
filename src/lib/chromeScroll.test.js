@@ -56,9 +56,14 @@ describe('chrome scroll visibility', () => {
     // landscape schedule buttons clipped on his iPhone, so the guide
     // top bar is hidden entirely in that state and reserves no room,
     // while the bottom guide card stays (Skip / Next).
-    expect(guideCss).toMatch(/@media \(orientation: landscape\) and \(max-height: 520px\) \{\s*body:has\(\.app-shell\.is-mobile-shell\.is-mobile-expanded \.schedule-workspace\.is-compact-landscape\) > \.venue-wizard-bar \{\s*display: none;/)
-    expect(guideCss).toMatch(/body:has\(> \.venue-wizard-bar\) \.app-shell\.is-mobile-shell\.is-mobile-expanded:has\(\.schedule-workspace\.is-compact-landscape\) \{\s*padding-top: var\(--one-safe-area-top, 0px\);/)
-    expect(guideCss).toMatch(/body:has\(\.app-shell\.is-mobile-shell\.is-mobile-expanded \.schedule-workspace\.is-compact-landscape\) \.setup-guide-dock \{\s*transform: none;\s*opacity: 1;/)
+    // The selector must not require is-mobile-shell/is-mobile-expanded:
+    // a sideways phone takes an owner/manager out of the phone shell
+    // entirely, so those classes are absent in exactly this state and
+    // the bar stayed on Platon's iPhone (2026-12-28, third report).
+    expect(guideCss).toMatch(/@media \(orientation: landscape\) and \(max-height: 520px\) \{\s*body:has\(\.schedule-workspace\.is-compact-landscape\) > \.venue-wizard-bar \{\s*display: none;/)
+    expect(guideCss).toMatch(/body:has\(> \.venue-wizard-bar\) \.app-shell:has\(\.schedule-workspace\.is-compact-landscape\) \{\s*padding-top: var\(--one-safe-area-top, 0px\);/)
+    expect(guideCss).toMatch(/body:has\(\.schedule-workspace\.is-compact-landscape\) \.setup-guide-dock \{\s*transform: none;\s*opacity: 1;/)
+    expect(guideCss).not.toMatch(/is-mobile-expanded \.schedule-workspace\.is-compact-landscape\) > \.venue-wizard-bar/)
     expect(guideCss).not.toContain('padding-top: calc(68px')
   })
   it('templates panel scroll does not toggle chrome', () => {

@@ -513,17 +513,24 @@ body:has(> .venue-wizard-bar) .app-shell { padding-top: calc(60px + var(--one-sa
    the schedule toolbar buttons on his iPhone, and reserving room
    below it did not move them clear. So in this state the top bar is
    gone entirely and reserves no room; the bottom guide card stays,
-   so Skip / Next are still there while he edits the schedule. */
+   so Skip / Next are still there while he edits the schedule.
+   The selector must NOT require the mobile shell classes: a sideways
+   phone takes an owner/manager OUT of the phone shell entirely
+   (shouldUseManagerPhoneShell returns false in usable landscape), so
+   .app-shell has neither is-mobile-shell nor is-mobile-expanded in
+   exactly the state Platon is in — the earlier selector never
+   matched on his iPhone and the bar stayed. The compact-landscape
+   schedule workspace itself is the state. */
 @media (orientation: landscape) and (max-height: 520px) {
-  body:has(.app-shell.is-mobile-shell.is-mobile-expanded .schedule-workspace.is-compact-landscape) > .venue-wizard-bar {
+  body:has(.schedule-workspace.is-compact-landscape) > .venue-wizard-bar {
     display: none;
   }
-  body:has(> .venue-wizard-bar) .app-shell.is-mobile-shell.is-mobile-expanded:has(.schedule-workspace.is-compact-landscape) {
+  body:has(> .venue-wizard-bar) .app-shell:has(.schedule-workspace.is-compact-landscape) {
     padding-top: var(--one-safe-area-top, 0px);
   }
   /* Bottom card stays in this state, even when the rest of the
      chrome hides on scroll. */
-  body:has(.app-shell.is-mobile-shell.is-mobile-expanded .schedule-workspace.is-compact-landscape) .setup-guide-dock {
+  body:has(.schedule-workspace.is-compact-landscape) .setup-guide-dock {
     transform: none;
     opacity: 1;
     pointer-events: auto;
