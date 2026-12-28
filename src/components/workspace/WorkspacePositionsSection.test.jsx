@@ -107,3 +107,48 @@ describe('WorkspacePositionsSection position name typing', () => {
     container.remove()
   })
 })
+
+describe('WorkspacePositionsSection custom department', () => {
+  it('lets the venue name its own department and keeps existing ones in the picker', () => {
+    const submitted = []
+    function Harness() {
+      const [form, setForm] = useState({ name: 'Receptionist', department: 'Other' })
+      return createElement(WorkspacePositionsSection, {
+        positions: [{ id: 'pos-spa', name: 'Therapist', department: 'Spa' }],
+        isLoading: false,
+        noticeMessage: '',
+        form,
+        isSaving: false,
+        editingPositionId: null,
+        onFormChange: setForm,
+        onSubmit: (event) => { event.preventDefault(); submitted.push(form) },
+        onStartEdit: vi.fn(),
+        onCancelEdit: vi.fn(),
+        onRequestDelete: vi.fn(),
+        onMovePosition: vi.fn(),
+        getUsageCount: () => 0,
+      })
+    }
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    act(() => { root.render(createElement(Harness)) })
+    const select = container.querySelector('select')
+    expect([...select.options].map((option) => option.value)).toContain('Spa')
+    const customOption = [...select.options].find((option) => option.textContent.includes('Custom department'))
+    expect(customOption).toBeTruthy()
+    act(() => {
+      select.value = customOption.value
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    const inputs = container.querySelectorAll('input')
+    expect(inputs).toHaveLength(2)
+    typeInto(inputs[1], 'Reception')
+    act(() => {
+      container.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    })
+    expect(submitted).toEqual([{ name: 'Receptionist', department: 'Reception' }])
+    act(() => { root.unmount() })
+    container.remove()
+  })
+})

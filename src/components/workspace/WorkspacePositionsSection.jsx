@@ -1,10 +1,11 @@
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { t } from '../../i18n/i18n'
 import { LoadFailureBanner } from '../shell/LoadFailureBanner'
 import { isLoadFailureMessage } from '../../lib/userFacingLoadError'
 import { useSettingsEditorScroll } from '../../lib/settingsEditorScroll'
 import { WorkspaceSaveNotice } from './WorkspaceSaveNotice'
 const POSITION_DEPARTMENTS = ['Bar', 'Service', 'Kitchen', 'Management', 'Other']
+const CUSTOM_DEPARTMENT_OPTION = '__custom_department__'
 
 export function WorkspacePositionsSection({
   positions,
@@ -30,6 +31,19 @@ export function WorkspacePositionsSection({
     sectionRef,
     fieldRef: nameRef,
   })
+  // Departments are not only the five presets (Platon 2026-12-28): a
+  // venue can name its own (Reception, Housekeeping, Spa…). Custom
+  // departments already used by a position stay in the picker.
+  const customDepartments = [...new Set(
+    positions.map((position) => `${position.department ?? ''}`.trim())
+      .filter((department) => department && !POSITION_DEPARTMENTS.includes(department)),
+  )]
+  const [customMode, setCustomMode] = useState(false)
+  useEffect(() => { setCustomMode(false) }, [editingPositionId])
+  const departmentOptions = [...POSITION_DEPARTMENTS, ...customDepartments]
+  const currentIsCustom = customMode
+    || (form.department && !departmentOptions.includes(form.department))
+  const selectValue = currentIsCustom ? CUSTOM_DEPARTMENT_OPTION : form.department
 
   return (
     <div ref={sectionRef}>
@@ -59,7 +73,7 @@ export function WorkspacePositionsSection({
           </div>
         </div>
 
-        <form className="employee-form" onSubmit={onSubmit}>
+        <form className="employee-form" onSubmit={(event) => { setCustomMode(false); onSubmit(event) }}>
           <div className="form-grid">
             <label className="form-field" data-help="setup.add-position">
               <span>{t("Position Name")}</span>
@@ -67,17 +81,48 @@ export function WorkspacePositionsSection({
             </label>
             <label className="form-field">
               <span>{t("Department")}</span>
-              <select value={form.department} onChange={(event) => onFormChange({ ...form, department: event.target.value })}>
+              <select
+                value={selectValue}
+                onChange={(event) => {
+                  if (event.target.value === CUSTOM_DEPARTMENT_OPTION) {
+                    setCustomMode(true)
+                    onFormChange({ ...form, department: currentIsCustom ? form.department : '' })
+                  } else {
+                    setCustomMode(false)
+                    onFormChange({ ...form, department: event.target.value })
+                  }
+                }}
+              >
                 {POSITION_DEPARTMENTS.map((department) => (
                   <option key={department} value={department}>{t(department)}</option>
                 ))}
+                {customDepartments.length > 0 ? (
+                  <optgroup label={t("Custom departments")}>
+                    {customDepartments.map((department) => (
+                      <option key={department} value={department}>{department}</option>
+                    ))}
+                  </optgroup>
+                ) : null}
+                <option value={CUSTOM_DEPARTMENT_OPTION}>+ {t("Custom department")}</option>
               </select>
             </label>
+            {currentIsCustom ? (
+              <label className="form-field">
+                <span>{t("Custom department name")}</span>
+                <input
+                  value={form.department}
+                  onChange={(event) => onFormChange({ ...form, department: event.target.value })}
+                  placeholder={t("Kitchen, Cleaning, Delivery…")}
+                  autoFocus={customMode}
+                  required
+                />
+              </label>
+            ) : null}
           </div>
 
           <WorkspaceSaveNotice message={isLoadFailureMessage(noticeMessage) ? '' : noticeMessage} />
           <div className="modal-actions">
-            {editingPositionId ? <button type="button" className="ghost-btn workspace-action-btn" onClick={onCancelEdit}>{t("Cancel edit")}</button> : null}
+            {editingPositionId ? <button type="button" className="ghost-btn workspace-action-btn" onClick={() => { setCustomMode(false); onCancelEdit() }}>{t("Cancel edit")}</button> : null}
             <button type="submit" className="primary-btn workspace-action-btn" disabled={isSaving}>
               {isSaving ? t("Saving…") : editingPositionId ? t("Update Position") : t("Add Position")}
             </button>
