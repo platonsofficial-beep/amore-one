@@ -509,21 +509,24 @@ body:has(.employee-modal-backdrop, .drawer-backdrop, .mobile-sheet-backdrop, .ch
 .venue-wizard-bar .platon-guide { flex-direction:row; gap:6px; }
 .venue-wizard-bar .platon-guide svg { width:30px; height:30px; }
 body:has(> .venue-wizard-bar) .app-shell { padding-top: calc(60px + var(--one-safe-area-top, 0px)); box-sizing: border-box; }
-/* Platon 2026-12-28, his choice: move the schedule content below the
-   guide bar in landscape. The root padding above did not move the
-   compact-landscape schedule on his iPhone — its toolbar buttons stayed
-   clipped under the bar — so the room is reserved inside the schedule
-   scroller itself, and the root padding is dropped in this state so
-   the offset is not doubled. When the chrome hides on scroll, both
-   rules lift and the schedule runs to the top again. */
+/* Platon 2026-12-28: in the landscape schedule the guide top bar hid
+   the schedule toolbar buttons on his iPhone, and reserving room
+   below it did not move them clear. So in this state the top bar is
+   gone entirely and reserves no room; the bottom guide card stays,
+   so Skip / Next are still there while he edits the schedule. */
 @media (orientation: landscape) and (max-height: 520px) {
-  body:has(> .venue-wizard-bar):not(.one-chrome-hidden) .app-shell.is-mobile-shell.is-mobile-expanded:has(.schedule-workspace.is-compact-landscape) {
-    padding-top: 0;
+  body:has(.app-shell.is-mobile-shell.is-mobile-expanded .schedule-workspace.is-compact-landscape) > .venue-wizard-bar {
+    display: none;
   }
-  body:has(> .venue-wizard-bar):not(.one-chrome-hidden) .app-shell.is-mobile-shell.is-mobile-expanded:has(.schedule-workspace.is-compact-landscape) .mobile-expanded-scroll {
-    padding-top: calc(68px + var(--one-safe-area-top, 0px));
-    box-sizing: border-box;
-    transition: padding-top 280ms ease;
+  body:has(> .venue-wizard-bar) .app-shell.is-mobile-shell.is-mobile-expanded:has(.schedule-workspace.is-compact-landscape) {
+    padding-top: var(--one-safe-area-top, 0px);
+  }
+  /* Bottom card stays in this state, even when the rest of the
+     chrome hides on scroll. */
+  body:has(.app-shell.is-mobile-shell.is-mobile-expanded .schedule-workspace.is-compact-landscape) .setup-guide-dock {
+    transform: none;
+    opacity: 1;
+    pointer-events: auto;
   }
 }
 /* The guide bar owns the top line while it walks: chat/help/bell move
