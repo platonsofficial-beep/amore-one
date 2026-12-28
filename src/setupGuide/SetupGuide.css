@@ -509,6 +509,23 @@ body:has(.employee-modal-backdrop, .drawer-backdrop, .mobile-sheet-backdrop, .ch
 .venue-wizard-bar .platon-guide { flex-direction:row; gap:6px; }
 .venue-wizard-bar .platon-guide svg { width:30px; height:30px; }
 body:has(> .venue-wizard-bar) .app-shell { padding-top: calc(60px + var(--one-safe-area-top, 0px)); box-sizing: border-box; }
+/* Platon 2026-12-28, his choice: move the schedule content below the
+   guide bar in landscape. The root padding above did not move the
+   compact-landscape schedule on his iPhone — its toolbar buttons stayed
+   clipped under the bar — so the room is reserved inside the schedule
+   scroller itself, and the root padding is dropped in this state so
+   the offset is not doubled. When the chrome hides on scroll, both
+   rules lift and the schedule runs to the top again. */
+@media (orientation: landscape) and (max-height: 520px) {
+  body:has(> .venue-wizard-bar):not(.one-chrome-hidden) .app-shell.is-mobile-shell.is-mobile-expanded:has(.schedule-workspace.is-compact-landscape) {
+    padding-top: 0;
+  }
+  body:has(> .venue-wizard-bar):not(.one-chrome-hidden) .app-shell.is-mobile-shell.is-mobile-expanded:has(.schedule-workspace.is-compact-landscape) .mobile-expanded-scroll {
+    padding-top: calc(68px + var(--one-safe-area-top, 0px));
+    box-sizing: border-box;
+    transition: padding-top 280ms ease;
+  }
+}
 /* The guide bar owns the top line while it walks: chat/help/bell move
    below it instead of peeking out from under its bottom edge. */
 body:has(> .venue-wizard-bar) { --one-top-buttons-top: calc(var(--one-safe-area-top, 0px) + 68px); }

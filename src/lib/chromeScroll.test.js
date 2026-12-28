@@ -52,6 +52,12 @@ describe('chrome scroll visibility', () => {
     // schedule buttons clip under the bar again.
     expect(guideCss).toContain('height: calc(60px + var(--one-safe-area-top, 0px));')
     expect(guideCss).toContain('padding-top: calc(60px + var(--one-safe-area-top, 0px));')
+    // Platon chose moving the landscape schedule below the bar: the room
+    // is reserved inside the schedule scroller (68px = 60px bar + gap),
+    // root padding dropped there so it is not doubled, and both lift
+    // while the chrome is hidden on scroll.
+    expect(guideCss).toMatch(/body:has\(> \.venue-wizard-bar\):not\(\.one-chrome-hidden\) \.app-shell\.is-mobile-shell\.is-mobile-expanded:has\(\.schedule-workspace\.is-compact-landscape\) \.mobile-expanded-scroll \{\s*padding-top: calc\(68px \+ var\(--one-safe-area-top, 0px\)\);/)
+    expect(guideCss).toMatch(/body:has\(> \.venue-wizard-bar\):not\(\.one-chrome-hidden\) \.app-shell\.is-mobile-shell\.is-mobile-expanded:has\(\.schedule-workspace\.is-compact-landscape\) \{\s*padding-top: 0;/)
   })
   it('templates panel scroll does not toggle chrome', () => {
     document.body.innerHTML = '<aside class="schedule-templates-panel"><div id="s"></div></aside>'
