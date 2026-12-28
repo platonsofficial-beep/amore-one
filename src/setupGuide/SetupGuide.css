@@ -387,9 +387,12 @@ body:has(.employee-modal-backdrop, .drawer-backdrop, .mobile-sheet-backdrop, .ch
 .app-shell.is-mobile-shell.has-setup-dock .mobile-app-content,
 .app-shell.is-mobile-shell.has-setup-dock .mobile-expanded-scroll,
 .app-shell.is-mobile-shell.has-setup-dock .mobile-host-mode-screen {
-  padding-bottom: calc(8px + var(--setup-dock-space, 96px));
+  /* The dock sits ABOVE the bottom nav, so reserve nav + dock: reserving
+     only the dock left the last rows stuck behind the guide card with
+     nowhere left to scroll (portrait schedule, Platon 2026-12-28). */
+  padding-bottom: calc(var(--one-mobile-bottom-inset, 0px) + var(--setup-dock-space, 96px) + 8px);
   scroll-padding-top: 72px;
-  scroll-padding-bottom: calc(8px + var(--setup-dock-space, 96px));
+  scroll-padding-bottom: calc(var(--one-mobile-bottom-inset, 0px) + var(--setup-dock-space, 96px) + 8px);
 }
 
 @media (orientation: landscape) and (max-height: 520px) {

@@ -66,6 +66,14 @@ describe('chrome scroll visibility', () => {
     expect(guideCss).not.toMatch(/is-mobile-expanded \.schedule-workspace\.is-compact-landscape\) > \.venue-wizard-bar/)
     expect(guideCss).not.toContain('padding-top: calc(68px')
   })
+  it('portrait scroller reserves nav + guide dock so last rows can scroll clear', () => {
+    const guideCss = readFileSync('src/setupGuide/SetupGuide.css', 'utf8')
+    // Platon 2026-12-28: portrait schedule would not scroll the last
+    // shifts clear of the guide card — only the dock height was
+    // reserved, not the bottom nav the dock sits above.
+    expect(guideCss).toContain('padding-bottom: calc(var(--one-mobile-bottom-inset, 0px) + var(--setup-dock-space, 96px) + 8px);')
+    expect(guideCss).not.toContain('padding-bottom: calc(8px + var(--setup-dock-space, 96px));')
+  })
   it('templates panel scroll does not toggle chrome', () => {
     document.body.innerHTML = '<aside class="schedule-templates-panel"><div id="s"></div></aside>'
     const s = document.getElementById('s')

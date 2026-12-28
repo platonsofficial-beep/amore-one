@@ -320,7 +320,7 @@ export function buildPortraitFloorTables({
 }
 
 export function portraitShiftSubtitle(shift) {
-  const role = `${shift?.role ?? ''}`.trim()
+  const role = translateKnownLabel(`${shift?.role ?? ''}`.trim())
   const area = translateKnownLabel(shift?.area)
   if (!role && !area) return t("Shift")
   if (role && area && role.localeCompare(area, undefined, { sensitivity: 'accent' }) === 0) return role

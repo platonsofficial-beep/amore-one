@@ -3,6 +3,7 @@ import { normalizeManagerMobileTab } from './mobileNavigationPersistence'
 import {
   buildManagerPortraitMoreItems,
   buildPortraitFloorTables,
+  portraitShiftSubtitle,
   resolveManagerPhoneTeamSection,
   resolveManagerPortraitScreen,
   resolveManagerPortraitTab,
@@ -128,6 +129,13 @@ describe('manager portrait shell', () => {
     expect(normalizeManagerMobileTab('stock')).toBe('more')
     expect(normalizeManagerMobileTab('reservations')).toBe('reservations')
     expect(normalizeManagerMobileTab('nope')).toBe('today')
+  })
+
+  it('translates a stored Greek position in the portrait schedule subtitle', () => {
+    // Platon 2026-12-28: profiles were created in Greek, he checks in
+    // English — the portrait schedule still showed Σερβιτόρος · Service.
+    expect(portraitShiftSubtitle({ role: 'Σερβιτόρος', area: 'Service' })).toBe('Waiter · Service')
+    expect(portraitShiftSubtitle({ role: 'Αρχισερβιτόρος', area: 'Service' })).toBe('Head Waiter · Service')
   })
 
   it('lists published tables with a status', () => {
