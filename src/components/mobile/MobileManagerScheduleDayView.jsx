@@ -163,7 +163,7 @@ export function MobileManagerScheduleDayView({
         ariaLabel="Team sections"
         helpPrefix="team"
       />
-      <ManagerPortraitBanner area="schedule" />
+      <ManagerPortraitBanner area="schedule-rotate" ignoreGlobalDismiss message="Turn your device sideways to see the whole schedule and edit it" />
       <header className="manager-portrait-screen-header">
         <div>
           <p className="mobile-screen-eyebrow">{t("Schedule")}</p>

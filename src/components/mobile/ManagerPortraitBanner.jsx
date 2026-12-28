@@ -5,10 +5,10 @@ const STORAGE_PREFIX = 'one.managerPortraitBanner.'
 /** P-01: one dismiss hides the hint on every manager portrait screen on this device. */
 export const PORTRAIT_BANNER_ALL_KEY = `${STORAGE_PREFIX}all`
 
-function readDismissed(area) {
+function readDismissed(area, ignoreGlobalDismiss = false) {
   if (typeof window === 'undefined') return false
   try {
-    return window.localStorage.getItem(PORTRAIT_BANNER_ALL_KEY) === '1'
+    return (!ignoreGlobalDismiss && window.localStorage.getItem(PORTRAIT_BANNER_ALL_KEY) === '1')
       || window.localStorage.getItem(`${STORAGE_PREFIX}${area}`) === '1'
   } catch {
     return false
@@ -16,14 +16,16 @@ function readDismissed(area) {
 }
 
 // S-26: dismissal is remembered on this device (was per tab session).
-export function ManagerPortraitBanner({ area = 'view' }) {
-  const [dismissed, setDismissed] = useState(() => readDismissed(area))
+// Schedule gets its own wording and its own dismiss (Platon 2026-12-28):
+// dismissing the stock hint must not silence the schedule rotate prompt.
+export function ManagerPortraitBanner({ area = 'view', message = '', ignoreGlobalDismiss = false }) {
+  const [dismissed, setDismissed] = useState(() => readDismissed(area, ignoreGlobalDismiss))
   if (dismissed) return null
 
   const dismiss = () => {
     try {
       window.localStorage.setItem(`${STORAGE_PREFIX}${area}`, '1')
-      window.localStorage.setItem(PORTRAIT_BANNER_ALL_KEY, '1')
+      if (!ignoreGlobalDismiss) window.localStorage.setItem(PORTRAIT_BANNER_ALL_KEY, '1')
     } catch {
       // The banner still closes for this visit.
     }
@@ -39,7 +41,7 @@ export function ManagerPortraitBanner({ area = 'view' }) {
           <path d="M15.2 6.2l2.6.4-.4 2.6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </span>
-      <span className="manager-portrait-banner-copy">{t("Turn your phone sideways for the full view")}</span>
+      <span className="manager-portrait-banner-copy">{message ? t(message) : t("Turn your phone sideways for the full view")}</span>
       <span className="manager-portrait-banner-dismiss" aria-hidden="true">×</span>
     </button>
   )

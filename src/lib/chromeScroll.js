@@ -32,7 +32,6 @@ export function installChromeScrollVisibility(win = window) {
   const lastY = new WeakMap()
   let hidden = false
   const apply = (next) => {
-    if (next === hidden) return
     hidden = next
     doc.body?.classList.toggle(CHROME_HIDDEN_CLASS, hidden)
   }
@@ -76,11 +75,38 @@ export function installChromeScrollVisibility(win = window) {
       win.requestAnimationFrame(() => win.requestAnimationFrame(reset))
     } else reset()
   }
+  // Rotating into the schedule's landscape week kept the portrait scroll
+  // offset, so the header buttons sat half-clipped under the Platon guide
+  // bar and the screen felt stuck (Platon 2026-12-28). On an orientation
+  // flip with the schedule open, start at the top with chrome visible.
+  let wasLandscape = (win.innerWidth || 0) > (win.innerHeight || 0)
+  const onResize = () => {
+    const isLandscape = (win.innerWidth || 0) > (win.innerHeight || 0)
+    if (isLandscape === wasLandscape) return
+    wasLandscape = isLandscape
+    if (!doc.querySelector('.schedule-focus-workspace, .manager-portrait-schedule')) return
+    const reset = () => {
+      apply(false)
+      doc.querySelectorAll('.main-panel-schedule, .mobile-app-content, .mobile-expanded-scroll, .blend-grid-scroll').forEach((el) => {
+        el.scrollTop = 0
+        lastY.set(el, 0)
+      })
+      win.scrollTo?.(0, 0)
+      lastY.set(win, 0)
+    }
+    if (typeof win.requestAnimationFrame === 'function') {
+      win.requestAnimationFrame(() => win.requestAnimationFrame(reset))
+    } else reset()
+  }
   doc.addEventListener('scroll', onScroll, { capture: true, passive: true })
   doc.addEventListener('click', onClick, { capture: true })
+  win.addEventListener?.('resize', onResize)
+  win.addEventListener?.('orientationchange', onResize)
   return () => {
     doc.removeEventListener('scroll', onScroll, { capture: true })
     doc.removeEventListener('click', onClick, { capture: true })
+    win.removeEventListener?.('resize', onResize)
+    win.removeEventListener?.('orientationchange', onResize)
     doc.body?.classList.remove(CHROME_HIDDEN_CLASS)
   }
 }

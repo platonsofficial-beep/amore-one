@@ -67,6 +67,23 @@ describe('chrome scroll visibility', () => {
   })
 })
 
+describe('schedule rotation reset', () => {
+  it('rotating with schedule open starts at top, chrome visible', () => {
+    document.body.innerHTML = '<main class="main-panel-schedule" id="p"><div class="schedule-focus-workspace"></div></main>'
+    const p = document.getElementById('p')
+    Object.defineProperties(p, { clientHeight: { value: 400 }, scrollHeight: { value: 2000 }, scrollTop: { value: 300, writable: true } })
+    Object.defineProperties(window, { innerWidth: { value: 390, configurable: true }, innerHeight: { value: 844, configurable: true } })
+    vi.stubGlobal('requestAnimationFrame', (cb) => { cb(); return 1 })
+    const off = installChromeScrollVisibility(window)
+    document.body.classList.add(CHROME_HIDDEN_CLASS)
+    Object.defineProperties(window, { innerWidth: { value: 844, configurable: true }, innerHeight: { value: 390, configurable: true } })
+    window.dispatchEvent(new Event('resize'))
+    expect(p.scrollTop).toBe(0)
+    expect(document.body.classList.contains(CHROME_HIDDEN_CLASS)).toBe(false)
+    off(); vi.unstubAllGlobals()
+  })
+})
+
 describe('module switch reset', () => {
   it('Stock deep scroll -> Reservations starts at top, chrome visible', async () => {
     document.body.innerHTML = '<div class="mobile-app-content" id="c"></div><nav class="mobile-bottom-nav"><button class="mobile-bottom-nav-item" data-help="nav.reservations">Reservations</button></nav>'
