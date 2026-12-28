@@ -44,7 +44,7 @@ describe('team and schedule copy', () => {
 
   it('translates stored Greek system values into English and back', () => {
     setLocale('en')
-    expect(translateKnownLabel('Υποδοχή')).toBe('Reception')
+    expect(translateKnownLabel('Υποδοχή')).toBe('Host')
     expect(translateKnownLabel('Ευέλικτο / Κυλιόμενο')).toBe('Flexible / Rotating')
     expect(translateKnownLabel('Αρχισερβιτόρος')).toBe('Head Waiter')
     expect(translateKnownLabel('Ρεπό')).toBe('Day Off')
@@ -52,6 +52,7 @@ describe('team and schedule copy', () => {
     expect(translatePlaceLabel('Μπαρ / Ποτά')).toBe('Bar / Beverage')
     expect(translateKnownLabel('Δικό μου πόστο')).toBe('Δικό μου πόστο')
     setLocale('el')
+    expect(translateKnownLabel('Host')).toBe('Υποδοχή')
     expect(translateKnownLabel('Reception')).toBe('Υποδοχή')
     expect(translateKnownLabel('Flexible / Rotating')).toBe('Ευέλικτο / Κυλιόμενο')
     expect(translateKnownLabel('Waiter')).toBe('Σερβιτόρος')

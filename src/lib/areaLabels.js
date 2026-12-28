@@ -61,7 +61,8 @@ const POSITION_KEYS = {
   barback: 'Barback',
   runner: 'Runner',
   'food runner': 'Food Runner',
-  receptionist: 'Receptionist',
+  host: 'Host',
+  receptionist: 'Host',
   chef: 'Chef',
   cook: 'Cook',
   'head chef': 'Head Chef',
@@ -82,9 +83,9 @@ const POSITION_KEYS = {
 
 // Greek stored values, accent-insensitive, mapped to the canonical key.
 const GREEK_ALIASES = {
-  'υποδοχη': 'Reception',
+  'υποδοχη': 'Host',
   'οικοδεσποτης': 'Host',
-  'ρεσεψιονιστ': 'Receptionist',
+  'ρεσεψιονιστ': 'Host',
   'σερβιτορος': 'Waiter',
   'σερβιτορα': 'Waiter',
   'αρχισερβιτορος': 'Head Waiter',

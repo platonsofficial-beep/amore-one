@@ -35,7 +35,7 @@ describe('settings round 1 copy', () => {
     expect(translate('Lounge', undefined, 'el')).toBe('Σαλόνι')
     expect(translate('Garden', undefined, 'el')).toBe('Κήπος')
     expect(translate('Reception', undefined, 'el')).toBe('Υποδοχή')
-    expect(translate('Host', undefined, 'el')).toBe('Οικοδεσπότης')
+    expect(translate('Host', undefined, 'el')).toBe('Υποδοχή')
     expect(translate('Private', undefined, 'el')).toBe('Ιδιωτικός')
     expect(translate('Manage Staff →', undefined, 'el')).toBe('Διαχείριση προσωπικού →')
     expect(translate('Seatings, notifications & privacy', undefined, 'el')).toBe('Σερβιρίσματα, ειδοποιήσεις και απόρρητο')
