@@ -2,7 +2,7 @@ import { isPaletteColorId } from '../lib/identity/identityColorPalette'
 import { formatProfileSaveError } from '../lib/profileSaveError'
 import { localizedPlanCapMessage } from '../lib/localizedErrorMessage'
 import { supabase } from '../lib/supabaseClient'
-import { EMPLOYEE_PUBLIC_COLUMNS } from './employeeReadColumns'
+import { EMPLOYEE_LEGACY_PUBLIC_COLUMNS, EMPLOYEE_PUBLIC_COLUMNS, isDaysPerMonthUnavailableError } from './employeeReadColumns'
 import { ensurePositionByName, getPositions } from './positionsService'
 
 const EMPLOYEE_POSITIONS_TABLE = 'employee_positions'
@@ -16,10 +16,6 @@ const EMPLOYEE_SELECT = `
 
 const EMPLOYEE_NEW_POSITION_COLUMNS = ['primary_position', 'additional_positions']
 const EMPLOYEE_OPTIONAL_COLUMNS = [...EMPLOYEE_NEW_POSITION_COLUMNS, 'days_per_month']
-const EMPLOYEE_LEGACY_PUBLIC_COLUMNS = EMPLOYEE_PUBLIC_COLUMNS
-  .split(', ')
-  .filter((column) => column !== 'days_per_month')
-  .join(', ')
 const EMPLOYEE_LEGACY_SELECT = `
   ${EMPLOYEE_LEGACY_PUBLIC_COLUMNS},
   employee_positions(
@@ -370,7 +366,7 @@ export async function getEmployees(workspaceId) {
 
   const fallback = await supabase
     .from('employees')
-    .select(isMissingColumnError(primary.error, ['days_per_month']) ? EMPLOYEE_LEGACY_SELECT : EMPLOYEE_PUBLIC_COLUMNS)
+    .select(isDaysPerMonthUnavailableError(primary.error) ? EMPLOYEE_LEGACY_SELECT : EMPLOYEE_PUBLIC_COLUMNS)
     .eq('workspace_id', normalizedWorkspaceId)
     .order('full_name', { ascending: true })
 
@@ -400,7 +396,7 @@ export async function createEmployee(workspaceId, employee) {
     .select(EMPLOYEE_PUBLIC_COLUMNS)
     .single()
 
-  if (error && isMissingColumnError(error, EMPLOYEE_OPTIONAL_COLUMNS)) {
+  if (error && (isMissingColumnError(error, EMPLOYEE_OPTIONAL_COLUMNS) || isDaysPerMonthUnavailableError(error))) {
     const legacySerialized = stripUnsupportedPositionColumns(serialized)
     const retry = await supabase
       .from('employees')
@@ -444,7 +440,7 @@ export async function updateEmployee(workspaceId, id, employee) {
     .select(EMPLOYEE_PUBLIC_COLUMNS)
     .single()
 
-  if (error && isMissingColumnError(error, EMPLOYEE_OPTIONAL_COLUMNS)) {
+  if (error && (isMissingColumnError(error, EMPLOYEE_OPTIONAL_COLUMNS) || isDaysPerMonthUnavailableError(error))) {
     const legacySerialized = stripUnsupportedPositionColumns(serialized)
     const retry = await supabase
       .from('employees')
@@ -487,13 +483,25 @@ export async function updateLinkedEmployeePhone(workspaceId, employeeId, phone) 
     throw new Error('Linked employee is required to update phone.')
   }
 
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('employees')
     .update({ phone: normalizedPhone })
     .eq('id', normalizedEmployeeId)
     .eq('workspace_id', normalizedWorkspaceId)
     .select(EMPLOYEE_PUBLIC_COLUMNS)
     .single()
+
+  if (error && isDaysPerMonthUnavailableError(error)) {
+    const retry = await supabase
+      .from('employees')
+      .update({ phone: normalizedPhone })
+      .eq('id', normalizedEmployeeId)
+      .eq('workspace_id', normalizedWorkspaceId)
+      .select(EMPLOYEE_LEGACY_PUBLIC_COLUMNS)
+      .single()
+    data = retry.data
+    error = retry.error
+  }
 
   if (error) {
     console.error('[staffService] updateLinkedEmployeePhone error:', error)

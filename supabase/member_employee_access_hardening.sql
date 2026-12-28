@@ -96,8 +96,8 @@ create trigger guard_workspace_invite_write before insert or update on public.wo
 revoke select on public.employees from public, anon, authenticated;
 revoke select (salary, emergency_contact, notes, annual_leave_days) on public.employees from public, anon, authenticated;
 grant select (id, workspace_id, full_name, position, primary_position,
-  additional_positions, phone, email, hire_date, weekly_hours, shift,
-  status, department, identity_color, created_at, updated_at)
+  additional_positions, phone, email, hire_date, weekly_hours, days_per_month, shift,
+  status, active, department, identity_color, created_at, updated_at)
   on public.employees to authenticated;
 
 -- Return type includes annual_leave_days (see leave_balance.sql); drop first

@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabaseClient'
-import { EMPLOYEE_PUBLIC_COLUMNS } from './employeeReadColumns'
+import { EMPLOYEE_LEGACY_PUBLIC_COLUMNS, EMPLOYEE_PUBLIC_COLUMNS, isDaysPerMonthUnavailableError } from './employeeReadColumns'
 import { validateShiftTemplateReference } from '../lib/shiftIntegrity'
 import { filterRemovedEmployeeShifts } from '../lib/removedEmployeeShifts'
 
@@ -69,23 +69,29 @@ export async function getShifts(workspaceId, options = {}) {
   const startDate = normalizeShiftDate(options.startDate)
   const endDate = normalizeShiftDate(options.endDate)
 
-  let query = supabase
-    .from('shifts')
-    .select(`
-      *,
-      employees(${EMPLOYEE_PUBLIC_COLUMNS})
-    `)
-    .eq('workspace_id', normalizedWorkspaceId)
-    .order('shift_date', { ascending: true })
-    .order('start_time', { ascending: true })
+  const buildQuery = (employeeColumns) => {
+    let query = supabase
+      .from('shifts')
+      .select(`
+        *,
+        employees(${employeeColumns})
+      `)
+      .eq('workspace_id', normalizedWorkspaceId)
+      .order('shift_date', { ascending: true })
+      .order('start_time', { ascending: true })
 
-  if (startDate && endDate) {
-    query = query.gte('shift_date', startDate).lte('shift_date', endDate)
-  } else if (startDate) {
-    query = query.eq('shift_date', startDate)
+    if (startDate && endDate) {
+      query = query.gte('shift_date', startDate).lte('shift_date', endDate)
+    } else if (startDate) {
+      query = query.eq('shift_date', startDate)
+    }
+    return query
   }
 
-  const { data, error } = await query
+  let { data, error } = await buildQuery(EMPLOYEE_PUBLIC_COLUMNS)
+  if (error && isDaysPerMonthUnavailableError(error)) {
+    ;({ data, error } = await buildQuery(EMPLOYEE_LEGACY_PUBLIC_COLUMNS))
+  }
 
   if (error) {
     console.error('[scheduleService] getShifts error:', error)
@@ -108,14 +114,19 @@ export async function createShift(workspaceId, shift, options = {}) {
     workspace_id: normalizedWorkspaceId,
   }
 
-  const { data, error } = await supabase
+  const insertShift = (employeeColumns) => supabase
     .from('shifts')
     .insert([payload])
     .select(`
       *,
-      employees(${EMPLOYEE_PUBLIC_COLUMNS})
+      employees(${employeeColumns})
     `)
     .single()
+
+  let { data, error } = await insertShift(EMPLOYEE_PUBLIC_COLUMNS)
+  if (error && isDaysPerMonthUnavailableError(error)) {
+    ;({ data, error } = await insertShift(EMPLOYEE_LEGACY_PUBLIC_COLUMNS))
+  }
 
   if (error) {
     console.error('[scheduleService] createShift error:', error)
@@ -134,16 +145,21 @@ export async function updateShift(workspaceId, id, shift, options = {}) {
   const normalizedWorkspaceId = requireWorkspaceId(workspaceId)
   const payload = serializeShift(shift, options)
 
-  const { data, error } = await supabase
+  const updateShiftRow = (employeeColumns) => supabase
     .from('shifts')
     .update(payload)
     .eq('id', id)
     .eq('workspace_id', normalizedWorkspaceId)
     .select(`
       *,
-      employees(${EMPLOYEE_PUBLIC_COLUMNS})
+      employees(${employeeColumns})
     `)
     .single()
+
+  let { data, error } = await updateShiftRow(EMPLOYEE_PUBLIC_COLUMNS)
+  if (error && isDaysPerMonthUnavailableError(error)) {
+    ;({ data, error } = await updateShiftRow(EMPLOYEE_LEGACY_PUBLIC_COLUMNS))
+  }
 
   if (error) {
     console.error('[scheduleService] updateShift error:', error)

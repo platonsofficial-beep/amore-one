@@ -15,3 +15,10 @@ begin
       check (days_per_month is null or (days_per_month >= 0 and days_per_month <= 31));
   end if;
 end $$;
+
+-- member_employee_access_hardening.sql revoked table-wide SELECT and granted
+-- it column by column, so a new roster column is unreadable (42501 on every
+-- Team/Schedule load) until it is granted explicitly, like weekly_hours.
+grant select (days_per_month) on public.employees to authenticated;
+
+notify pgrst, 'reload schema';
