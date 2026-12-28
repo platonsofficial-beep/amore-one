@@ -3,6 +3,8 @@ import { t } from '../i18n/i18n'
 const AREA_KEYS = {
   all: 'All',
   bar: 'Bar',
+  beverage: 'Beverage',
+  'bar / beverage': 'Bar / Beverage',
   service: 'Service',
   kitchen: 'Kitchen',
   management: 'Management',
@@ -47,9 +49,97 @@ const CHOICE_KEYS = {
   cancelled: 'Cancelled',
 }
 
+// Known system values (positions, shift/status choices) stored in Greek by
+// an earlier save must read back in the app language, and the reverse.
+// Typed names that are not known system words stay exactly as written.
+const POSITION_KEYS = {
+  waiter: 'Waiter',
+  waitress: 'Waiter',
+  'head waiter': 'Head Waiter',
+  bartender: 'Bartender',
+  'head bartender': 'Head Bartender',
+  barback: 'Barback',
+  runner: 'Runner',
+  'food runner': 'Food Runner',
+  receptionist: 'Receptionist',
+  chef: 'Chef',
+  cook: 'Cook',
+  'head chef': 'Head Chef',
+  'executive chef': 'Executive Chef',
+  'sous chef': 'Sous Chef',
+  'chef de partie': 'Chef de Partie',
+  'commis chef': 'Commis Chef',
+  dishwasher: 'Dishwasher',
+  cleaner: 'Cleaner',
+  housekeeper: 'Housekeeper',
+  security: 'Security',
+  cashier: 'Cashier',
+  barista: 'Barista',
+  sommelier: 'Sommelier',
+  manager: 'Manager',
+  'general manager': 'General Manager',
+}
+
+// Greek stored values, accent-insensitive, mapped to the canonical key.
+const GREEK_ALIASES = {
+  'υποδοχη': 'Reception',
+  'οικοδεσποτης': 'Host',
+  'ρεσεψιονιστ': 'Receptionist',
+  'σερβιτορος': 'Waiter',
+  'σερβιτορα': 'Waiter',
+  'αρχισερβιτορος': 'Head Waiter',
+  'μπαρμαν': 'Bartender',
+  'αρχιμπαρμαν': 'Head Bartender',
+  'runner φαγητου': 'Food Runner',
+  'σεφ': 'Chef',
+  'μαγειρας': 'Cook',
+  'αρχισεφ': 'Head Chef',
+  'σου σεφ': 'Sous Chef',
+  'σεφ παρτι': 'Chef de Partie',
+  'κομι σεφ': 'Commis Chef',
+  'λαντζερης': 'Dishwasher',
+  'καθαριστης': 'Cleaner',
+  'καθαριστρια': 'Cleaner',
+  'καμαριερα': 'Housekeeper',
+  'ασφαλεια': 'Security',
+  'ταμιας': 'Cashier',
+  'μπαριστα': 'Barista',
+  'υπευθυνος': 'Manager',
+  'γενικος διευθυντης': 'General Manager',
+  'ευελικτο / κυλιομενο': 'Flexible / Rotating',
+  'ευελικτο': 'Flexible / Rotating',
+  'κυλιομενο': 'Flexible / Rotating',
+  'πρωι': 'Morning',
+  'πρωινο': 'Morning',
+  'απογευμα': 'Evening',
+  'απογευματινο': 'Evening',
+  'νυχτα': 'Night',
+  'βραδινο': 'Night',
+  'ρεπο': 'Day Off',
+  'δουλευει': 'Working',
+  'διαλειμμα': 'Break',
+  'αδεια': 'Leave',
+  'κουζινα': 'Kitchen',
+  'σερβιρισμα': 'Service',
+  'σερβις': 'Service',
+  'μπαρ': 'Bar',
+  'ποτα': 'Beverage',
+  'μπαρ / ποτα': 'Bar / Beverage',
+  'διοικηση': 'Management',
+  'αλλο': 'Other',
+  'ενεργο': 'Active',
+  'ανενεργο': 'Disabled',
+}
+
+function normalizeLabel(raw) {
+  return `${raw ?? ''}`.trim().toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+}
+
 function lookupKey(raw) {
-  const normalized = `${raw ?? ''}`.trim().toLowerCase()
-  return AREA_KEYS[normalized] || CHOICE_KEYS[normalized] || ''
+  const normalized = normalizeLabel(raw)
+  return AREA_KEYS[normalized] || CHOICE_KEYS[normalized]
+    || POSITION_KEYS[normalized] || GREEK_ALIASES[normalized] || ''
 }
 
 /** Translate a known area, department, or status word. Unknown text stays as stored. */

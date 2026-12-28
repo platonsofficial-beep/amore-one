@@ -6070,5 +6070,20 @@
   "Discard unsaved employee changes?": "Να χαθούν οι αλλαγές του εργαζομένου που δεν αποθηκεύτηκαν;",
   "Discard unsaved layout changes and exit?": "Να χαθούν οι αλλαγές στο πλάνο που δεν αποθηκεύτηκαν και να βγεις;",
   "Your plan does not include another venue. Upgrade your plan to add one.": "Το πλάνο σου δεν περιλαμβάνει άλλο κατάστημα. Αναβάθμισε το πλάνο σου για να προσθέσεις ένα.",
-  "Your plan's staff limit is full. Upgrade your plan to add more people.": "Έφτασες το όριο προσωπικού του πλάνου σου. Αναβάθμισε το πλάνο σου για να προσθέσεις περισσότερα άτομα."
+  "Your plan's staff limit is full. Upgrade your plan to add more people.": "Έφτασες το όριο προσωπικού του πλάνου σου. Αναβάθμισε το πλάνο σου για να προσθέσεις περισσότερα άτομα.",
+  "Waiter": "Σερβιτόρος",
+  "Bartender": "Μπάρμαν",
+  "Barback": "Barback",
+  "Runner": "Runner",
+  "Receptionist": "Υποδοχή",
+  "Chef": "Σεφ",
+  "Cook": "Μάγειρας",
+  "Dishwasher": "Λαντζέρης",
+  "Cleaner": "Καθαριστής",
+  "Housekeeper": "Καμαριέρα",
+  "Security": "Ασφάλεια",
+  "Cashier": "Ταμίας",
+  "Barista": "Μπαρίστα",
+  "Sommelier": "Sommelier",
+  "Beverage": "Ποτά"
 }

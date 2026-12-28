@@ -42,6 +42,23 @@ describe('team and schedule copy', () => {
     expect(translate('Access off', {}, 'el')).toBe('Όχι')
   })
 
+  it('translates stored Greek system values into English and back', () => {
+    setLocale('en')
+    expect(translateKnownLabel('Υποδοχή')).toBe('Reception')
+    expect(translateKnownLabel('Ευέλικτο / Κυλιόμενο')).toBe('Flexible / Rotating')
+    expect(translateKnownLabel('Αρχισερβιτόρος')).toBe('Head Waiter')
+    expect(translateKnownLabel('Ρεπό')).toBe('Day Off')
+    expect(translateKnownLabel('Αρχιμπάρμαν')).toBe('Head Bartender')
+    expect(translatePlaceLabel('Μπαρ / Ποτά')).toBe('Bar / Beverage')
+    expect(translateKnownLabel('Δικό μου πόστο')).toBe('Δικό μου πόστο')
+    setLocale('el')
+    expect(translateKnownLabel('Reception')).toBe('Υποδοχή')
+    expect(translateKnownLabel('Flexible / Rotating')).toBe('Ευέλικτο / Κυλιόμενο')
+    expect(translateKnownLabel('Waiter')).toBe('Σερβιτόρος')
+    expect(translatePlaceLabel('Bar / Beverage')).toBe('Μπαρ / Ποτά')
+    expect(translateKnownLabel('Ευέλικτο / Κυλιόμενο')).toBe('Ευέλικτο / Κυλιόμενο')
+  })
+
   it('uses dd/mm/yyyy for Greek date fields', () => {
     expect(isoToDayMonthYear('2026-11-16')).toBe('16/11/2026')
     expect(dayMonthYearToIso('16/11/2026')).toBe('2026-11-16')

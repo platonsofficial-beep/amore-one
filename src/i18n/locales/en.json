@@ -6070,5 +6070,20 @@
   "Discard unsaved employee changes?": "Discard unsaved employee changes?",
   "Discard unsaved layout changes and exit?": "Discard unsaved layout changes and exit?",
   "Your plan does not include another venue. Upgrade your plan to add one.": "Your plan does not include another venue. Upgrade your plan to add one.",
-  "Your plan's staff limit is full. Upgrade your plan to add more people.": "Your plan's staff limit is full. Upgrade your plan to add more people."
+  "Your plan's staff limit is full. Upgrade your plan to add more people.": "Your plan's staff limit is full. Upgrade your plan to add more people.",
+  "Waiter": "Waiter",
+  "Bartender": "Bartender",
+  "Barback": "Barback",
+  "Runner": "Runner",
+  "Receptionist": "Receptionist",
+  "Chef": "Chef",
+  "Cook": "Cook",
+  "Dishwasher": "Dishwasher",
+  "Cleaner": "Cleaner",
+  "Housekeeper": "Housekeeper",
+  "Security": "Security",
+  "Cashier": "Cashier",
+  "Barista": "Barista",
+  "Sommelier": "Sommelier",
+  "Beverage": "Beverage"
 }

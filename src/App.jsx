@@ -1605,7 +1605,7 @@ function employeePositionOptionValuesMatch(left, right) {
 }
 
 const EMPLOYEE_SHIFT_OPTIONS = liveLabels(() => ([
-  { value: t("Flexible / Rotating"), label: t("Flexible / Rotating") },
+  { value: 'Flexible / Rotating', label: t("Flexible / Rotating") },
   { value: 'Morning', label: t("Morning") },
   { value: 'Evening', label: t("Evening") },
   { value: 'Night', label: t("Night") },
@@ -1614,7 +1614,7 @@ const EMPLOYEE_SHIFT_OPTIONS = liveLabels(() => ([
 const EMPLOYEE_STATUS_OPTIONS = liveLabels(() => ([
   { value: 'Working', label: t("Working") },
   { value: 'Break', label: t("Break") },
-  { value: t("Day Off"), label: t("Day Off") },
+  { value: 'Day Off', label: t("Day Off") },
   { value: 'Leave', label: t("Leave") },
 ]))
 
@@ -2863,16 +2863,15 @@ function EmployeePremiumIdentitySection({
 
 function buildEmployeeForm(employee = null) {
   const normalizeProfileShift = (shift) => {
-    if (!shift) return t("Flexible / Rotating")
+    if (!shift) return 'Flexible / Rotating'
 
     const normalized = `${shift}`.trim().toLowerCase()
-    if (normalized === 'day') return 'Morning'
-    if (normalized === 'morning') return 'Morning'
-    if (normalized === 'evening') return 'Evening'
-    if (normalized === 'night') return 'Night'
-    if (normalized.includes('flexible') || normalized.includes('rotating')) return t("Flexible / Rotating")
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    if (normalized === 'day' || normalized === 'morning' || normalized.startsWith('πρω')) return 'Morning'
+    if (normalized === 'evening' || normalized.startsWith('απογευμα')) return 'Evening'
+    if (normalized === 'night' || normalized === 'νυχτα' || normalized === 'βραδινο') return 'Night'
 
-    return t("Flexible / Rotating")
+    return 'Flexible / Rotating'
   }
 
   const availablePositionNames = Array.isArray(employee?.positions)

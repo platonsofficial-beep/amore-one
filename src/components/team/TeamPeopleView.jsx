@@ -109,8 +109,8 @@ function getEmployeePositionsLabel(employee) {
     ? employee.positions.map((position) => position.name).filter(Boolean)
     : []
 
-  if (names.length > 0) return names.join(' · ')
-  if (employee.position) return employee.position
+  if (names.length > 0) return names.map((name) => translateKnownLabel(name)).join(' · ')
+  if (employee.position) return translateKnownLabel(employee.position)
   return t("No position assigned")
 }
 
@@ -189,7 +189,7 @@ function formatDrawerFieldValue(value) {
   return raw
 }
 
-function getPrimaryPositionLabel(employee) {
+function getPrimaryPositionRaw(employee) {
   const primary = `${employee?.primaryPosition ?? ''}`.trim()
   if (primary) return primary
 
@@ -205,23 +205,27 @@ function getPrimaryPositionLabel(employee) {
   return legacyPosition.split(',')[0].trim()
 }
 
+function getPrimaryPositionLabel(employee) {
+  return translateKnownLabel(getPrimaryPositionRaw(employee))
+}
+
 function getAdditionalPositionsLabel(employee) {
   const additional = Array.isArray(employee?.additionalPositions)
     ? employee.additionalPositions.map((name) => `${name ?? ''}`.trim()).filter(Boolean)
     : []
 
   if (additional.length > 0) {
-    return additional.join(' · ')
+    return additional.map((name) => translateKnownLabel(name)).join(' · ')
   }
 
   const positions = Array.isArray(employee?.positions)
     ? employee.positions.map((position) => `${position?.name ?? ''}`.trim()).filter(Boolean)
     : []
 
-  const primary = getPrimaryPositionLabel(employee).toLowerCase()
+  const primary = getPrimaryPositionRaw(employee).toLowerCase()
   const rest = positions.filter((name) => name.toLowerCase() !== primary)
 
-  if (rest.length > 0) return rest.join(' · ')
+  if (rest.length > 0) return rest.map((name) => translateKnownLabel(name)).join(' · ')
 
   const legacyPosition = `${employee?.position ?? ''}`.trim()
   if (!legacyPosition.includes(',')) return ''
@@ -230,6 +234,7 @@ function getAdditionalPositionsLabel(employee) {
     .split(',')
     .map((name) => name.trim())
     .filter((name) => name && name.toLowerCase() !== primary)
+    .map((name) => translateKnownLabel(name))
     .join(' · ')
 }
 
