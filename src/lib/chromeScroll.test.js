@@ -56,6 +56,10 @@ describe('chrome scroll visibility', () => {
     expect(css).toMatch(/body\.one-chrome-hidden \.venue-wizard-bar \{\s*transform: translateY\(calc\(-100% - 80px\)\);/)
     expect(css).toMatch(/body\.one-chrome-hidden:has\(> \.venue-wizard-bar\) \.app-shell \{\s*padding-top: var\(--one-safe-area-top, 0px\);/)
   })
+  it('css slides the Platon guide bottom card down with the chrome', () => {
+    const css = readFileSync('src/chromeScroll.css', 'utf8')
+    expect(css).toMatch(/body\.one-chrome-hidden \.setup-guide-dock \{\s*transform: translateY\(calc\(100% \+ 120px\)\);/)
+  })
   it('hidden chrome reserves no bottom room for the nav', () => {
     const css = readFileSync('src/chromeScroll.css', 'utf8')
     expect(css).toMatch(/body\.one-chrome-hidden \.app-shell\.is-mobile-shell \{\s*--one-mobile-bottom-inset: calc\(16px/)

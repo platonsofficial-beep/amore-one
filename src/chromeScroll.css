@@ -4,7 +4,8 @@
 .app-shell.is-mobile-shell .mobile-shell-bell,
 .app-shell.is-mobile-shell .help-mode-fallback,
 .app-shell.is-mobile-shell .mobile-bottom-nav,
-.venue-wizard-bar {
+.venue-wizard-bar,
+.setup-guide-dock {
   transition: transform 280ms ease, opacity 280ms ease;
   will-change: transform, opacity;
 }
@@ -34,6 +35,13 @@ body.one-chrome-hidden .app-shell.is-mobile-shell .mobile-bottom-nav {
   opacity: 0;
   pointer-events: none;
 }
+/* Platon guide bottom card leaves with the top bar (2026-12-28):
+   fixed, so it reserves no room and leaves no gap. */
+body.one-chrome-hidden .setup-guide-dock {
+  transform: translateY(calc(100% + 120px));
+  opacity: 0;
+  pointer-events: none;
+}
 /* Hidden bar reserves no room: content runs to the real bottom edge.
    Shown again, the nav inset/margin return with it. */
 body.one-chrome-hidden .app-shell.is-mobile-shell {
@@ -57,6 +65,7 @@ body.one-chrome-hidden .app-shell.is-mobile-shell {
   .app-shell.is-mobile-shell .help-mode-fallback,
   .app-shell.is-mobile-shell .mobile-bottom-nav,
   .venue-wizard-bar,
+  .setup-guide-dock,
   body:has(> .venue-wizard-bar) .app-shell,
   .app-shell.is-mobile-shell .mobile-app-content,
   .app-shell.is-mobile-shell .mobile-expanded-scroll { transition: none; }
