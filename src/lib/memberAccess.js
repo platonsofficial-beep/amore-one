@@ -21,78 +21,128 @@ const LEVEL_NAMES = ['none', 'view', 'manage']
 
 const PRESET_MODULE_KEYS = new Set(PERMISSION_MODULES)
 
+// The hint under each area follows the selected level, so the owner reads
+// exactly what this person gets with None / View / Manage (Off / On for
+// salaries) instead of a generic description of the area.
 export const MEMBER_ACCESS_AREAS = liveLabels(() => ([
   {
     module: 'reservations',
     label: t("Bookings & floor plan"),
-    hint: t("Open bookings, or also book, seat, and edit the floor."),
+    hints: {
+      none: t("Won't see bookings or the floor plan."),
+      view: t("Sees the bookings list — time, name, party and table — but can't add or change anything."),
+      manage: t("Can add and change bookings, seat guests, and edit the floor plan and seatings."),
+    },
     icon: '▣',
     control: 'level',
   },
   {
     module: 'schedule',
     label: 'Schedule',
-    hint: t("See the rota, or also build and publish it."),
+    hints: {
+      none: t("Won't open the team schedule."),
+      view: t("Sees the team schedule, but can't change shifts."),
+      manage: t("Can build the schedule, change shifts, and publish it."),
+    },
     icon: '◷',
     control: 'level',
   },
   {
     module: 'leave',
     label: t("Time off"),
-    hint: t("See requests, or also approve and reject them."),
+    hints: {
+      none: t("Won't see other people's time-off requests."),
+      view: t("Sees time-off requests, but can't approve or reject them."),
+      manage: t("Can approve and reject time-off requests."),
+    },
     icon: '✈',
     control: 'level',
   },
   {
     module: 'tasks',
     label: t("Tasks & checklists"),
-    hint: t("See tasks, or also create, assign, and post announcements."),
+    hints: {
+      none: t("Won't see tasks, checklists, or announcements."),
+      view: t("Sees tasks and checklists, but can't create or assign them."),
+      manage: t("Can create and assign tasks and checklists, and post announcements."),
+    },
     icon: '✓',
     control: 'level',
   },
   {
     module: 'stock',
     label: 'Stock',
-    hint: t("Take and count shelves, or also see and manage all of Stock."),
+    hints: {
+      none: t("Won't open Stock."),
+      view: t("Can take from the back storage and count the shelves in their department. No orders."),
+      manage: t("Sees and manages all of Stock: storages, suppliers, products, orders, and receiving."),
+    },
     icon: '📦',
     control: 'level',
   },
   {
     module: 'team',
     label: 'Team',
-    hint: t("See the team, or also invite and edit people."),
+    hints: {
+      none: t("Won't open the team list."),
+      view: t("Sees the team, but can't invite or edit people."),
+      manage: t("Can invite people and add or edit employees."),
+    },
     icon: '👥',
     control: 'level',
   },
   {
     module: 'insights',
     label: 'Insights',
-    hint: t("See reports."),
+    hints: {
+      none: t("Won't see reports."),
+      view: t("Sees the reports for bookings, labour, and stock."),
+      manage: t("Sees all the reports for bookings, labour, and stock."),
+    },
     icon: '◈',
     control: 'level',
   },
   {
     module: 'attendance',
     label: t("Clock in/out"),
-    hint: t("Timesheets and exceptions."),
+    hints: {
+      none: t("Only clocks themselves in and out. Won't see anyone's timesheets."),
+      view: t("Sees timesheets and clock exceptions, but can't fix them."),
+      manage: t("Can see timesheets and fix clock exceptions and corrections."),
+    },
     icon: '⏱',
     control: 'level',
   },
   {
     module: 'chat',
     label: 'Chat',
-    hint: t("Message the team, or also create channels and pin messages."),
+    hints: {
+      none: t("Won't open the team chat."),
+      view: t("Can read and send messages in the channels they're in."),
+      manage: t("Can also create channels, pin messages, and delete messages."),
+    },
     icon: '💬',
     control: 'level',
   },
   {
     module: 'private_data',
     label: t("Salaries & personal data"),
-    hint: t("Salary and personal details."),
+    hints: {
+      none: t("Won't see salaries or personal details."),
+      manage: t("Sees the team's salaries and personal details."),
+    },
     icon: '🔒',
     control: 'toggle',
   },
 ]))
+
+export function memberAccessHint(area, level) {
+  if (!area?.hints) return ''
+  if (area.control === 'toggle') {
+    return level && level !== 'none' ? area.hints.manage : area.hints.none
+  }
+  return area.hints[level] ?? area.hints.none ?? ''
+}
 
 export function permissionLevelFromRank(rank) {
   if (rank === 'manage' || rank === 'view' || rank === 'none') return rank

@@ -181,6 +181,18 @@ describe('member access screen logic', () => {
     })
   })
 
+  it('explains every selectable level of every area, with different words per level', () => {
+    for (const area of MEMBER_ACCESS_AREAS) {
+      const levels = area.control === 'toggle' ? ['none', 'manage'] : ['none', 'view', 'manage']
+      const hints = levels.map((level) => area.hints?.[level])
+      for (const hint of hints) {
+        expect(typeof hint, `${area.module} hint`).toBe('string')
+        expect(hint.trim().length, `${area.module} hint`).toBeGreaterThan(0)
+      }
+      expect(new Set(hints).size, `${area.module} hints differ per level`).toBe(levels.length)
+    }
+  })
+
   it('shows access only to the owner and locks an owner row', () => {
     expect(canShowMemberAccess('owner')).toBe(true)
     expect(canShowMemberAccess('general_manager')).toBe(false)

@@ -4,6 +4,7 @@ import {
   canShowMemberAccess,
   isMemberAccessEditable,
   levelsForMember,
+  memberAccessHint,
   presetLabelForRole,
   presetLevelsForRole,
 } from '../../lib/memberAccess'
@@ -238,7 +239,7 @@ export function MemberAccessPanel({
                     <span className="member-access-icon" aria-hidden="true">{area.icon}</span>
                     {t(area.label)}
                   </p>
-                  <p className="member-access-hint">{area.hint}</p>
+                  <p className="member-access-hint" aria-live="polite">{memberAccessHint(area, draft[area.module])}</p>
                   {area.note ? <p className="member-access-note">{area.note}</p> : null}
                 </div>
                 {area.control === 'toggle' ? (

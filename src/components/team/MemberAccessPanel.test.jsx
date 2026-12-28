@@ -92,6 +92,60 @@ describe('MemberAccessPanel', () => {
     view.unmount()
   })
 
+  it('explains exactly what the selected level gives, per area', async () => {
+    const loadLinkedMembership = vi.fn().mockResolvedValue(null)
+    const loadPendingPermissionRows = vi.fn().mockResolvedValue([])
+    const view = renderPanel({
+      actorRole: 'owner',
+      workspaceId: 'ws-1',
+      employeeId: 'emp-1',
+      actorMemberId: 'member-1',
+      loadLinkedMembership,
+      loadPendingPermissionRows,
+      savePendingPermissionRows: vi.fn(),
+    })
+    await view.flush()
+
+    const rowFor = (label) => [...view.container.querySelectorAll('.member-access-row')]
+      .find((row) => row.textContent.includes(label))
+    const hintFor = (label) => rowFor(label).querySelector('.member-access-hint').textContent
+    const choose = async (label, choice) => {
+      const button = [...rowFor(label).querySelectorAll('button')]
+        .find((candidate) => candidate.textContent === choice)
+      await act(async () => { button.click() })
+    }
+
+    // Staff preset: bookings View, schedule None, stock Take & count.
+    expect(hintFor('Bookings & floor plan')).toContain("can't add or change anything")
+    expect(hintFor('Schedule')).toBe("Won't open the team schedule.")
+    expect(hintFor('Stock')).toContain('No orders.')
+
+    await choose('Schedule', 'View')
+    expect(hintFor('Schedule')).toBe("Sees the team schedule, but can't change shifts.")
+    await choose('Schedule', 'Manage')
+    expect(hintFor('Schedule')).toBe('Can build the schedule, change shifts, and publish it.')
+    await choose('Schedule', 'None')
+    expect(hintFor('Schedule')).toBe("Won't open the team schedule.")
+
+    await choose('Stock', 'Manage')
+    expect(hintFor('Stock')).toContain('orders, and receiving')
+    await choose('Stock', 'None')
+    expect(hintFor('Stock')).toBe("Won't open Stock.")
+
+    // Every row carries a hint for its current selection.
+    for (const row of view.container.querySelectorAll('.member-access-row')) {
+      expect(row.querySelector('.member-access-hint').textContent.trim().length).toBeGreaterThan(0)
+    }
+
+    // Salaries toggle: Off / On wording follows the switch.
+    expect(hintFor('Salaries & personal data')).toBe("Won't see salaries or personal details.")
+    const on = [...rowFor('Salaries & personal data').querySelectorAll('button')]
+      .find((button) => button.textContent === 'On')
+    await act(async () => { on.click() })
+    expect(hintFor('Salaries & personal data')).toBe("Sees the team's salaries and personal details.")
+    view.unmount()
+  })
+
   it('saves the draft with the signed-in user and resets from the role preset', async () => {
     const loadLinkedMembership = vi.fn().mockResolvedValue(MEMBERSHIP)
     const loadPermissionRows = vi.fn().mockResolvedValue([])
