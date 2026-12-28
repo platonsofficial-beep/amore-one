@@ -241,7 +241,10 @@
 
 body:has(.employee-modal-backdrop, .drawer-backdrop, .mobile-sheet-backdrop, .chat-sheet-backdrop, .notification-drawer-backdrop, .stock-item-more-menu-backdrop, .mobile-host-date-picker-backdrop, .add-name-backdrop, [aria-modal="true"]) .setup-guide-dock,
 body:has(.employee-modal-backdrop, .drawer-backdrop, .mobile-sheet-backdrop, .chat-sheet-backdrop, .notification-drawer-backdrop, .stock-item-more-menu-backdrop, .mobile-host-date-picker-backdrop, .add-name-backdrop, [aria-modal="true"]) .setup-guide-coach,
-body:has(.employee-modal-backdrop, .drawer-backdrop, .mobile-sheet-backdrop, .chat-sheet-backdrop, .notification-drawer-backdrop, .stock-item-more-menu-backdrop, .mobile-host-date-picker-backdrop, .add-name-backdrop, [aria-modal="true"]) .setup-guide-coach-ring {
+body:has(.employee-modal-backdrop, .drawer-backdrop, .mobile-sheet-backdrop, .chat-sheet-backdrop, .notification-drawer-backdrop, .stock-item-more-menu-backdrop, .mobile-host-date-picker-backdrop, .add-name-backdrop, [aria-modal="true"]) .setup-guide-coach-ring,
+/* Platon 2026-12-28: the guide top bar sat over the Add employee sheet
+   and clipped its title/X. A window owns the top while it is open. */
+body:has(.employee-modal-backdrop, .drawer-backdrop, .mobile-sheet-backdrop, .chat-sheet-backdrop, .notification-drawer-backdrop, .stock-item-more-menu-backdrop, .mobile-host-date-picker-backdrop, .add-name-backdrop, [aria-modal="true"]) .venue-wizard-bar {
   visibility: hidden;
   pointer-events: none;
 }

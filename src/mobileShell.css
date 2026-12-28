@@ -9556,6 +9556,8 @@ body:not(:has(.inventory-count-session)) :is(
    fields and the avatar showed below the floating Save/Cancel card, and an
    empty band sat under it. Pin the footer flush to the sheet bottom. */
 .app-shell.is-mobile-shell .employee-modal-backdrop.employee-premium-form-backdrop {
+  /* Above the Platon guide bar (z 72): it clipped the sheet title/X. */
+  z-index: 80;
   padding: var(--one-safe-top-chrome) 0 0;
 }
 
