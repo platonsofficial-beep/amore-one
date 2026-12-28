@@ -23,8 +23,14 @@ function isPageScroller(target, win) {
   if (!(target instanceof win.Element)) return false
   if (target.closest(IGNORED)) return false
   // Any tall vertical scroller counts, including stock's nested one.
-  // Small dropdowns / horizontal tab rows do not.
-  return target.clientHeight >= 200 && target.scrollHeight > target.clientHeight + 60
+  // Small dropdowns / horizontal tab rows do not. In landscape the
+  // schedule week scrolls inside a short inner grid (~150px tall on an
+  // iPhone), so the portrait 200px floor never fired there and the
+  // Platon guide bar stayed over the schedule buttons while scrolling
+  // (Platon 2026-12-28). Landscape uses a lower floor, same behaviour.
+  const landscape = (win.innerWidth || 0) > (win.innerHeight || 0)
+  const minHeight = landscape ? 110 : 200
+  return target.clientHeight >= minHeight && target.scrollHeight > target.clientHeight + 60
 }
 
 export function installChromeScrollVisibility(win = window) {

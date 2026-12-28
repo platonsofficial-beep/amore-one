@@ -31,6 +31,28 @@ describe('chrome scroll visibility', () => {
     expect(document.body.classList.contains(CHROME_HIDDEN_CLASS)).toBe(false)
     off()
   })
+  it('landscape schedule inner grid scroll hides guide bar like portrait', () => {
+    document.body.innerHTML = '<div class="blend-grid-scroll" id="s"></div>'
+    const s = document.getElementById('s')
+    // iPhone landscape: the week grid is only ~150px tall.
+    Object.defineProperties(s, {
+      clientHeight: { value: 150 }, scrollHeight: { value: 900 },
+      scrollTop: { value: 0, writable: true },
+    })
+    Object.defineProperties(window, { innerWidth: { value: 844, configurable: true }, innerHeight: { value: 390, configurable: true } })
+    const off = installChromeScrollVisibility(window)
+    s.scrollTop = 50; s.dispatchEvent(new Event('scroll', { bubbles: true }))
+    s.scrollTop = 300; s.dispatchEvent(new Event('scroll', { bubbles: true }))
+    expect(document.body.classList.contains(CHROME_HIDDEN_CLASS)).toBe(true)
+    s.scrollTop = 200; s.dispatchEvent(new Event('scroll', { bubbles: true }))
+    expect(document.body.classList.contains(CHROME_HIDDEN_CLASS)).toBe(false)
+    off()
+    const guideCss = readFileSync('src/setupGuide/SetupGuide.css', 'utf8')
+    // Bar height and reserved root padding must stay identical, or the
+    // schedule buttons clip under the bar again.
+    expect(guideCss).toContain('height: calc(60px + var(--one-safe-area-top, 0px));')
+    expect(guideCss).toContain('padding-top: calc(60px + var(--one-safe-area-top, 0px));')
+  })
   it('templates panel scroll does not toggle chrome', () => {
     document.body.innerHTML = '<aside class="schedule-templates-panel"><div id="s"></div></aside>'
     const s = document.getElementById('s')

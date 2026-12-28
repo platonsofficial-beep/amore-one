@@ -7,7 +7,12 @@
   align-items: center;
   gap: 12px;
   box-sizing: border-box;
-  min-height: 44px;
+  /* Exact height, reserved 1:1 as root padding below: the compact
+     Platon mark (30px + name) made the bar ~59px tall while only 52px
+     was reserved, so schedule buttons sat clipped under it in
+     landscape (Platon 2026-12-28). */
+  height: calc(60px + var(--one-safe-area-top, 0px));
+  min-height: calc(60px + var(--one-safe-area-top, 0px));
   padding: calc(8px + var(--one-safe-area-top, 0px)) 16px 8px;
   background: var(--one-navy-800);
   color: var(--one-text);
@@ -503,7 +508,7 @@ body:has(.employee-modal-backdrop, .drawer-backdrop, .mobile-sheet-backdrop, .ch
 .tutorial-optin .platon-guide { align-self:center; }
 .venue-wizard-bar .platon-guide { flex-direction:row; gap:6px; }
 .venue-wizard-bar .platon-guide svg { width:30px; height:30px; }
-body:has(> .venue-wizard-bar) .app-shell { padding-top: calc(52px + var(--one-safe-area-top, 0px)); box-sizing: border-box; }
+body:has(> .venue-wizard-bar) .app-shell { padding-top: calc(60px + var(--one-safe-area-top, 0px)); box-sizing: border-box; }
 /* The guide bar owns the top line while it walks: chat/help/bell move
    below it instead of peeking out from under its bottom edge. */
-body:has(> .venue-wizard-bar) { --one-top-buttons-top: calc(var(--one-safe-area-top, 0px) + 64px); }
+body:has(> .venue-wizard-bar) { --one-top-buttons-top: calc(var(--one-safe-area-top, 0px) + 68px); }
