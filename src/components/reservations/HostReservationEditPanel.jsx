@@ -180,7 +180,7 @@ export function HostReservationEditPanel({
 
   const handleDelete = async () => {
     const confirmed = window.confirm(
-      `Delete reservation for ${guestLabel}? This will remove the booking and clear any table assignments.`,
+      t("Delete reservation for {{name}}? This will remove the booking and clear any table assignments.", { name: guestLabel }),
     )
     if (!confirmed || isSaving) return
     await onDelete(reservation.id)

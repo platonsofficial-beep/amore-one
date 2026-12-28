@@ -38,6 +38,17 @@ const LEFTOVERS = [
   'Quantity differs.',
   'Next {{time}}',
   'Attention needed',
+  'Clock in, clock out',
+  'Beach / Pool bar',
+  'Step 2 · Map',
+  'Step 3 · Validate',
+  'Step 4 · Preview',
+  'Step 5 · Import',
+  'Template name is required.',
+  'Select a target day first.',
+  'Role is required.',
+  'Leave request approved.',
+  'Leave request rejected.',
 ]
 
 describe('Greek sweep', () => {
@@ -66,6 +77,9 @@ describe('Greek sweep', () => {
       'src/components/mobile/reservations/HostQueueToolbar.jsx',
       'src/components/floor/FloorPlanLegend.jsx',
       'src/lib/stockOrderBrowse.js',
+      'src/components/stock/InventoryImportWizardShell.jsx',
+      'src/components/reservations/HostReservationEditPanel.jsx',
+      'src/floor-plan-builder/components/BuilderInspector.jsx',
     ]
     const banned = [
       '⏱ Timers',
@@ -73,6 +87,11 @@ describe('Greek sweep', () => {
       'Showing {visibleOrders',
       "'1 open draft'",
       "'Order has '",
+      '>Step 2 · Map<',
+      '>Step 5 · Import<',
+      'Delete reservation for ${',
+      'Delete table ${',
+      'Delete ${count} selected tables?',
     ]
     for (const file of files) {
       const source = readFileSync(file, 'utf8')

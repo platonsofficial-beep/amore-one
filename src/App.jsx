@@ -6106,7 +6106,7 @@ function ScheduleView({
         </div>
       ) : null}
 
-      {assignmentError ? <div className="staff-status-banner schedule-workspace-banner">{assignmentError}</div> : null}
+      {assignmentError ? <div className="staff-status-banner schedule-workspace-banner">{t(assignmentError)}</div> : null}
       {isLoadFailureMessage(noticeMessage) ? (
         <LoadFailureBanner message={noticeMessage} subject="the schedule" onRetry={onRetryLoad} className="schedule-workspace-banner" />
       ) : noticeMessage ? (
@@ -7116,7 +7116,7 @@ function ScheduleView({
                 />
               </label>
 
-              {assignmentError ? <div className="staff-status-banner">{assignmentError}</div> : null}
+              {assignmentError ? <div className="staff-status-banner">{t(assignmentError)}</div> : null}
 
               <div className="modal-actions">
                 <button type="button" className="ghost-btn" onClick={() => setIsSaveWeekTemplateModalOpen(false)}>{t("Cancel")}</button>
@@ -7161,7 +7161,7 @@ function ScheduleView({
               </label>
             </div>
 
-            {assignmentError ? <div className="staff-status-banner">{assignmentError}</div> : null}
+            {assignmentError ? <div className="staff-status-banner">{t(assignmentError)}</div> : null}
 
             <div className="modal-actions">
               <button type="button" className="ghost-btn" onClick={() => setIsLoadWeekTemplateModalOpen(false)}>{t("Cancel")}</button>
@@ -7188,7 +7188,7 @@ function ScheduleView({
                 <input value={renameTemplateName} onChange={(event) => setRenameTemplateName(event.target.value)} required />
               </label>
 
-              {assignmentError ? <div className="staff-status-banner">{assignmentError}</div> : null}
+              {assignmentError ? <div className="staff-status-banner">{t(assignmentError)}</div> : null}
 
               <div className="modal-actions">
                 <button type="button" className="ghost-btn" onClick={() => setRenamingTemplateId(null)}>{t("Cancel")}</button>
@@ -7214,7 +7214,7 @@ function ScheduleView({
               {t("Unused templates are deleted. If this template is used by existing shifts, it will be archived instead and existing assignments will be kept.")}
             </p>
 
-            {assignmentError ? <div className="staff-status-banner">{assignmentError}</div> : null}
+            {assignmentError ? <div className="staff-status-banner">{t(assignmentError)}</div> : null}
 
             <div className="modal-actions">
               <button type="button" className="ghost-btn" onClick={() => setIsDeleteShiftTemplateModalOpen(false)}>{t("Cancel")}</button>
@@ -7245,7 +7245,7 @@ function ScheduleView({
                 />
               </label>
 
-              {assignmentError ? <div className="staff-status-banner">{assignmentError}</div> : null}
+              {assignmentError ? <div className="staff-status-banner">{t(assignmentError)}</div> : null}
 
               <div className="modal-actions">
                 <button type="button" className="ghost-btn" onClick={() => setShiftTemplatePendingRename(null)}>{t("Cancel")}</button>
@@ -7271,7 +7271,7 @@ function ScheduleView({
               {t('Copy {{from}} into {{to}}? Existing shifts in the current week will be replaced only after confirmation.', { from: weekRangeLabel(browseWeekDays), to: weekRangeLabel(weekDays) })}
             </p>
 
-            {assignmentError ? <div className="staff-status-banner">{assignmentError}</div> : null}
+            {assignmentError ? <div className="staff-status-banner">{t(assignmentError)}</div> : null}
 
             <div className="modal-actions">
               <button type="button" className="ghost-btn" onClick={() => setIsCopyThisWeekModalOpen(false)}>{t("Cancel")}</button>
@@ -7325,7 +7325,7 @@ function ScheduleView({
               </p>
             )}
 
-            {assignmentError ? <div className="staff-status-banner">{assignmentError}</div> : null}
+            {assignmentError ? <div className="staff-status-banner">{t(assignmentError)}</div> : null}
 
             <div className="modal-actions">
               <button type="button" className="ghost-btn" onClick={() => setIsCopyDayModalOpen(false)}>{t("Cancel")}</button>
@@ -7355,7 +7355,7 @@ function ScheduleView({
                 })}
             </p>
 
-            {assignmentError ? <div className="staff-status-banner">{assignmentError}</div> : null}
+            {assignmentError ? <div className="staff-status-banner">{t(assignmentError)}</div> : null}
 
             <div className="modal-actions">
               <button type="button" className="ghost-btn" onClick={() => setIsClearDayModalOpen(false)}>{t("Cancel")}</button>
@@ -7399,7 +7399,7 @@ function ScheduleView({
               <p className="template-delete-copy">{t("Pick any date in the week you want to copy into.")}</p>
             )}
 
-            {assignmentError ? <div className="staff-status-banner">{assignmentError}</div> : null}
+            {assignmentError ? <div className="staff-status-banner">{t(assignmentError)}</div> : null}
 
             <div className="modal-actions">
               <button type="button" className="ghost-btn" onClick={() => setIsCopyWeekModalOpen(false)}>{t("Cancel")}</button>
@@ -7435,7 +7435,7 @@ function ScheduleView({
               </p>
             )}
 
-            {assignmentError ? <div className="staff-status-banner">{assignmentError}</div> : null}
+            {assignmentError ? <div className="staff-status-banner">{t(assignmentError)}</div> : null}
 
             <div className="modal-actions">
               <button type="button" className="ghost-btn" onClick={() => setIsClearWeekModalOpen(false)}>{t("Cancel")}</button>
@@ -7469,7 +7469,7 @@ function ScheduleView({
               })}
             </p>
 
-            {assignmentError ? <div className="staff-status-banner">{assignmentError}</div> : null}
+            {assignmentError ? <div className="staff-status-banner">{t(assignmentError)}</div> : null}
 
             <div className="modal-actions">
               <button type="button" className="ghost-btn" onClick={() => setClearCellPending(null)}>{t("Cancel")}</button>
@@ -7528,7 +7528,7 @@ function ScheduleView({
               </button>
             </div>
 
-            {assignmentError ? <div className="staff-status-banner">{assignmentError}</div> : null}
+            {assignmentError ? <div className="staff-status-banner">{t(assignmentError)}</div> : null}
 
             <div className="modal-actions schedule-capacity-edit-actions">
               <button type="button" className="ghost-btn" onClick={() => setCapacityEditPending(null)}>{t("Cancel")}</button>
@@ -7561,7 +7561,7 @@ function ScheduleView({
                 : t("Some later days already have assignments for this shift. Choose how to continue.")}
             </p>
 
-            {assignmentError ? <div className="staff-status-banner">{assignmentError}</div> : null}
+            {assignmentError ? <div className="staff-status-banner">{t(assignmentError)}</div> : null}
 
             <div className="modal-actions schedule-cell-copy-actions">
               <button type="button" className="ghost-btn" onClick={() => setCellCopyPending(null)}>{t("Cancel")}</button>
@@ -7620,7 +7620,7 @@ function ScheduleView({
               </p>
             ) : null}
 
-            {assignmentError ? <div className="staff-status-banner">{assignmentError}</div> : null}
+            {assignmentError ? <div className="staff-status-banner">{t(assignmentError)}</div> : null}
 
             <div className="modal-actions">
               <button type="button" className="ghost-btn" onClick={() => setIsAutoFillModalOpen(false)}>{t("Cancel")}</button>
@@ -7844,7 +7844,7 @@ function ScheduleView({
               </div>
 
               {assignmentError ? (
-                <div className="staff-status-banner">{assignmentError}</div>
+                <div className="staff-status-banner">{t(assignmentError)}</div>
               ) : null}
 
               <div className="modal-actions">
@@ -7868,7 +7868,7 @@ function ScheduleView({
             </div>
 
             <p className="staff-subtitle">{t("Choose whether to move the original assignment or keep it and create a copy in the target cell.")}</p>
-            {assignmentError ? <div className="staff-status-banner">{assignmentError}</div> : null}
+            {assignmentError ? <div className="staff-status-banner">{t(assignmentError)}</div> : null}
 
             <div className="modal-actions">
               <button type="button" className="ghost-btn" onClick={handleCloseShiftDropPrompt}>{t("Cancel")}</button>
@@ -7901,7 +7901,7 @@ function ScheduleView({
               <button type="button" className="quick-action-item danger" onClick={handleRequestDeleteShift}>{t("Delete Shift")}</button>
             </div>
 
-            {assignmentError ? <div className="staff-status-banner">{assignmentError}</div> : null}
+            {assignmentError ? <div className="staff-status-banner">{t(assignmentError)}</div> : null}
           </div>
         </div>
       ) : null}
@@ -8009,7 +8009,7 @@ function ScheduleView({
                 </p>
               )}
 
-              {assignmentError ? <div className="staff-status-banner">{assignmentError}</div> : null}
+              {assignmentError ? <div className="staff-status-banner">{t(assignmentError)}</div> : null}
 
               <div className="modal-actions">
                 <button type="button" className="ghost-btn" onClick={handleCloseAssignmentTimeEdit}>{t("Cancel")}</button>
@@ -8032,7 +8032,7 @@ function ScheduleView({
             </div>
 
             <p className="staff-subtitle">{t("Are you sure you want to delete this shift? This action cannot be undone.")}</p>
-            {assignmentError ? <div className="staff-status-banner">{assignmentError}</div> : null}
+            {assignmentError ? <div className="staff-status-banner">{t(assignmentError)}</div> : null}
 
             <div className="modal-actions">
               <button type="button" className="ghost-btn" onClick={() => setShiftPendingDelete(null)}>{t("Cancel")}</button>

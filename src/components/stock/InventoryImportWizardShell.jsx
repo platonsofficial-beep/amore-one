@@ -1440,7 +1440,7 @@ export function InventoryImportWizardShell({
           {wizardView === 'columns' && parseResult ? (
             <div className="inventory-import-wizard-map-columns">
               <div className="inventory-import-wizard-step-hero is-map">
-                <p className="inventory-import-wizard-step-kicker">Step 2 · Map</p>
+                <p className="inventory-import-wizard-step-kicker">{t("Step 2 · Map")}</p>
                 <h3 className="inventory-import-wizard-review-title">
                   {t("Map Columns")}
                 </h3>
@@ -1598,7 +1598,7 @@ export function InventoryImportWizardShell({
           {wizardView === 'data' && (operationalModel || standardRowReview) ? (
             <div className="inventory-import-wizard-validate">
               <div className="inventory-import-wizard-step-hero is-validate">
-                <p className="inventory-import-wizard-step-kicker">Step 3 · Validate</p>
+                <p className="inventory-import-wizard-step-kicker">{t("Step 3 · Validate")}</p>
                 <h3 className="inventory-import-wizard-review-title">
                   {t("Validate Import")}
                 </h3>
@@ -1714,7 +1714,7 @@ export function InventoryImportWizardShell({
           {wizardView === 'preview' && (operationalModel || standardPreview) ? (
             <div className="inventory-import-wizard-import-preview">
               <div className="inventory-import-wizard-step-hero is-preview">
-                <p className="inventory-import-wizard-step-kicker">Step 4 · Preview</p>
+                <p className="inventory-import-wizard-step-kicker">{t("Step 4 · Preview")}</p>
                 <h3 className="inventory-import-wizard-review-title">
                   {t("Import Preview")}
                 </h3>
@@ -2065,7 +2065,7 @@ export function InventoryImportWizardShell({
           {wizardView === 'ready' && (operationalModel || standardPreview) ? (
             <div className="inventory-import-wizard-ready">
               <div className="inventory-import-wizard-step-hero is-ready">
-                <p className="inventory-import-wizard-step-kicker">Step 5 · Import</p>
+                <p className="inventory-import-wizard-step-kicker">{t("Step 5 · Import")}</p>
                 <h3 className="inventory-import-wizard-review-title">
                   {t("Ready to Import")}
                 </h3>

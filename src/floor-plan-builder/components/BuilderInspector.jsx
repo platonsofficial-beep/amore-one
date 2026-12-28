@@ -58,7 +58,7 @@ function InspectorMultiSelectPanel({ count, isReadOnly, dispatch }) {
   }
 
   const handleDelete = () => {
-    const confirmed = window.confirm(`Delete ${count} selected tables?`)
+    const confirmed = window.confirm(t("Delete {{count}} selected tables?", { count }))
     if (!confirmed) return
     dispatch({ type: 'DELETE_SELECTED_TABLES' })
   }
@@ -181,7 +181,7 @@ export function BuilderInspector({
 
   const handleDelete = () => {
     if (isReadOnly) return
-    const confirmed = window.confirm(`Delete table ${tableNumber || ''}?`)
+    const confirmed = window.confirm(t("Delete table {{number}}?", { number: tableNumber || '' }))
     if (!confirmed) return
 
     dispatch({

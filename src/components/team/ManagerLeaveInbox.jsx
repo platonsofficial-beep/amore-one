@@ -223,7 +223,7 @@ export function ManagerLeaveInbox({
       ) : null}
 
       {!isLoading && successMessage ? (
-        <div className="staff-status-banner auth-banner-success" role="status">{successMessage}</div>
+        <div className="staff-status-banner auth-banner-success" role="status">{t(successMessage)}</div>
       ) : null}
 
       {!isLoading && !errorMessage && rows.length === 0 ? (
