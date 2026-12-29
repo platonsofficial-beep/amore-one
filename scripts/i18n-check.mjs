@@ -91,8 +91,6 @@ const LEGACY_NOTICE_LITERALS = new Set([
   "src/App.jsx::setAssignmentError::This week is already empty.",
   "src/App.jsx::setAssignmentError::Copy to next day is unavailable.",
   "src/App.jsx::setAssignmentError::Copy to rest of week is unavailable.",
-  "src/App.jsx::setAssignmentError::No assignments to duplicate.",
-  "src/App.jsx::setAssignmentError::There is no next day to duplicate into.",
   "src/App.jsx::setAssignmentError::No assignments found in this shift cell.",
   "src/App.jsx::setAssignmentError::Select a weekly template first.",
   "src/App.jsx::setAssignmentError::Selected template was not found.",

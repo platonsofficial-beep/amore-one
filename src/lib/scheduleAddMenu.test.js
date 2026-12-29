@@ -22,6 +22,13 @@ describe('schedule toolbar + menu', () => {
     expect(appSource).toContain('{t("Save as weekly template")}')
   })
 
+  it('keeps Copy to next day in the cell menu, without a Duplicate shift twin', () => {
+    expect(appSource).toContain('{t("Copy to next day")}')
+    expect(appSource).toContain('{t("Copy to rest of week")}')
+    expect(appSource).not.toMatch(/Duplicate\s+shift/)
+    expect(appSource).not.toContain('handleDuplicateCellShifts')
+  })
+
   it('shows Draft schedule as a status pill, not a toolbar button', () => {
     expect(appSource).toContain('className={`schedule-status-badge ${schedulePublicationBadgeState}`} role="status"')
     expect(appSource).not.toContain('schedule-status-badge schedule-header-control-surface')

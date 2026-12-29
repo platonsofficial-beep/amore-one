@@ -4134,30 +4134,6 @@ function ScheduleView({
     handleOpenAssignmentModal(template, day)
   }
 
-  const handleDuplicateCellShifts = async (template, day, cell) => {
-    setCellActionMenuKey('')
-
-    if ((cell.shifts ?? []).length === 0) {
-      setAssignmentError('No assignments to duplicate.')
-      return
-    }
-
-    const dayIndex = weekDays.findIndex((entry) => entry.key === day.key)
-    if (dayIndex < 0 || dayIndex >= weekDays.length - 1) {
-      setAssignmentError('There is no next day to duplicate into.')
-      return
-    }
-
-    try {
-      setAssignmentError('')
-      for (const shift of cell.shifts) {
-        await onCopyShiftToNextDay(shift)
-      }
-    } catch (error) {
-      setAssignmentError(error?.message || t("Unable to duplicate shift assignments."))
-    }
-  }
-
   const handleConfirmClearCell = async () => {
     if (!clearCellPending) return
 
@@ -6558,14 +6534,6 @@ function ScheduleView({
                               disabled={isSaving}
                             >
                               {t("Copy to rest of week")}
-                            </button>
-                            <button
-                              type="button"
-                              className="template-card-menu-item"
-                              onClick={() => handleDuplicateCellShifts(row.template, cell.day, cell)}
-                              disabled={isSaving || cell.shifts.length === 0}
-                            >
-                              {t("Duplicate shift")}
                             </button>
                             <button
                               type="button"
