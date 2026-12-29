@@ -113,4 +113,29 @@ describe('team and schedule copy', () => {
     expect(app).toContain('rawPositionLabel ? translateKnownLabel(rawPositionLabel)')
     expect(app).toContain('const positionLabel = translateKnownLabel(getEmployeePrimaryPosition(employee))')
   })
+
+  it('translates stored values in roster list and shift details both ways', () => {
+    setLocale('en')
+    expect(translateKnownLabel('Σερβιτόρος')).toBe('Waiter')
+    expect(translateKnownLabel('Προγραμματισμένο')).toBe('Scheduled')
+    expect(translatePlaceLabel('Μπαρ / Ποτά')).toBe('Bar / Beverage')
+    setLocale('el')
+    expect(translateKnownLabel('Waiter')).toBe('Σερβιτόρος')
+    expect(translateKnownLabel('Scheduled')).toBe('Προγραμματισμένο')
+    expect(translatePlaceLabel('Bar / Beverage')).toBe('Μπαρ / Ποτά')
+    expect(translateKnownLabel('Δικό μου πόστο')).toBe('Δικό μου πόστο')
+    const app = readFileSync(new URL('../App.jsx', import.meta.url), 'utf8')
+    // Roster-by-department rows + employee week role
+    expect(app).toContain('rawEmployeePosition ? translateKnownLabel(rawEmployeePosition)')
+    expect(app).toContain('employee-week-shift-role">{translateKnownLabel(shift.role)}')
+    expect(app).not.toContain('employee-week-shift-role">{shift.role}')
+    // Shift details drawer: position, department, area, status
+    expect(app).toContain('translateKnownLabel(selectedShift.role || selectedShift.employeeRecord?.position)')
+    expect(app).toContain("translatePlaceLabel(selectedShift.employeeRecord?.department || 'Service')")
+    expect(app).toContain('selectedShift.area ? translateKnownLabel(selectedShift.area)')
+    expect(app).toContain("translateKnownLabel(selectedShift.status || 'Scheduled')")
+    expect(app).not.toContain("{selectedShift.status || 'Scheduled'}")
+    // Shift form position picker displays translated, keeps stored value
+    expect(app).toContain('value={name}>{translateKnownLabel(name)}</option>')
+  })
 })

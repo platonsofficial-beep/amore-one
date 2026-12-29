@@ -128,6 +128,13 @@ const GREEK_ALIASES = {
   'μπαρ / ποτα': 'Bar / Beverage',
   'διοικηση': 'Management',
   'αλλο': 'Other',
+  'προγραμματισμενο': 'Scheduled',
+  'προγραμματισμενη': 'Scheduled',
+  'επιβεβαιωμενο': 'Confirmed',
+  'ολοκληρωμενο': 'Completed',
+  'εκκρεμες': 'Pending',
+  'εγκεκριμενο': 'Approved',
+  'ακυρωμενο': 'Cancelled',
   'ενεργο': 'Active',
   'ανενεργο': 'Disabled',
 }

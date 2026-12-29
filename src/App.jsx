@@ -7047,7 +7047,7 @@ function ScheduleView({
                               key={`employee-week-shift-${employeeSchedule.employeeId}-${day.date}-${shift.shiftId ?? shift.startTime}-${shift.endTime}`}
                               className="employee-week-shift"
                             >
-                              <span className="employee-week-shift-role">{shift.role}</span>
+                              <span className="employee-week-shift-role">{translateKnownLabel(shift.role)}</span>
                               <span className="employee-week-shift-time">
                                 {shift.startTimeLabel} – {shift.endTimeLabel}
                               </span>
@@ -7095,7 +7095,8 @@ function ScheduleView({
                   {group.shifts.map((shift) => {
                     const indicator = getShiftIndicator(shift)
                     const employeeName = shift.employees?.full_name || shift.employeeName || shift.employeeRecord?.name || t("Unassigned")
-                    const employeePosition = shift.role || shift.employeeRecord?.position || t("Team member")
+                    const rawEmployeePosition = shift.role || shift.employeeRecord?.position
+                    const employeePosition = rawEmployeePosition ? translateKnownLabel(rawEmployeePosition) : t("Team member")
 
                     return (
                       <button key={shift.id} type="button" className="roster-shift-card" onClick={() => handleOpenShiftDetails(shift)}>
@@ -8137,15 +8138,15 @@ function ScheduleView({
                 />
               </div>
               <div>
-                <strong>{selectedShift.role || selectedShift.employeeRecord?.position || t("Team member")}</strong>
-                <p>{selectedShift.employeeRecord?.department || 'Service'}</p>
+                <strong>{(selectedShift.role || selectedShift.employeeRecord?.position) ? translateKnownLabel(selectedShift.role || selectedShift.employeeRecord?.position) : t("Team member")}</strong>
+                <p>{translatePlaceLabel(selectedShift.employeeRecord?.department || 'Service')}</p>
               </div>
             </div>
 
             <div className="drawer-grid">
               <div className="drawer-row"><span>{t("Time")}</span><strong>{formatTimeRange24(selectedShift.startTime, selectedShift.endTime, ' – ')}</strong></div>
-              <div className="drawer-row"><span>{t("Area")}</span><strong>{selectedShift.area || '—'}</strong></div>
-              <div className="drawer-row"><span>{t("Status")}</span><strong>{selectedShift.status || 'Scheduled'}</strong></div>
+              <div className="drawer-row"><span>{t("Area")}</span><strong>{selectedShift.area ? translateKnownLabel(selectedShift.area) : '—'}</strong></div>
+              <div className="drawer-row"><span>{t("Status")}</span><strong>{translateKnownLabel(selectedShift.status || 'Scheduled')}</strong></div>
               <div className="drawer-row"><span>{t("Date")}</span><strong>{selectedShift.date || '—'}</strong></div>
             </div>
 
@@ -28826,7 +28827,7 @@ function App() {
                     <select value={formData.role} onChange={(event) => setFormData((current) => ({ ...current, role: event.target.value }))}>
                       <option value="">{t("Select position")}</option>
                       {selectedShiftEmployeePositionOptions.map((name) => (
-                        <option key={`shift-role-${name}`} value={name}>{name}</option>
+                        <option key={`shift-role-${name}`} value={name}>{translateKnownLabel(name)}</option>
                       ))}
                     </select>
                   </label>
