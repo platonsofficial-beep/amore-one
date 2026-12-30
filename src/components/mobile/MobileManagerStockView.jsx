@@ -221,6 +221,7 @@ function MobileStockPendingOrdersBanner({
 
 export function MobileManagerStockView({
   stockItems = [],
+  stockOrders = [],
   stockSummary = null,
   stockOrdersSummary = null,
   isLoading = false,
@@ -316,7 +317,7 @@ export function MobileManagerStockView({
   }
 
   const openCreateOrderModal = () => {
-    const groups = buildSupplierOrderGroups(stockItems, suppliers)
+    const groups = buildSupplierOrderGroups(stockItems, suppliers, stockOrders)
       .filter((group) => Array.isArray(group?.items) && group.items.length > 0)
       .map((group) => ({
         ...group,
@@ -616,6 +617,7 @@ export function MobileManagerStockView({
         <StockCreateOrderModal
           stockItems={stockItems}
           suppliers={suppliers}
+          stockOrders={stockOrders}
           initialGroups={orderModalGroups}
           onClose={handleCloseOrderModal}
           onSubmit={handleSubmitOrderModal}

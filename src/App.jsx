@@ -17323,8 +17323,8 @@ function App() {
   )
 
   const managerMobileStockSummary = useMemo(
-    () => buildStockDashboardSummary(stockItems),
-    [stockItems],
+    () => buildStockDashboardSummary(stockItems, stockOrders),
+    [stockItems, stockOrders],
   )
 
   const managerMobileOrdersSummary = useMemo(
@@ -27983,6 +27983,7 @@ function App() {
                         } : null}
                         stockProps={{
                           stockItems,
+                          stockOrders,
                           stockSummary: managerMobileStockSummary,
                           stockOrdersSummary: managerMobileOrdersSummary,
                           isLoading: isManagerMobileStockLoading,

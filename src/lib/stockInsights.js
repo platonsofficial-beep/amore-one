@@ -1,4 +1,4 @@
-import { resolveStockStorageLocation, selectItemsToOrder, computeSuggestedOrder } from './stockCatalog'
+import { resolveStockStorageLocation, selectItemsToOrder, computeSuggestedOrder, incomingOrderQuantityByItem } from './stockCatalog'
 import { filterStockDashboardItems } from './stockDashboardBrowse'
 import { buildStockDashboardSummary, resolveStockItemQuantityStatus } from './stockUtils'
 import { isStockItemSupplierInactive } from './stockOrderUtils'
@@ -94,10 +94,10 @@ function quantityStatus(item) {
  * The item count is the To order set only.
  * Under target is a to-order item that is neither out nor low.
  */
-export function summarizeToOrderBreakdown(items = []) {
+export function summarizeToOrderBreakdown(items = [], orders = null) {
   const list = Array.isArray(items) ? items : []
-  const summary = buildStockDashboardSummary(list)
-  const selected = selectItemsToOrder(list)
+  const summary = buildStockDashboardSummary(list, orders)
+  const selected = selectItemsToOrder(list, orders)
   let underTarget = 0
   selected.forEach((item) => {
     const status = resolveStockItemQuantityStatus(item)
@@ -116,8 +116,8 @@ export function summarizeToOrderBreakdown(items = []) {
  * Out and low match the Home stock card (catalog on-hand). Below target is a
  * to-order product that is neither out nor low. It is not a storage-shelf par.
  */
-export function formatToOrderBreakdown(items = [], summary = null) {
-  const breakdown = summarizeToOrderBreakdown(items)
+export function formatToOrderBreakdown(items = [], summary = null, orders = null) {
+  const breakdown = summarizeToOrderBreakdown(items, orders)
   const out = summary && summary.outOfStock != null ? summary.outOfStock : breakdown.out
   const low = summary && summary.lowStock != null ? summary.lowStock : breakdown.low
   return t('{{count}} to order: {{out}} out, {{low}} low, {{under}} below target', {
@@ -128,10 +128,11 @@ export function formatToOrderBreakdown(items = [], summary = null) {
   })
 }
 
-export function buildToOrderSupplierGroups(items = [], suppliers = []) {
+export function buildToOrderSupplierGroups(items = [], suppliers = [], orders = null) {
   const groups = new Map()
+  const incomingByItem = Array.isArray(orders) ? incomingOrderQuantityByItem(orders) : null
 
-  selectItemsToOrder(items).forEach((item) => {
+  selectItemsToOrder(items, orders).forEach((item) => {
     const status = quantityStatus(item)
     // S-04: an inactive supplier is not someone to order from.
     const supplier = isStockItemSupplierInactive(item, suppliers)
@@ -139,7 +140,7 @@ export function buildToOrderSupplierGroups(items = [], suppliers = []) {
       : (`${item.supplier ?? ''}`.trim() || t("No supplier"))
     const current = groups.get(supplier) ?? { supplier, count: 0, out: 0, low: 0, quantity: 0 }
     current.count += 1
-    current.quantity += computeSuggestedOrder(item)
+    current.quantity += computeSuggestedOrder(item, incomingByItem ? (incomingByItem.get(`${item.id}`) || 0) : undefined)
     if (status === 'out' || status === 'low') current[status] += 1
     groups.set(supplier, current)
   })

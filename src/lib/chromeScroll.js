@@ -85,10 +85,17 @@ export function installChromeScrollVisibility(win = window) {
     if (keyboardIsOpen(win)) { lastY.set(key, y); return }
     const previous = lastY.get(key)
     if (previous === undefined) { lastY.set(key, y); if (y <= 24) apply(false); return }
-    // Anchor only moves after 24px, so many small iOS scroll events
-    // accumulate instead of each being too small to count.
-    if (Math.abs(y - previous) > 16 || y <= 24) {
-      apply(nextChromeHidden({ hidden, lastY: previous, y, maxY }))
+    // The anchor is the extreme of the current run, not the last
+    // event: resetting it every 16px meant a smooth scroll's delta
+    // never reached the 40px hysteresis threshold, so the chrome
+    // never hid and the guide card/nav stayed ghosted over the list
+    // (Platon 2026-12-30). Small events now accumulate against the
+    // extreme until a deliberate 40px run toggles once.
+    const next = nextChromeHidden({ hidden, lastY: previous, y, maxY })
+    if (next !== hidden || y <= 24) {
+      apply(next)
+      lastY.set(key, y)
+    } else if ((!hidden && y < previous) || (hidden && y > previous)) {
       lastY.set(key, y)
     }
   }

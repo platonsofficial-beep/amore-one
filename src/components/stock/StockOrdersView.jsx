@@ -431,6 +431,7 @@ export function StockOrdersView({
         <StockCreateOrderModal
           stockItems={stockItems}
           suppliers={suppliers}
+          stockOrders={orders}
           onClose={() => setIsCreateModalOpen(false)}
           onSubmit={handleCreateOrders}
           isSaving={isSaving}

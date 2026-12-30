@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { localeTag, t } from '../../i18n/i18n'
-import { clampZoom, departmentExists, duplicateProductGroups, duplicateProductIds, fillEquation, firstLowBackStorageId, lowStockLines, missingDepartmentNames, parseCountQuantity, parseStockQuantity, pinchZoom, productDisplayName, stockSetupHeadingKey, VENUE_STOCK_PRESETS, venueStockPreset } from '../../lib/stockNewMovements'
+import { clampZoom, departmentExists, duplicateProductGroups, duplicateProductIds, fillEquation, adjustProposalForOpenOrders, firstLowBackStorageId, lowStockLines, missingDepartmentNames, parseCountQuantity, parseStockQuantity, pinchZoom, productDisplayName, stockSetupHeadingKey, VENUE_STOCK_PRESETS, venueStockPreset } from '../../lib/stockNewMovements'
 import { buildStockOrderMailtoUrl, buildStockOrderPrintHtml, buildStockOrderSendMessage, buildStockOrderSendSubject, buildStockOrderViberUrl, buildStockOrderWhatsAppUrl, formatStockOrderSendText, openStockOrderExternalLink, openStockOrderPrintWindow } from '../../lib/stockOrderSend'
 import { localeTag as currentLocaleTag } from '../../i18n/i18n'
 import {
@@ -169,7 +169,9 @@ export function NewStockView({
     if (!nextStorage || !canManage) { setProposal([]); return }
     try {
       const rows = await getNewOrderProposal({ workspaceId, storageId: nextStorage })
-      setProposal((rows || []).map((r) => ({ ...r, orderedQuantity: r.proposed_quantity })))
+      const openOrders = data?.orders?.length ? data.orders : orders
+      setProposal(adjustProposalForOpenOrders(rows || [], openOrders, nextStorage)
+        .map((r) => ({ ...r, orderedQuantity: r.proposed_quantity })))
     } catch (e) { setNotice(friendlyError(e)) }
   }
 

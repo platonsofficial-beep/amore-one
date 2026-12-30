@@ -124,7 +124,7 @@ export function lowStockLines({ pars = [], balances = [], orders = [], backStora
   const balanceOf = (itemId, storageId) => Number(
     balances.find((b) => b.stock_item_id === itemId && b.workspace_storage_id === storageId)?.quantity || 0)
   const incomingOf = (itemId, storageId) => orders
-    .filter((o) => o.status === 'sent' && (o.destination_storage_id || o.destinationStorageId) === storageId)
+    .filter((o) => (o.status === 'sent' || o.status === 'draft') && (o.destination_storage_id || o.destinationStorageId) === storageId)
     .flatMap((o) => o.items || [])
     .filter((i) => (i.stock_item_id || i.stockItemId) === itemId)
     .reduce((sum, i) => sum + Math.max(0, Number(i.quantity || 0)
@@ -138,4 +138,30 @@ export function lowStockLines({ pars = [], balances = [], orders = [], backStora
       recorded, incoming, target, missing: Math.max(0, target - recorded - incoming),
     }
   }).filter((x) => x.missing > 0)
+}
+
+/**
+ * The proposal RPC subtracts sent orders only. A draft order Platon
+ * just prepared must count too, or the same lines are proposed again
+ * (2026-12-30). Lines fully covered by open orders drop out.
+ */
+export function adjustProposalForOpenOrders(rows = [], orders = [], storageId = '') {
+  const draftByItem = new Map()
+  ;(Array.isArray(orders) ? orders : [])
+    .filter((o) => o.status === 'draft'
+      && (!storageId || (o.destination_storage_id || o.destinationStorageId) === storageId))
+    .flatMap((o) => o.items || [])
+    .forEach((i) => {
+      const itemId = i.stock_item_id || i.stockItemId
+      if (!itemId) return
+      const open = Math.max(0, Number(i.quantity || 0)
+        - Number(i.received_quantity ?? i.receivedQuantity ?? 0))
+      draftByItem.set(itemId, (draftByItem.get(itemId) || 0) + open)
+    })
+  return (Array.isArray(rows) ? rows : []).map((row) => {
+    const draft = draftByItem.get(row.stock_item_id) || 0
+    const incoming = Number(row.incoming || 0) + draft
+    const missing = Math.max(0, Number(row.target || 0) - Number(row.recorded || 0) - incoming)
+    return { ...row, incoming, missing, proposed_quantity: missing }
+  }).filter((row) => row.missing > 0)
 }

@@ -237,7 +237,7 @@ export function buildStockManagerDailySnapshot(
   }
 }
 
-export function buildStockDashboardSummary(items = []) {
+export function buildStockDashboardSummary(items = [], orders = null) {
   const activeItems = (items ?? []).filter((item) => item.active !== false)
 
   const totalItems = activeItems.length
@@ -251,7 +251,7 @@ export function buildStockDashboardSummary(items = []) {
     return sum + (quantity * cost)
   }, 0)
 
-  const toOrder = selectItemsToOrder(items).length
+  const toOrder = selectItemsToOrder(items, orders).length
 
   return {
     totalItems,

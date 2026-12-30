@@ -35,6 +35,26 @@ describe('chrome scroll visibility', () => {
     expect(document.body.classList.contains(CHROME_HIDDEN_CLASS)).toBe(false)
     off()
   })
+  it('smooth scroll in small steps hides, then shows, exactly once each way', () => {
+    // Platon 2026-12-30 ghosting: the anchor reset every 16px, so a
+    // smooth scroll's delta never reached the 40px threshold and the
+    // guide card/nav stayed over the list. Small events must
+    // accumulate against the run extreme.
+    document.body.innerHTML = '<div class="mobile-app-content" id="s"></div>'
+    const s = document.getElementById('s')
+    Object.defineProperties(s, { clientHeight: { value: 700 }, scrollHeight: { value: 4000 }, scrollTop: { value: 0, writable: true } })
+    Object.defineProperties(window, { innerWidth: { value: 393, configurable: true }, innerHeight: { value: 852, configurable: true } })
+    const off = installChromeScrollVisibility(window)
+    const stepTo = (y) => { s.scrollTop = y; s.dispatchEvent(new Event('scroll', { bubbles: true })) }
+    for (let y = 0; y <= 300; y += 10) stepTo(y)
+    expect(document.body.classList.contains(CHROME_HIDDEN_CLASS)).toBe(true)
+    // Small direction wobble must not flip it back.
+    stepTo(290); stepTo(300); stepTo(285)
+    expect(document.body.classList.contains(CHROME_HIDDEN_CLASS)).toBe(true)
+    for (let y = 280; y >= 150; y -= 10) stepTo(y)
+    expect(document.body.classList.contains(CHROME_HIDDEN_CLASS)).toBe(false)
+    off()
+  })
   it('landscape schedule inner grid scroll hides guide bar like portrait', () => {
     document.body.innerHTML = '<div class="blend-grid-scroll" id="s"></div>'
     const s = document.getElementById('s')

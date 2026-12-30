@@ -1192,7 +1192,7 @@ export function StockDashboardView({
   const effectiveVisibilityFilter = canManage ? visibilityFilter : 'active'
 
   // KPIs / needs-attention stay on active catalog only (unchanged dashboard math).
-  const summary = useMemo(() => buildStockDashboardSummary(activeCatalogItems), [activeCatalogItems])
+  const summary = useMemo(() => buildStockDashboardSummary(activeCatalogItems, stockOrders), [activeCatalogItems, stockOrders])
   const ordersSummary = useMemo(() => buildStockOrdersOperationsSummary(stockOrders), [stockOrders])
   const [todayMovements, setTodayMovements] = useState(null)
   useEffect(() => {
@@ -1228,8 +1228,8 @@ export function StockDashboardView({
     return formatTodayStockActivityLine(activity)
   }, [activeCatalogItems, todayMovements])
   const toOrderGroups = useMemo(
-    () => buildToOrderSupplierGroups(activeCatalogItems, suppliers),
-    [activeCatalogItems, suppliers],
+    () => buildToOrderSupplierGroups(activeCatalogItems, suppliers, stockOrders),
+    [activeCatalogItems, suppliers, stockOrders],
   )
   const toCountGroups = useMemo(
     () => buildToCountStorageGroups(activeCatalogItems, { canManage }),
@@ -1571,7 +1571,7 @@ export function StockDashboardView({
   const hiddenCountItems = Math.max(0, toCountTotal - visibleCountSum)
   const visibleOrderGroups = toOrderGroups.slice(0, 4)
   const hiddenOrderGroups = Math.max(0, toOrderGroups.length - visibleOrderGroups.length)
-  const toOrderEstimate = sumSuggestedOrderCost(activeCatalogItems)
+  const toOrderEstimate = sumSuggestedOrderCost(activeCatalogItems, stockOrders)
   const inactiveCount = catalogItems.filter((entry) => entry.active === false).length
   const inactiveNote = formatStockInactiveNote(inactiveCount)
 
@@ -1852,7 +1852,7 @@ export function StockDashboardView({
             <header className="stock-today-card-header">
               <h3>{t("To order")}</h3>
               <StockMetaSegments
-                text={`${formatToOrderBreakdown(activeCatalogItems, summary)}${canManage && toOrderEstimate > 0 ? ` · ${t('Est.')} ${formatStockPurchasePrice(toOrderEstimate)}` : ''}`}
+                text={`${formatToOrderBreakdown(activeCatalogItems, summary, stockOrders)}${canManage && toOrderEstimate > 0 ? ` · ${t('Est.')} ${formatStockPurchasePrice(toOrderEstimate)}` : ''}`}
               />
             </header>
             {visibleOrderGroups.length > 0 ? (
@@ -2159,6 +2159,7 @@ export function StockDashboardView({
         <StockCreateOrderModal
           stockItems={stockItems}
           suppliers={suppliers}
+          stockOrders={stockOrders}
           onClose={() => setIsCreateOrderModalOpen(false)}
           onSubmit={onCreateOrders}
           isSaving={isSavingOrders}

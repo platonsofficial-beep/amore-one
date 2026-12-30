@@ -140,6 +140,7 @@ export async function previewSupplyOrderDrafts(workspaceId, {
   const groups = buildSupplyOrderDraftGroups({
     items,
     suppliers,
+    orders: existingOrders,
     storages: source.storages ?? [],
     balances: source.balances ?? [],
     pars: source.pars ?? [],
@@ -153,7 +154,7 @@ export async function previewSupplyOrderDrafts(workspaceId, {
     parsReady: true,
     lines,
     review,
-    summary: formatToOrderBreakdown(items),
+    summary: formatToOrderBreakdown(items, null, existingOrders),
     message: lines.length > 0
       ? t('Review these drafts before they are saved.')
       : t(SUPPLY_ORDER_DRAFT_EMPTY_MESSAGE),
@@ -190,6 +191,7 @@ export async function prepareSupplyOrderDrafts(workspaceId, {
     : buildSupplyOrderDraftGroups({
       items,
       suppliers,
+      orders: existingOrders,
       storages: source.storages ?? [],
       balances: source.balances ?? [],
       pars: source.pars ?? [],

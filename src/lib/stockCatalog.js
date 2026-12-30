@@ -353,16 +353,46 @@ export function resolveStockParQuantity(item) {
   return Number.isFinite(minimum) && minimum > 0 ? minimum : 0
 }
 
-export function computeSuggestedOrder(item) {
-  // A minus total orders like 0, never more than par.
-  const current = Math.max(0, Number(item?.currentQuantity ?? item?.current_quantity ?? 0) || 0)
-  const par = resolveStockParQuantity(item)
-  if (!(par > 0) || current >= par) return 0
-  return Math.max(0, par - current)
+/**
+ * Quantity already on its way per product: open orders only (draft or
+ * sent), minus what was already received. Received/cancelled orders do
+ * not count — received stock is already in the on-hand quantity.
+ * Platon 2026-12-30: Suggest kept proposing the same order again and
+ * again because it never subtracted the order he had just created.
+ */
+export function incomingOrderQuantityByItem(orders = []) {
+  const byItem = new Map()
+  ;(Array.isArray(orders) ? orders : []).forEach((order) => {
+    const status = `${order?.status ?? ''}`.trim().toLowerCase()
+    if (status !== 'draft' && status !== 'sent') return
+    ;(Array.isArray(order?.items) ? order.items : []).forEach((line) => {
+      const itemId = line?.stockItemId ?? line?.stock_item_id
+      if (itemId == null || `${itemId}`.trim() === '') return
+      const open = Math.max(0, (Number(line?.quantity) || 0)
+        - (Number(line?.receivedQuantity ?? line?.received_quantity) || 0))
+      if (open > 0) byItem.set(`${itemId}`, (byItem.get(`${itemId}`) || 0) + open)
+    })
+  })
+  return byItem
 }
 
-export function itemNeedsOrder(item) {
-  return computeSuggestedOrder(item) > 0
+export function resolveIncomingQuantity(item, incomingQuantity) {
+  const raw = incomingQuantity ?? item?.incomingQuantity ?? item?.incoming_quantity ?? 0
+  return Math.max(0, Number(raw) || 0)
+}
+
+export function computeSuggestedOrder(item, incomingQuantity) {
+  // A minus total orders like 0, never more than par. What is already
+  // on an open order counts towards par, so it is never proposed twice.
+  const current = Math.max(0, Number(item?.currentQuantity ?? item?.current_quantity ?? 0) || 0)
+  const incoming = resolveIncomingQuantity(item, incomingQuantity)
+  const par = resolveStockParQuantity(item)
+  if (!(par > 0) || current + incoming >= par) return 0
+  return Math.max(0, par - current - incoming)
+}
+
+export function itemNeedsOrder(item, incomingQuantity) {
+  return computeSuggestedOrder(item, incomingQuantity) > 0
 }
 
 /**
@@ -373,9 +403,13 @@ export function itemNeedsOrder(item) {
  *
  * @param {unknown} items
  */
-export function selectItemsToOrder(items = []) {
+export function selectItemsToOrder(items = [], orders = null) {
+  const incomingByItem = Array.isArray(orders) ? incomingOrderQuantityByItem(orders) : null
   return (Array.isArray(items) ? items : []).filter((item) => (
-    item && item.active !== false && itemNeedsOrder(item)
+    item && item.active !== false && itemNeedsOrder(
+      item,
+      incomingByItem ? (incomingByItem.get(`${item.id}`) || 0) : undefined,
+    )
   ))
 }
 

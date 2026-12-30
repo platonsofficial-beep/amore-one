@@ -59,7 +59,8 @@ function SupplierOrderGroup({
           <li key={item.stockItemId} className="stock-create-order-item">
             <div className="stock-create-order-item-copy">
               <strong>{item.itemName}</strong>
-              <span>{t('Need: {{quantity}}', { quantity: formatPackQuantity(item.quantity, item.unit, resolveItemPack(item)) })}</span>
+              <span>{t('Need: {{quantity}}', { quantity: formatPackQuantity(item.quantity, item.unit, resolveItemPack(item)) })}
+                {Number(item.incomingQuantity) > 0 ? ` · ${t('already coming')} ${formatPackQuantity(item.incomingQuantity, item.unit, resolveItemPack(item))}` : ''}</span>
             </div>
             <div className="stock-create-order-item-controls">
               <label className="stock-create-order-qty-label">
@@ -117,6 +118,7 @@ function SupplierOrderGroup({
 export function StockCreateOrderModal({
   stockItems,
   suppliers = [],
+  stockOrders = [],
   initialGroups = null,
   onClose,
   onSubmit,
@@ -127,7 +129,7 @@ export function StockCreateOrderModal({
       return initialGroups
     }
 
-    return buildSupplierOrderGroups(stockItems ?? [], suppliers ?? [])
+    return buildSupplierOrderGroups(stockItems ?? [], suppliers ?? [], stockOrders ?? [])
       .filter((group) => Array.isArray(group?.items) && group.items.length > 0)
       .map((group) => ({
         ...group,
@@ -292,7 +294,7 @@ export function StockCreateOrderModal({
           {groups.length === 0 ? (
             <div className="stock-empty-state panel staff-panel">
               <h4>{t("Nothing to order right now")}</h4>
-              <p>{t("All products are above their minimum or target levels.")}</p>
+              <p>{t("Everything below its target is already on an order, or above its target.")}</p>
             </div>
           ) : (
             groups.map((group) => (

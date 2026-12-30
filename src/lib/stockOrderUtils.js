@@ -1,4 +1,4 @@
-import { computeSuggestedOrder, selectItemsToOrder } from './stockCatalog'
+import { computeSuggestedOrder, incomingOrderQuantityByItem, resolveIncomingQuantity, selectItemsToOrder } from './stockCatalog'
 import { resolveListedProductName } from './stockProductIdentity'
 import { normalizeSupplierId } from './stockSupplierUtils'
 import { formatStockPurchasePrice } from './stockUtils'
@@ -141,8 +141,9 @@ export function formatDisplayedOrderTotalLabel(order, stockItems = []) {
   }
 }
 
-export function buildSuggestedOrderLine(item) {
-  const needQuantity = computeSuggestedOrder(item)
+export function buildSuggestedOrderLine(item, incomingQuantity) {
+  const incoming = resolveIncomingQuantity(item, incomingQuantity)
+  const needQuantity = computeSuggestedOrder(item, incoming)
   // Order whole packs where packaging is defined (66 cans, case of 24 → 72).
   const pack = resolveItemPack(item)
   const { quantity, packCount } = roundQuantityUpToPack(needQuantity, pack)
@@ -153,6 +154,7 @@ export function buildSuggestedOrderLine(item) {
     itemName: resolveListedProductName(item, item) || item.name || '',
     quantity,
     needQuantity,
+    incomingQuantity: incoming,
     packUnit: pack?.packUnit ?? null,
     unitsPerPack: pack?.unitsPerPack ?? null,
     packCount,
@@ -164,8 +166,11 @@ export function buildSuggestedOrderLine(item) {
 }
 
 /** Estimated order total for the shared To order set. */
-export function sumSuggestedOrderCost(items = []) {
-  return computeOrderTotalCost(selectItemsToOrder(items).map((item) => buildSuggestedOrderLine(item)))
+export function sumSuggestedOrderCost(items = [], orders = null) {
+  const incomingByItem = Array.isArray(orders) ? incomingOrderQuantityByItem(orders) : null
+  return computeOrderTotalCost(selectItemsToOrder(items, orders).map((item) => (
+    buildSuggestedOrderLine(item, incomingByItem ? (incomingByItem.get(`${item.id}`) || 0) : undefined)
+  )))
 }
 
 /**
@@ -302,12 +307,16 @@ export function resolveOrderGroupIdentity(item, suppliers = []) {
  * Group suggested order lines by supplier.
  * FK-first (supplier_id); legacy text fallback when FK missing.
  */
-export function buildSupplierOrderGroups(stockItems = [], suppliers = []) {
+export function buildSupplierOrderGroups(stockItems = [], suppliers = [], orders = null) {
   const groups = new Map()
+  const incomingByItem = Array.isArray(orders) ? incomingOrderQuantityByItem(orders) : null
 
-  selectItemsToOrder(stockItems).forEach((item) => {
+  selectItemsToOrder(stockItems, orders).forEach((item) => {
     const identity = resolveOrderGroupIdentity(item, suppliers)
-    const line = buildSuggestedOrderLine(item)
+    const line = buildSuggestedOrderLine(
+      item,
+      incomingByItem ? (incomingByItem.get(`${item.id}`) || 0) : undefined,
+    )
 
     if (line.quantity <= 0) return
 

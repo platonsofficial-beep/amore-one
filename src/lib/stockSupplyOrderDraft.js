@@ -1,5 +1,5 @@
 import { t, uiLocale } from '../i18n/i18n'
-import { selectItemsToOrder } from './stockCatalog'
+import { incomingOrderQuantityByItem, selectItemsToOrder } from './stockCatalog'
 import { normalizeSupplierId } from './stockSupplierUtils'
 import { normalizeStorageParQuantity, storageParShort } from './stockStoragePar'
 import {
@@ -115,13 +115,18 @@ export function supplyOrderQuantity({
 export function buildSupplyOrderDraftGroups({
   items = [],
   suppliers = [],
+  orders = null,
 } = {}) {
   const groups = new Map()
+  const incomingByItem = Array.isArray(orders) ? incomingOrderQuantityByItem(orders) : null
 
-  for (const item of selectItemsToOrder(items)) {
+  for (const item of selectItemsToOrder(items, orders)) {
     const itemId = trimmedId(item.id)
     if (!itemId) continue
-    const line = buildSuggestedOrderLine({ ...item, id: itemId })
+    const line = buildSuggestedOrderLine(
+      { ...item, id: itemId },
+      incomingByItem ? (incomingByItem.get(itemId) || 0) : undefined,
+    )
     if (!(line.quantity > 0)) continue
 
     const identity = resolveOrderGroupIdentity(item, suppliers)
