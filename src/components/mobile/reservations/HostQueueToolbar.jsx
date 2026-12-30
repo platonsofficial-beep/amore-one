@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { clampOverlayLeft, readCssPx } from '../../../lib/safeInline'
 import { HOST_QUEUE_FILTER_MENU_SECTIONS } from '../../../lib/hostQueuePipeline'
 import { t } from '../../../i18n/i18n'
+import { useCloseAnchoredMenuOnScroll } from '../../../lib/anchoredMenu'
 
 const MENU_MARGIN = 8
 const MENU_Z_INDEX = 11990
@@ -123,6 +124,8 @@ function HostQueueToolbarMenu({
       document.removeEventListener('keydown', handleKeyDown)
     }
   }, [isOpen])
+
+  useCloseAnchoredMenuOnScroll(isOpen, () => setIsOpen(false), panelRef)
 
   const handleOpen = () => {
     const rect = buttonRef.current?.getBoundingClientRect()

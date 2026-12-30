@@ -36,6 +36,28 @@ function isPageScroller(target, win) {
   return target.clientHeight >= minHeight && target.scrollHeight > target.clientHeight + 8
 }
 
+const FIELD_SELECTOR = 'input, textarea, select, [contenteditable="true"]'
+
+/**
+ * Hiding/showing chrome changes layout reserves (guide-bar padding on the
+ * shell, bottom inset on the scroller). Doing that while the keyboard is
+ * open — iOS scrolls the page to reveal the focused field, which read as a
+ * scroll down — shifted the form under the user's fingers and the page
+ * jumped (Platon 2026-12-30). Chrome state is frozen while typing; the
+ * scroll anchor keeps tracking so closing the keyboard does not toggle it
+ * either.
+ */
+export function keyboardIsOpen(win) {
+  const doc = win?.document
+  if (!doc) return false
+  if (doc.body?.classList?.contains('is-keyboard-open')) return true
+  const active = doc.activeElement
+  if (!active?.matches?.(FIELD_SELECTOR)) return false
+  const viewport = win.visualViewport
+  if (!viewport) return false
+  return (Number(win.innerHeight) || 0) - (Number(viewport.height) || 0) >= 60
+}
+
 export function installChromeScrollVisibility(win = window) {
   const doc = win.document
   const lastY = new WeakMap()
@@ -53,6 +75,7 @@ export function installChromeScrollVisibility(win = window) {
       ? Math.max(0, (doc.documentElement?.scrollHeight || 0) - (win.innerHeight || 0))
       : Math.max(0, (target.scrollHeight || 0) - (target.clientHeight || 0))
     const y = Math.min(Math.max(0, rawY), maxY || rawY)
+    if (keyboardIsOpen(win)) { lastY.set(key, y); return }
     const previous = lastY.get(key)
     if (previous === undefined) { lastY.set(key, y); if (y <= 24) apply(false); return }
     // Anchor only moves after 24px, so many small iOS scroll events
@@ -117,6 +140,7 @@ export function installChromeScrollVisibility(win = window) {
   }
   const onTouchMove = (event) => {
     if (touchY === null) return
+    if (keyboardIsOpen(win)) { touchY = event.touches?.[0]?.clientY ?? null; return }
     const y = event.touches?.[0]?.clientY
     if (typeof y !== 'number') return
     if (touchY - y > 48) { apply(true); touchY = y }

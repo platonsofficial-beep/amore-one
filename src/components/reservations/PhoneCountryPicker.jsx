@@ -6,6 +6,7 @@ import {
   sortPhoneCountriesForDisplay,
 } from '../../lib/phoneCountries'
 import { t } from '../../i18n/i18n'
+import { useCloseAnchoredMenuOnScroll } from '../../lib/anchoredMenu'
 import './phoneCountryPicker.css'
 
 const PICKER_Z_INDEX = 12150
@@ -104,6 +105,7 @@ export function PhoneCountryPicker({
   const searchId = `${generatedId}-search`
   const rootRef = useRef(null)
   const triggerRef = useRef(null)
+  const panelRef = useRef(null)
   const [isOpen, setIsOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [menuPosition, setMenuPosition] = useState(null)
@@ -141,12 +143,22 @@ export function PhoneCountryPicker({
 
     updatePosition()
     window.addEventListener('resize', updatePosition)
-    window.addEventListener('scroll', updatePosition, true)
+    // The search field autofocuses, so the keyboard moves the visual
+    // viewport right after opening: follow it instead of detaching.
+    window.visualViewport?.addEventListener('resize', updatePosition)
+    window.visualViewport?.addEventListener('scroll', updatePosition)
     return () => {
       window.removeEventListener('resize', updatePosition)
-      window.removeEventListener('scroll', updatePosition, true)
+      window.visualViewport?.removeEventListener('resize', updatePosition)
+      window.visualViewport?.removeEventListener('scroll', updatePosition)
     }
   }, [isOpen, useSheet])
+
+  useCloseAnchoredMenuOnScroll(isOpen, closePicker, panelRef, {
+    enabled: !useSheet,
+    graceMs: 700,
+    closeOnViewportChange: false,
+  })
 
   useEffect(() => {
     if (!isOpen) return undefined
@@ -215,6 +227,7 @@ export function PhoneCountryPicker({
         </div>
       ) : (
         <div
+          ref={panelRef}
           className="phone-country-picker-portal is-dropdown"
           style={{
             position: 'fixed',

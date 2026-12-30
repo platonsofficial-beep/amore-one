@@ -1894,3 +1894,37 @@ body {
     display: none;
   }
 }
+
+/* Keyboard reveal on every screen (Platon 2026-12-30): when iOS scrolls a
+   page scroller to show the focused field, stop the field above the
+   keyboard instead of under it. scroll-padding changes no layout, so the
+   page does not jump when the keyboard opens or closes. The guide-dock
+   reserve in SetupGuide.css is more specific and still wins there. */
+.mobile-app-content,
+.mobile-expanded-scroll,
+.mobile-host-mode-screen,
+.main-panel {
+  scroll-padding-top: 72px;
+  scroll-padding-bottom: calc(var(--kb, 0px) + 24px);
+}
+
+/* Anchored menus own their scroll: reaching the end of a list must not
+   chain into scrolling the page behind it (that detached the menu from
+   its field), and menu text is never selected while scrolling it. */
+.time-select-menu,
+.reservation-time-select-menu,
+.phone-country-picker-list,
+.workspace-timezone-picker-menu,
+.employee-premium-field-select-portal,
+.host-queue-toolbar-menu,
+.mobile-host-status-menu,
+.mobile-host-row-menu,
+.user-menu-panel,
+.reservation-date-field-picker-portal,
+.employee-premium-date-picker-portal,
+.floor-seating-legend-popover {
+  overscroll-behavior: contain;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}

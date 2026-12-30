@@ -7,6 +7,7 @@ import { startVisibleInterval } from './lib/visibleInterval'
 import { combineLoadStatus, shouldAutoRetryToday, stockLiveLoadStatus, useLoadStatuses } from './lib/loadStatus'
 import { LoadFailed, PendingValue } from './components/common/DataPending'
 import { dismissEmployeeFormOverlayPickers, useEmployeeFormPickerDismiss } from './lib/employeeFormPickerDismiss'
+import { useCloseAnchoredMenuOnScroll } from './lib/anchoredMenu'
 import { FloorEdgeScrollbars } from './components/floor/FloorEdgeScrollbars.jsx'
 import { anchorScrollDelta, pinchZoom, touchDistance, touchMidpoint } from './lib/floorPinch.js'
 import { clampOverlayLeft } from './lib/safeInline'
@@ -1674,6 +1675,7 @@ function EmployeePremiumDateField({
   const [pickerPosition, setPickerPosition] = useState(null)
   const rootRef = useRef(null)
   const anchorRef = useRef(null)
+  const menuPanelRef = useRef(null)
   const displayLabel = formatEmployeeFormDateLabel(normalizedValue)
 
   const updatePickerPosition = useCallback(() => {
@@ -1708,25 +1710,21 @@ function EmployeePremiumDateField({
       })
     }
 
-    const modalScrollContainer = anchorRef.current?.closest('.employee-premium-form-modal')
 
     document.addEventListener('click', handleClickOutside, true)
     document.addEventListener('keydown', handleKeyDown)
     window.addEventListener('resize', scheduleReposition)
-    window.addEventListener('scroll', scheduleReposition, true)
-    modalScrollContainer?.addEventListener('scroll', scheduleReposition, { passive: true })
 
     return () => {
       document.removeEventListener('click', handleClickOutside, true)
       document.removeEventListener('keydown', handleKeyDown)
       window.removeEventListener('resize', scheduleReposition)
-      window.removeEventListener('scroll', scheduleReposition, true)
-      modalScrollContainer?.removeEventListener('scroll', scheduleReposition)
       if (repositionFrameId !== null) cancelAnimationFrame(repositionFrameId)
     }
   }, [isPickerOpen, updatePickerPosition])
 
   useEmployeeFormPickerDismiss(() => setIsPickerOpen(false), { enabled: isPickerOpen })
+  useCloseAnchoredMenuOnScroll(isPickerOpen, () => setIsPickerOpen(false), menuPanelRef)
 
   const openPicker = () => setIsPickerOpen(true)
   const closePicker = () => setIsPickerOpen(false)
@@ -1744,6 +1742,7 @@ function EmployeePremiumDateField({
   const pickerPortal = isPickerOpen && pickerPosition && typeof document !== 'undefined'
     ? createPortal(
       <div
+        ref={menuPanelRef}
         className="employee-premium-date-picker-portal"
         style={{
           position: 'fixed',
@@ -1808,6 +1807,7 @@ function EmployeePremiumFieldSelect({
   const [activeIndex, setActiveIndex] = useState(-1)
   const rootRef = useRef(null)
   const triggerRef = useRef(null)
+  const menuPanelRef = useRef(null)
   const selectedOption = options.find((option) => valuesMatch(option.value, value)) ?? options[0]
 
   const setIsOpen = useCallback((nextOpen) => {
@@ -1874,19 +1874,20 @@ function EmployeePremiumFieldSelect({
     document.addEventListener('pointerdown', handlePointerDown)
     document.addEventListener('keydown', handleKeyDown)
     window.addEventListener('resize', handleReposition)
-    window.addEventListener('scroll', handleReposition, true)
 
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown)
       document.removeEventListener('keydown', handleKeyDown)
       window.removeEventListener('resize', handleReposition)
-      window.removeEventListener('scroll', handleReposition, true)
     }
   }, [activeIndex, isOpen, onChange, options, setIsOpen, updateMenuPosition, value, valuesMatch])
+
+  useCloseAnchoredMenuOnScroll(isOpen, () => setIsOpen(false), menuPanelRef)
 
   const menuPortal = isOpen && menuPosition && typeof document !== 'undefined'
     ? createPortal(
       <ul
+        ref={menuPanelRef}
         className="employee-premium-field-select-menu employee-premium-field-select-portal"
         role="listbox"
         aria-label={ariaLabel}
@@ -1997,6 +1998,7 @@ function EmployeePremiumPositionField({
   const [searchQuery, setSearchQuery] = useState('')
   const rootRef = useRef(null)
   const triggerRef = useRef(null)
+  const menuPanelRef = useRef(null)
   const searchInputRef = useRef(null)
 
   const filteredOptions = useMemo(
@@ -2087,23 +2089,25 @@ function EmployeePremiumPositionField({
     document.addEventListener('click', handleClickOutside, true)
     document.addEventListener('keydown', handleKeyDown)
     window.addEventListener('resize', handleReposition)
-    window.addEventListener('scroll', handleReposition, true)
+    window.visualViewport?.addEventListener('resize', handleReposition)
+    window.visualViewport?.addEventListener('scroll', handleReposition)
 
-    const modalScrollContainer = triggerRef.current?.closest('.employee-premium-form-modal')
-    modalScrollContainer?.addEventListener('scroll', handleReposition, { passive: true })
 
     return () => {
       document.removeEventListener('click', handleClickOutside, true)
       document.removeEventListener('keydown', handleKeyDown)
       window.removeEventListener('resize', handleReposition)
-      window.removeEventListener('scroll', handleReposition, true)
-      modalScrollContainer?.removeEventListener('scroll', handleReposition)
+      window.visualViewport?.removeEventListener('resize', handleReposition)
+      window.visualViewport?.removeEventListener('scroll', handleReposition)
     }
   }, [activeIndex, filteredOptions, handleSelectOption, isOpen, setIsOpen, updateMenuPosition, value, valuesMatch])
+
+  useCloseAnchoredMenuOnScroll(isOpen, () => setIsOpen(false), menuPanelRef, { graceMs: 700, closeOnViewportChange: false })
 
   const menuPortal = isOpen && menuPosition && typeof document !== 'undefined'
     ? createPortal(
       <div
+        ref={menuPanelRef}
         className="employee-premium-position-picker-portal employee-premium-field-select-portal"
         style={{
           position: 'fixed',
@@ -2393,6 +2397,7 @@ function EmployeePremiumAdditionalPositionsField({
   const [removeError, setRemoveError] = useState('')
   const rootRef = useRef(null)
   const triggerRef = useRef(null)
+  const menuPanelRef = useRef(null)
   const removeDialogRef = useRef(null)
   const removeTriggerRef = useRef(null)
 
@@ -2550,17 +2555,16 @@ function EmployeePremiumAdditionalPositionsField({
     document.addEventListener('click', handleClickOutside, true)
     document.addEventListener('keydown', handleKeyDown)
     window.addEventListener('resize', handleReposition)
-    window.addEventListener('scroll', handleReposition, true)
+    window.visualViewport?.addEventListener('resize', handleReposition)
+    window.visualViewport?.addEventListener('scroll', handleReposition)
 
-    const modalScrollContainer = triggerRef.current?.closest('.employee-premium-form-modal')
-    modalScrollContainer?.addEventListener('scroll', handleReposition, { passive: true })
 
     return () => {
       document.removeEventListener('click', handleClickOutside, true)
       document.removeEventListener('keydown', handleKeyDown)
       window.removeEventListener('resize', handleReposition)
-      window.removeEventListener('scroll', handleReposition, true)
-      modalScrollContainer?.removeEventListener('scroll', handleReposition)
+      window.visualViewport?.removeEventListener('resize', handleReposition)
+      window.visualViewport?.removeEventListener('scroll', handleReposition)
     }
   }, [cancelPicker, isOpen, removePending, selectedValues, updateMenuPosition])
 
@@ -2613,9 +2617,12 @@ function EmployeePremiumAdditionalPositionsField({
     )
     : null
 
+  useCloseAnchoredMenuOnScroll(isOpen, () => setIsOpen(false), menuPanelRef, { graceMs: 700, closeOnViewportChange: false })
+
   const menuPortal = isOpen && menuPosition && typeof document !== 'undefined'
     ? createPortal(
       <div
+        ref={menuPanelRef}
         className="employee-premium-additional-positions-picker-portal employee-premium-field-select-portal"
         style={{
           position: 'fixed',

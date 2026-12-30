@@ -9,6 +9,7 @@ import {
   searchTimezoneOptions,
 } from '../../lib/workspaceTimezoneUtils'
 import { t } from '../../i18n/i18n'
+import { useCloseAnchoredMenuOnScroll } from '../../lib/anchoredMenu'
 import './workspaceTimezonePicker.css'
 
 const PICKER_Z_INDEX = 12140
@@ -171,6 +172,7 @@ export function WorkspaceTimezonePicker({
   const searchId = `${generatedId}-search`
   const rootRef = useRef(null)
   const triggerRef = useRef(null)
+  const panelRef = useRef(null)
   const [isOpen, setIsOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [highlightedIndex, setHighlightedIndex] = useState(0)
@@ -226,12 +228,21 @@ export function WorkspaceTimezonePicker({
 
     updatePosition()
     window.addEventListener('resize', updatePosition)
-    window.addEventListener('scroll', updatePosition, true)
+    // Search autofocus opens the keyboard right after the menu: follow the
+    // visual viewport instead of detaching from the field.
+    window.visualViewport?.addEventListener('resize', updatePosition)
+    window.visualViewport?.addEventListener('scroll', updatePosition)
     return () => {
       window.removeEventListener('resize', updatePosition)
-      window.removeEventListener('scroll', updatePosition, true)
+      window.visualViewport?.removeEventListener('resize', updatePosition)
+      window.visualViewport?.removeEventListener('scroll', updatePosition)
     }
   }, [isOpen])
+
+  useCloseAnchoredMenuOnScroll(isOpen, closePicker, panelRef, {
+    graceMs: 700,
+    closeOnViewportChange: false,
+  })
 
   useEffect(() => {
     if (!isOpen) return undefined
@@ -312,6 +323,7 @@ export function WorkspaceTimezonePicker({
   const portal = isOpen && typeof document !== 'undefined'
     ? createPortal(
       <div
+        ref={panelRef}
         className="workspace-timezone-picker-portal is-dropdown"
         style={{
           position: 'fixed',

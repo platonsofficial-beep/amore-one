@@ -6,6 +6,7 @@ import {
   snapTimeToQuarter,
 } from '../lib/timeFormatUtils'
 import { t } from '../i18n/i18n'
+import { useCloseAnchoredMenuOnScroll } from '../lib/anchoredMenu'
 
 const SCROLL_GESTURE_THRESHOLD_PX = 8
 
@@ -81,12 +82,15 @@ export function TimeSelect({
 
     placeMenu()
     window.addEventListener('resize', placeMenu)
-    window.addEventListener('scroll', placeMenu, true)
     return () => {
       window.removeEventListener('resize', placeMenu)
-      window.removeEventListener('scroll', placeMenu, true)
     }
   }, [isOpen])
+
+  // Scrolling the page (or the keyboard moving the visual viewport) closes
+  // the list instead of leaving it floating away from its field; scrolling
+  // inside the list keeps it open (Platon 2026-12-30).
+  useCloseAnchoredMenuOnScroll(isOpen, () => setIsOpen(false), menuRef)
 
   const handleSelect = (time) => {
     onChange(snapTimeToQuarter(normalizeTimeValue(time)))

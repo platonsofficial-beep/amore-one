@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { clampOverlayLeft } from '../../lib/safeInline'
 import { t } from '../../i18n/i18n'
+import { useCloseAnchoredMenuOnScroll } from '../../lib/anchoredMenu'
 
 const MENU_Z_INDEX = 12000
 const MENU_MARGIN = 8
@@ -187,6 +188,10 @@ export function StockItemMoreMenu({
       window.removeEventListener('resize', handleReposition)
     }
   }, [anchorEl, isMobileSheet, isOpen, onClose])
+
+  // Dropdown mode is anchored to its row: page scroll closes it rather
+  // than leaving it floating. Sheet mode owns the screen and stays.
+  useCloseAnchoredMenuOnScroll(isOpen, onClose, panelRef, { enabled: !isMobileSheet })
 
   useEffect(() => {
     if (!isOpen || !isMobileSheet) return undefined

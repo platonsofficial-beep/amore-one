@@ -3,7 +3,7 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { CHROME_HIDDEN_CLASS, installChromeScrollVisibility, nextChromeHidden } from './chromeScroll.js'
+import { CHROME_HIDDEN_CLASS, installChromeScrollVisibility, keyboardIsOpen, nextChromeHidden } from './chromeScroll.js'
 
 describe('chrome scroll visibility', () => {
   it('hides scrolling down, shows scrolling up and at top', () => {
@@ -161,5 +161,36 @@ describe('module switch reset', () => {
     expect(c.scrollTop).toBe(0)
     expect(document.body.classList.contains(CHROME_HIDDEN_CLASS)).toBe(false)
     off(); vi.unstubAllGlobals()
+  })
+})
+
+describe('chrome freezes while the keyboard is open (Platon 2026-12-30)', () => {
+  it('scroll and swipe do not toggle chrome while typing', () => {
+    document.body.innerHTML = '<div class="mobile-app-content" id="s"></div><input id="f">'
+    const s = document.getElementById('s')
+    Object.defineProperties(s, { clientHeight: { value: 700 }, scrollHeight: { value: 2400 }, scrollTop: { value: 0, writable: true } })
+    Object.defineProperties(window, { innerWidth: { value: 393, configurable: true }, innerHeight: { value: 852, configurable: true } })
+    document.body.classList.add('is-keyboard-open')
+    const off = installChromeScrollVisibility(window)
+    s.scrollTop = 50; s.dispatchEvent(new Event('scroll', { bubbles: true }))
+    s.scrollTop = 600; s.dispatchEvent(new Event('scroll', { bubbles: true }))
+    expect(document.body.classList.contains(CHROME_HIDDEN_CLASS)).toBe(false)
+    const touch = (type, y) => { const e = new Event(type, { bubbles: true }); e.touches = [{ clientY: y }]; s.dispatchEvent(e) }
+    touch('touchstart', 600); touch('touchmove', 420)
+    expect(document.body.classList.contains(CHROME_HIDDEN_CLASS)).toBe(false)
+    // Keyboard closes: normal hide-on-scroll resumes from the tracked anchor.
+    document.body.classList.remove('is-keyboard-open')
+    s.scrollTop = 900; s.dispatchEvent(new Event('scroll', { bubbles: true }))
+    expect(document.body.classList.contains(CHROME_HIDDEN_CLASS)).toBe(true)
+    off()
+  })
+
+  it('keyboardIsOpen reads the body class and the visual viewport', () => {
+    document.body.innerHTML = '<input id="f">'
+    document.body.classList.remove('is-keyboard-open')
+    expect(keyboardIsOpen(window)).toBe(false)
+    document.body.classList.add('is-keyboard-open')
+    expect(keyboardIsOpen(window)).toBe(true)
+    document.body.classList.remove('is-keyboard-open')
   })
 })

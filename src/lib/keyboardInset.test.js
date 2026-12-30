@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { keyboardOverlap, keepChatPinned, revealFocusedSheetField } from './keyboardInset'
+import { keyboardOverlap, keepChatPinned, pinPageX, revealFocusedField, revealFocusedSheetField } from './keyboardInset'
 import { clampOverlayLeft } from './safeInline'
 
 describe('keyboardOverlap', () => {
@@ -58,6 +58,65 @@ describe('keyboardOverlap', () => {
     const win = { document: { querySelector: () => null }, scrollTo: () => pins.push('window') }
     expect(keepChatPinned(win)).toBeUndefined()
     expect(pins).toEqual([])
+  })
+
+  it('never snaps the visual viewport back while typing (Platon 2026-12-30)', () => {
+    const scrolls = []
+    const field = { matches: () => true }
+    const win = {
+      document: {
+        activeElement: field,
+        body: { classList: { contains: () => false } },
+        scrollingElement: { scrollLeft: 40 },
+      },
+      scrollX: 40,
+      scrollY: 0,
+      innerHeight: 852,
+      visualViewport: { height: 500, offsetTop: 300 },
+      scrollTo: (...args) => scrolls.push(args),
+    }
+    // Focused field + keyboard open: iOS panned to the field, leave it.
+    expect(pinPageX(win)).toBe(false)
+    expect(scrolls).toEqual([])
+    // Keyboard closed, no field: a leftover sideways offset is pinned.
+    win.document.activeElement = { matches: () => false }
+    win.visualViewport = { height: 852, offsetTop: 0 }
+    expect(pinPageX(win)).toBe(true)
+    expect(scrolls).toEqual([[0, 0]])
+  })
+
+  it('reveals an inline field by the smallest scroll, only when hidden', () => {
+    const scroller = {
+      scrollTop: 600,
+      scrollHeight: 2400,
+      clientHeight: 852,
+      parentElement: null,
+      getBoundingClientRect: () => ({ top: 0, bottom: 852 }),
+    }
+    const field = {
+      matches: () => true,
+      closest: () => null,
+      parentElement: scroller,
+      getBoundingClientRect: () => ({ top: 560, bottom: 604 }),
+    }
+    const win = {
+      document: { activeElement: field, body: {}, documentElement: {} },
+      innerHeight: 852,
+      visualViewport: { height: 500, offsetTop: 0 },
+      getComputedStyle: () => ({ overflowY: 'auto', overflow: '' }),
+    }
+    scroller.parentElement = win.document.body
+    // Field bottom 604, visible band ends 500: scroll just enough (+116).
+    expect(revealFocusedField(win)).toBe(true)
+    expect(scroller.scrollTop).toBe(716)
+    // Already visible: no movement, no jump while typing.
+    field.getBoundingClientRect = () => ({ top: 200, bottom: 244 })
+    expect(revealFocusedField(win)).toBe(false)
+    expect(scroller.scrollTop).toBe(716)
+    // Keyboard closed: never scroll.
+    win.visualViewport = { height: 852, offsetTop: 0 }
+    field.getBoundingClientRect = () => ({ top: 900, bottom: 944 })
+    expect(revealFocusedField(win)).toBe(false)
   })
 
   it('centres the focused field of a bottom sheet', () => {

@@ -8,6 +8,7 @@ import { resolveUserDisplayName } from '../../lib/userDisplayName'
 import { placeUserMenuPanel } from '../../lib/userMenuPlacement'
 import { readCssPx } from '../../lib/safeInline'
 import { t } from '../../i18n/i18n'
+import { useCloseAnchoredMenuOnScroll } from '../../lib/anchoredMenu'
 import { canShowStockTour, setupGuideAudience } from '../../setupGuide/setupGuide'
 import { replaySetupGuide, replayStockTour } from '../../setupGuide/SetupGuideUI'
 import { readTutorial, replayTutorial, setTutorialChoice } from '../../setupGuide/tutorial'
@@ -88,12 +89,12 @@ export function UserMenu({
 
     updatePlacement()
     window.addEventListener('resize', updatePlacement)
-    window.addEventListener('scroll', updatePlacement, true)
     return () => {
       window.removeEventListener('resize', updatePlacement)
-      window.removeEventListener('scroll', updatePlacement, true)
     }
   }, [isOpen])
+
+  useCloseAnchoredMenuOnScroll(isOpen, () => setIsOpen(false), panelRef)
 
   useEffect(() => {
     if (!isOpen) return undefined

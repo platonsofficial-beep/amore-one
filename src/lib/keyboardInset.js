@@ -89,6 +89,50 @@ export function revealFocusedSheetField(win = typeof window === 'undefined' ? un
   return true
 }
 
+function findFieldScroller(field, win) {
+  let node = field?.parentElement
+  while (node && node !== win.document.body && node !== win.document.documentElement) {
+    const style = typeof win.getComputedStyle === 'function' ? win.getComputedStyle(node) : null
+    if (style && /auto|scroll|overlay/.test(`${style.overflowY} ${style.overflow}`) && node.scrollHeight > node.clientHeight + 1) {
+      return node
+    }
+    node = node.parentElement
+  }
+  return null
+}
+
+/**
+ * Inline page fields (settings forms and the like) are not in a sheet, so
+ * nothing revealed them: iOS panned the visual viewport, and any layout
+ * change while typing left the field under the keyboard. After the keyboard
+ * settles, scroll the field's own scroller by the smallest amount that puts
+ * the field inside the visible band — never centre it, never move it when
+ * it is already visible, so the page does not jump while typing.
+ */
+export function revealFocusedField(win = typeof window === 'undefined' ? undefined : window) {
+  const active = win?.document?.activeElement
+  if (!active?.matches?.(FIELD_SELECTOR)) return false
+  if (active.closest?.('.chat-composer')) return false
+  if (active.closest?.(COUNT_SELECTOR)) return false
+  if (revealFocusedSheetField(win)) return true
+  const viewport = win.visualViewport
+  const kb = viewport ? (Number(win.innerHeight) || 0) - (Number(viewport.height) || 0) - (Number(viewport.offsetTop) || 0) : 0
+  if (kb < 60) return false
+  const scroller = findFieldScroller(active, win)
+  if (!scroller || typeof active.getBoundingClientRect !== 'function') return false
+  const fieldBox = active.getBoundingClientRect()
+  const portBox = scroller.getBoundingClientRect()
+  const bandTop = Math.max(portBox.top, Number(viewport.offsetTop) || 0)
+  const bandBottom = Math.min(portBox.bottom, (Number(viewport.offsetTop) || 0) + (Number(viewport.height) || 0))
+  if (bandBottom - bandTop < 80) return false
+  let delta = 0
+  if (fieldBox.bottom > bandBottom - 12) delta = fieldBox.bottom - (bandBottom - 12)
+  else if (fieldBox.top < bandTop + 12) delta = fieldBox.top - (bandTop + 12)
+  if (Math.abs(delta) < 2) return false
+  scroller.scrollTop = Math.max(0, (scroller.scrollTop || 0) + delta)
+  return true
+}
+
 /** A real page or panel, not an iOS leftover offset on a shell that does not scroll. */
 export function contentScrolls(node) {
   if (!node) return false
@@ -131,6 +175,17 @@ export function restorePageScroll(win = typeof window === 'undefined' ? undefine
  */
 export function pinPageX(win = typeof window === 'undefined' ? undefined : window) {
   if (!win) return false
+  // While the keyboard is open iOS pans the visual viewport to the focused
+  // field; window.scrollTo(0, y) here snapped that pan back to the top of
+  // the page, so typing in a form far down the settings page jumped to the
+  // page top with the field hidden under the keyboard (Platon 2026-12-30).
+  // A sideways offset left after the keyboard closes is cleared by
+  // restorePageScroll on blur instead.
+  const active = win.document?.activeElement
+  if (active?.matches?.(FIELD_SELECTOR)) return false
+  if (win.document?.body?.classList?.contains('is-keyboard-open')) return false
+  const viewport = win.visualViewport
+  if (viewport && (Number(win.innerHeight) || 0) - (Number(viewport.height) || 0) >= 60) return false
   const x = Number(win.scrollX ?? win.pageXOffset) || 0
   const root = win.document?.scrollingElement
   const rootX = root ? Number(root.scrollLeft) || 0 : 0
@@ -154,7 +209,7 @@ let revealTimer = 0
 function scheduleSheetReveal() {
   window.clearTimeout(revealTimer)
   // Wait for the keyboard animation, which resizes the visual viewport.
-  revealTimer = window.setTimeout(() => revealFocusedSheetField(), 280)
+  revealTimer = window.setTimeout(() => revealFocusedField(), 280)
 }
 
 function bindKeyboardViewport() {

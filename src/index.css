@@ -134,3 +134,28 @@ body {
 button {
   font: inherit;
 }
+
+/* App-like touch behaviour on every screen (Platon 2026-12-30): scrolling
+   or long-pressing must not select headings/descriptions or pop the iOS
+   copy callout — in his video a scroll through the seatings settings kept
+   highlighting text blue. Fields stay editable/selectable, chat messages
+   and legal pages stay copyable, and anything marked data-selectable opts
+   back in. Desktop (fine pointer) keeps normal text selection. */
+@media (pointer: coarse) {
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  input,
+  textarea,
+  [contenteditable="true"],
+  .chat-messages,
+  .legal-page,
+  [data-selectable="true"] {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+  }
+}

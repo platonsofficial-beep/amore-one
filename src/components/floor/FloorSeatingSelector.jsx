@@ -8,6 +8,7 @@ import {
   formatHostSeatingTableAvailabilityDisplay,
 } from '../../lib/tableAvailability'
 import { t } from '../../i18n/i18n'
+import { useCloseAnchoredMenuOnScroll } from '../../lib/anchoredMenu'
 
 const COMPACT_LEGEND_QUERY = '(orientation: landscape) and (max-height: 520px)'
 
@@ -25,6 +26,8 @@ export function FloorSeatingSelector({
   const [legendBox, setLegendBox] = useState(null)
   const scrollRef = useRef(null)
   const legendButtonRef = useRef(null)
+  const legendDetailsRef = useRef(null)
+  const legendPanelRef = useRef(null)
 
   useEffect(() => {
     const chip = scrollRef.current?.querySelector('.floor-seating-selector-chip.is-active')
@@ -47,14 +50,16 @@ export function FloorSeatingSelector({
       setLegendBox({ left, top, width })
     }
     place()
-    const scroller = scrollRef.current
     window.addEventListener('resize', place)
-    scroller?.addEventListener('scroll', place, { passive: true })
     return () => {
       window.removeEventListener('resize', place)
-      scroller?.removeEventListener('scroll', place)
     }
   }, [legendOpen])
+
+  useCloseAnchoredMenuOnScroll(legendOpen, () => {
+    setLegendOpen(false)
+    if (legendDetailsRef.current) legendDetailsRef.current.open = false
+  }, legendPanelRef)
 
   if (!seatings.length) return null
 
@@ -124,6 +129,7 @@ export function FloorSeatingSelector({
             {compactLegend ? (
               <>
                 <details
+                  ref={legendDetailsRef}
                   className="floor-seating-legend-disclosure"
                   onToggle={(event) => setLegendOpen(event.currentTarget.open)}
                 >

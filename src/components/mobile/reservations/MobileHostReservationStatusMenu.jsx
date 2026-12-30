@@ -6,6 +6,7 @@ import {
   normalizeReservationStatus,
 } from '../../../lib/reservationHostStatus'
 import { t } from '../../../i18n/i18n'
+import { useCloseAnchoredMenuOnScroll } from '../../../lib/anchoredMenu'
 
 const MENU_MARGIN = 8
 const MENU_Z_INDEX = 12000
@@ -160,6 +161,8 @@ export function MobileHostReservationRowMenu({
     setPosition(computeMenuPosition(anchorRect, width, height))
     setIsPositioned(true)
   }, [anchorRect, isOpen])
+
+  useCloseAnchoredMenuOnScroll(isOpen, onClose, panelRef)
 
   useEffect(() => {
     if (!isOpen) return undefined

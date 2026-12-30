@@ -4,6 +4,7 @@ import { formatReservationDayMonth, normalizeReservationDateKey } from '../../li
 import { HostWorkspaceDatePicker } from './HostWorkspaceDatePicker'
 import { ReservationCalendarIcon } from './ReservationCalendarIcon'
 import { t } from '../../i18n/i18n'
+import { useCloseAnchoredMenuOnScroll } from '../../lib/anchoredMenu'
 
 const PICKER_Z_INDEX = 1250
 const PICKER_WIDTH = 300
@@ -42,6 +43,7 @@ export function ReservationDateField({
   const [pickerPosition, setPickerPosition] = useState(null)
   const rootRef = useRef(null)
   const anchorRef = useRef(null)
+  const panelRef = useRef(null)
 
   const updatePickerPosition = () => {
     if (!anchorRef.current) return
@@ -68,15 +70,15 @@ export function ReservationDateField({
     document.addEventListener('pointerdown', handlePointerDown)
     document.addEventListener('keydown', handleKeyDown)
     window.addEventListener('resize', handleReposition)
-    window.addEventListener('scroll', handleReposition, true)
 
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown)
       document.removeEventListener('keydown', handleKeyDown)
       window.removeEventListener('resize', handleReposition)
-      window.removeEventListener('scroll', handleReposition, true)
     }
   }, [isPickerOpen])
+
+  useCloseAnchoredMenuOnScroll(isPickerOpen, () => setIsPickerOpen(false), panelRef)
 
   const openPicker = () => {
     setIsPickerOpen(true)
@@ -92,6 +94,7 @@ export function ReservationDateField({
   const pickerPortal = isPickerOpen && pickerPosition && typeof document !== 'undefined'
     ? createPortal(
       <div
+        ref={panelRef}
         className="reservation-date-field-picker-portal"
         style={{
           position: 'fixed',
