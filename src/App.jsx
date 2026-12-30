@@ -27999,6 +27999,10 @@ function App() {
                           onCreateOrders: handleCreateStockOrders,
                           onCountStock: handleMobileManagerCountStock,
                           onOpenOrders: handleMobileManagerOpenStockOrders,
+                          stockSectionNav,
+                          onOpenStockSection: (sectionId) => {
+                            if (sectionId !== 'dashboard') handleOpenStockLiveSection(sectionId)
+                          },
                           onReceiveDeliveries: handleMobileManagerReceiveDeliveries,
                           workspaceId: activeWorkspaceId,
                           isSavingStock: isSavingStockItem,

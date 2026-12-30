@@ -5,10 +5,10 @@ import {
 } from '../../lib/stockDashboardBrowse'
 import { getStockDashboardEmptyState } from '../../lib/stockInsights'
 import {
-  buildSupplierOrderGroups,
   buildSuggestedOrderLine,
   computeOrderLineTotal,
 } from '../../lib/stockOrderUtils'
+import { StockSectionNav } from '../shell/StockSectionNav'
 import {
   getStockCategoryFilters,
   getStockStatusShortLabel,
@@ -242,6 +242,8 @@ export function MobileManagerStockView({
   onCreateItem = null,
   onOpenAddSupplier = null,
   headerExtra = null,
+  stockSectionNav = null,
+  onOpenStockSection = null,
 }) {
   const [movementModal, setMovementModal] = useState(null)
   const [editingItem, setEditingItem] = useState(null)
@@ -316,18 +318,6 @@ export function MobileManagerStockView({
     }
   }
 
-  const openCreateOrderModal = () => {
-    const groups = buildSupplierOrderGroups(stockItems, suppliers, stockOrders)
-      .filter((group) => Array.isArray(group?.items) && group.items.length > 0)
-      .map((group) => ({
-        ...group,
-        notes: '',
-        expectedDeliveryDate: '',
-      }))
-
-    setOrderModalGroups(groups)
-  }
-
   const handleAddItemToOrder = (item) => {
     setOrderModalGroups(buildMobileOrderGroupsForItem(item))
   }
@@ -352,20 +342,6 @@ export function MobileManagerStockView({
         disabled={!isWorkspaceReady}
       >
         {t("Count")}
-      </button>
-      <button
-        type="button"
-        className="mobile-manager-stock-quick-btn mobile-manager-stock-quick-btn-primary"
-        onClick={openCreateOrderModal}
-        disabled={!isWorkspaceReady || isSavingOrders}
-        data-help="stock.suggest"
-      >
-        {isSavingOrders ? t('Saving…') : (
-          <>
-            <span className="mobile-manager-stock-quick-label-full">{t("Suggest order")}</span>
-            <span className="mobile-manager-stock-quick-label-short">{t("Suggest")}</span>
-          </>
-        )}
       </button>
       {/* Portrait had no way to add an item/supplier at all (only the
           landscape dashboard/suppliers screens did), so the buttons looked
@@ -426,6 +402,18 @@ export function MobileManagerStockView({
           ) : null}
         </p>
       </header>
+      {/* Same stock tabs as the expanded workspace (Platon 2026-12-30):
+          Dashboard / Counts / Storages / Orders + More, right on the
+          portrait stock home — not only after opening Orders. This
+          screen is the Dashboard; the other tabs open that section. */}
+      {stockSectionNav && onOpenStockSection ? (
+        <StockSectionNav
+          primary={stockSectionNav.primary}
+          overflow={stockSectionNav.overflow}
+          activeSection="dashboard"
+          onSectionChange={onOpenStockSection}
+        />
+      ) : null}
       {headerExtra ? (
         <div className="mobile-manager-stock-header-extra">{headerExtra}</div>
       ) : null}

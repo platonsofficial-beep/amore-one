@@ -55,7 +55,6 @@ import {
 import { getCurrentDateKey } from '../../lib/currentDateUtils'
 import { useEscapeToClose } from '../../lib/useEscapeToClose'
 import { buildStockOrdersOperationsSummary, sumSuggestedOrderCost, formatSupplierDisplayName } from '../../lib/stockOrderUtils'
-import { StockCreateOrderModal } from './StockCreateOrderModal'
 import { StockItemFormModal } from './StockItemFormModal'
 import { StockActionIcon } from './StockActionIcon'
 import { StockItemMoreMenu } from './StockItemMoreMenu'
@@ -1115,7 +1114,6 @@ export function StockDashboardView({
   onStockItemsChanged,
   onBulkUpdateItems,
   onRecordMovement,
-  onCreateOrders,
   onOpenOrders,
   stockLiveSnapshot = null,
   onOpenBelowPar,
@@ -1141,7 +1139,6 @@ export function StockDashboardView({
   const [bulkModalField, setBulkModalField] = useState(null)
   const [movementModal, setMovementModal] = useState(null)
   const [historyItem, setHistoryItem] = useState(null)
-  const [isCreateOrderModalOpen, setIsCreateOrderModalOpen] = useState(false)
   const [usageReportOpen, setUsageReportOpen] = useState(false)
   const [catalogMoreOpen, setCatalogMoreOpen] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -1689,20 +1686,9 @@ export function StockDashboardView({
 
       {canManage ? (
         <div className="stock-compact-actions-row stock-toolbar-actions" data-stock-compact-actions-row="true">
-          {onCreateOrders ? (
-            <button
-              type="button"
-              className="primary-btn stock-prepare-drafts-btn"
-              onClick={() => setIsCreateOrderModalOpen(true)}
-              disabled={!isWorkspaceReady || isStockActionBusy}
-            >
-              <StockActionIcon name="bag" />
-              <span>{isSavingOrders ? t('Saving…') : t("Suggest order")}</span>
-            </button>
-          ) : null}
           <button
             type="button"
-            className={`${onCreateOrders ? 'secondary-btn' : 'primary-btn'} stock-add-item-btn`}
+            className="primary-btn stock-add-item-btn"
             onClick={openCreateItem}
             disabled={!isWorkspaceReady}
           >
@@ -2156,16 +2142,6 @@ export function StockDashboardView({
         />
       ) : null}
 
-      {isCreateOrderModalOpen && onCreateOrders ? (
-        <StockCreateOrderModal
-          stockItems={stockItems}
-          suppliers={suppliers}
-          stockOrders={stockOrders}
-          onClose={() => setIsCreateOrderModalOpen(false)}
-          onSubmit={onCreateOrders}
-          isSaving={isSavingOrders}
-        />
-      ) : null}
 
       {isItemModalOpen ? (
         <StockItemFormModal

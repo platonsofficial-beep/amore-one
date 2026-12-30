@@ -58,6 +58,40 @@ describe('portrait stock quick actions', () => {
     unmount()
   })
 
+  it('shows the same stock tabs as the expanded workspace and no Suggest', () => {
+    const onOpenStockSection = vi.fn()
+    const { container, unmount } = render({
+      stockSectionNav: {
+        primary: [
+          { id: 'dashboard', label: 'Dashboard' },
+          { id: 'count', label: 'Counts' },
+          { id: 'storages', label: 'Storages' },
+          { id: 'orders', label: 'Orders' },
+        ],
+        overflow: [
+          { id: 'take', label: 'Take' },
+          { id: 'suppliers', label: 'Suppliers' },
+          { id: 'migration', label: 'Import' },
+        ],
+      },
+      onOpenStockSection,
+    })
+    const tabs = Array.from(container.querySelectorAll('.stock-section-nav .module-section-tab'))
+    expect(tabs.map((tab) => tab.textContent)).toEqual([
+      'Dashboard', 'Counts', 'Storages', 'Orders', 'More',
+    ])
+    expect(tabs[0].className).toContain('active')
+    expect(container.textContent).not.toContain('Suggest')
+    act(() => tabs[3].click())
+    expect(onOpenStockSection).toHaveBeenCalledWith('orders')
+    act(() => tabs[4].click())
+    const moreItems = Array.from(container.querySelectorAll('.stock-section-more-item'))
+    expect(moreItems.map((item) => item.textContent)).toEqual(['Take', 'Suppliers', 'Import'])
+    act(() => moreItems[1].click())
+    expect(onOpenStockSection).toHaveBeenCalledWith('suppliers')
+    unmount()
+  })
+
   it('hides create actions when handlers are not wired', () => {
     const { container, unmount } = render({})
     expect(quickBtn(container, 'Add item')).toBeUndefined()

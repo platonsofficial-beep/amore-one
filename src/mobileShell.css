@@ -4287,39 +4287,42 @@
   scrollbar-width: none;
 }
 
-.app-shell.is-mobile-shell.is-mobile-expanded .stock-section-nav {
+.app-shell.is-mobile-shell .stock-section-nav {
   display: flex;
   align-items: flex-start;
-  gap: 6px;
+  gap: 4px;
   margin: 0 0 10px;
-  padding: 4px;
+  padding: 0;
   min-width: 0;
 }
 
-.app-shell.is-mobile-shell.is-mobile-expanded .stock-section-nav .module-section-tabs {
+.app-shell.is-mobile-shell .stock-section-nav .module-section-tabs {
   flex: 1 1 auto;
   min-width: 0;
   margin: 0;
   padding: 0;
   flex-wrap: nowrap;
   overflow-x: auto;
-  gap: 6px;
+  gap: 4px;
 }
 
-.app-shell.is-mobile-shell.is-mobile-expanded .stock-section-nav .module-section-tabs .module-section-tab {
+.app-shell.is-mobile-shell .stock-section-nav .module-section-tabs .module-section-tab {
   /* Never shrink a tab label into «Παρα…»: tabs keep their full width and
      the row scrolls; the active tab is scrolled into view on mount. */
   flex: 0 0 auto;
   min-width: max-content;
-  padding-inline: 12px;
+  /* Compact enough that Dashboard/Counts/Storages/Orders all fit beside
+     More on a 393px phone, same size in portrait and expanded. */
+  padding-inline: 8px;
+  font-size: 0.8rem;
   white-space: nowrap;
 }
 
-.app-shell.is-mobile-shell.is-mobile-expanded .stock-section-nav .module-section-tabs {
+.app-shell.is-mobile-shell .stock-section-nav .module-section-tabs {
   scroll-padding-inline: 8px;
 }
 
-.app-shell.is-mobile-shell.is-mobile-expanded .stock-section-nav .module-section-tabs[data-overflow='true'] {
+.app-shell.is-mobile-shell .stock-section-nav .module-section-tabs[data-overflow='true'] {
   mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
   -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
 }
@@ -4331,7 +4334,9 @@
 
 .app-shell.is-mobile-shell .stock-section-more-btn {
   flex: 0 0 auto;
-  min-width: 64px;
+  min-width: 56px;
+  padding-inline: 8px;
+  font-size: 0.8rem;
 }
 
 .app-shell.is-mobile-shell .stock-section-more-menu {
@@ -11476,13 +11481,13 @@ section.attendance-clock.attendance-clock-strip {
   .today-redesign .today-actions-block { grid-column: 1; }
 }
 
-/* Stock quick actions (portrait): four actions in a 2x2 bar with solid
+/* Stock quick actions (portrait): three actions in one row with solid
    fills. The old 3-column bar left an empty third column, and the
    translucent fill + near-white text read as white-on-white whenever the
    bar painted over a light card / a stale CSS chunk. Solid surface + text
    tokens here (entry bundle) keep contrast without safeOverlay. */
 .mobile-manager-app .mobile-manager-stock-action-bar {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   max-width: 100%;
   box-sizing: border-box;
 }
@@ -11508,7 +11513,7 @@ section.attendance-clock.attendance-clock-strip {
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .mobile-manager-app .mobile-manager-stock-inventory .mobile-manager-stock-action-bar {
-    grid-template-columns: repeat(4, max-content);
+    grid-template-columns: repeat(3, max-content);
     max-width: 100%;
     overflow-x: auto;
   }
@@ -11564,6 +11569,17 @@ section.attendance-clock.attendance-clock-strip {
     order: 1;
     /* Clear the fixed chat/help/bell circles, as the old top wrapper did. */
     padding-right: 56px;
+  }
+
+  /* Same stock tabs as the expanded workspace, under the title. */
+  .mobile-manager-app .mobile-manager-stock-top > .stock-section-nav {
+    order: 1;
+    margin: 0;
+    padding: 0;
+  }
+
+  .mobile-manager-app .mobile-manager-stock-top > .stock-section-nav .module-section-tab {
+    min-height: 44px;
   }
 
   .mobile-manager-app .mobile-manager-stock-header-extra {
@@ -11644,6 +11660,13 @@ section.attendance-clock.attendance-clock-strip {
 @media (orientation: landscape) and (max-height: 520px) {
   .mobile-manager-stock-top {
     flex-wrap: wrap;
+  }
+
+  .mobile-manager-stock-top > .stock-section-nav {
+    order: 2;
+    flex: 1 1 100%;
+    margin: 0;
+    padding: 0;
   }
 
   .mobile-manager-stock-header-extra {
