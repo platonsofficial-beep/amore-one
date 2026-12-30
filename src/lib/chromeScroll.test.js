@@ -10,7 +10,11 @@ describe('chrome scroll visibility', () => {
     expect(nextChromeHidden({ hidden: false, lastY: 100, y: 160 })).toBe(true)
     expect(nextChromeHidden({ hidden: true, lastY: 160, y: 100 })).toBe(false)
     expect(nextChromeHidden({ hidden: true, lastY: 100, y: 10 })).toBe(false)
-    expect(nextChromeHidden({ hidden: false, lastY: 10, y: 40 })).toBe(true) // short pages hide early
+    expect(nextChromeHidden({ hidden: false, lastY: 10, y: 40, maxY: 60 })).toBe(true) // short pages hide early
+    // Hysteresis: small direction changes during one scroll must not
+    // flip the chrome back and forth (ghost trail, 2026-12-30).
+    expect(nextChromeHidden({ hidden: false, lastY: 200, y: 230, maxY: 2000 })).toBe(false)
+    expect(nextChromeHidden({ hidden: true, lastY: 230, y: 200, maxY: 2000 })).toBe(true)
     // Bottom bounce must not bring chrome back over the last row.
     expect(nextChromeHidden({ hidden: true, lastY: 1000, y: 998, maxY: 1000 })).toBe(true)
     expect(nextChromeHidden({ hidden: true, lastY: 1000, y: 960, maxY: 1000 })).toBe(true)
@@ -71,7 +75,8 @@ describe('chrome scroll visibility', () => {
     // Fading left the guide card / top circles semi-transparent over
     // the scrolling page (Platon 2026-12-30 video).
     expect(css).not.toMatch(/opacity\s*:/)
-    expect(css).toContain('transition: transform 280ms ease;')
+    expect(css).toContain('transition: transform 200ms ease;')
+    expect(css).toContain('backdrop-filter: none;')
   })
   it('portrait scroller reserves nav + guide dock so last rows can scroll clear', () => {
     const guideCss = readFileSync('src/setupGuide/SetupGuide.css', 'utf8')
@@ -85,7 +90,7 @@ describe('chrome scroll visibility', () => {
     document.body.innerHTML = '<div class="mobile-app-content" id="s"></div><div class="setup-guide-dock"></div>'
     const s = document.getElementById('s')
     // Few shifts: only ~40px overflow behind the guide card.
-    Object.defineProperties(s, { clientHeight: { value: 700 }, scrollHeight: { value: 740 }, scrollTop: { value: 0, writable: true } })
+    Object.defineProperties(s, { clientHeight: { value: 700 }, scrollHeight: { value: 740, configurable: true }, scrollTop: { value: 0, writable: true } })
     Object.defineProperties(window, { innerWidth: { value: 393, configurable: true }, innerHeight: { value: 852, configurable: true } })
     const off = installChromeScrollVisibility(window)
     s.scrollTop = 10; s.dispatchEvent(new Event('scroll', { bubbles: true }))
@@ -93,7 +98,13 @@ describe('chrome scroll visibility', () => {
     expect(document.body.classList.contains(CHROME_HIDDEN_CLASS)).toBe(true)
     s.scrollTop = 0; s.dispatchEvent(new Event('scroll', { bubbles: true }))
     expect(document.body.classList.contains(CHROME_HIDDEN_CLASS)).toBe(false)
+    // Swipe on a scrollable page must NOT toggle chrome: it fought the
+    // scroll handler and ghosted the guide/nav over the stock list.
+    const touchOnScrollable = (type, y) => { const e = new Event(type, { bubbles: true }); e.touches = [{ clientY: y }]; s.dispatchEvent(e) }
+    touchOnScrollable('touchstart', 600); touchOnScrollable('touchmove', 480)
+    expect(document.body.classList.contains(CHROME_HIDDEN_CLASS)).toBe(false)
     // No scroll room at all: the swipe itself hides / shows the card.
+    Object.defineProperty(s, 'scrollHeight', { value: 700 })
     const touch = (type, y) => { const e = new Event(type, { bubbles: true }); e.touches = [{ clientY: y }]; s.dispatchEvent(e) }
     touch('touchstart', 600); touch('touchmove', 520)
     expect(document.body.classList.contains(CHROME_HIDDEN_CLASS)).toBe(true)

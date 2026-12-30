@@ -10,8 +10,15 @@
      semi-transparent over the scrolling page — a ghost of the guide
      card and top circles (Platon 2026-12-30 video). It slides away
      opaque or it is not there. */
-  transition: transform 280ms ease;
-  will-change: transform;
+  transition: transform 200ms ease;
+  /* No backdrop blur on moving chrome: blurred fixed bars repaint
+     over the scrolling page and smear into a ghost (2026-12-30).
+     Solid fills only while they slide. */
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.app-shell.is-mobile-shell .mobile-bottom-nav {
+  background: var(--one-navy-800);
 }
 /* Platon guide bar (2026-12-28): leaves on scroll down like the stock
    chrome, returns on scroll up / at top. It is portalled to body. */

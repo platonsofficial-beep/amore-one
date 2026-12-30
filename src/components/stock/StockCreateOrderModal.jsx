@@ -239,6 +239,9 @@ export function StockCreateOrderModal({
     }
 
     setIsSubmitting(true)
+    // Let the loading overlay paint before the create work starts, so
+    // the app never looks frozen on the button (Platon 2026-12-30).
+    await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)))
 
     try {
       await onSubmit(validGroups)
@@ -327,6 +330,12 @@ export function StockCreateOrderModal({
           </button>
         </footer>
       </form>
+      {isBusy ? (
+        <div className="stock-create-order-loading" role="status" aria-live="polite">
+          <span className="stock-create-order-spinner" aria-hidden="true" />
+          <p>{t("Creating your orders…")}</p>
+        </div>
+      ) : null}
       {undoState ? (
         <div className="stock-create-order-undo-toast" role="status" onClick={(event) => event.stopPropagation()}>
           <span>{undoState.message}</span>

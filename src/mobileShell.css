@@ -10198,8 +10198,16 @@ body:not(:has(.inventory-count-session)) :is(
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    height: 100dvh;
-    max-height: 100dvh;
+    /* NOT 100dvh: the shell already reserves the guide bar on top and
+       the tab-bar margin + guide-dock padding at the bottom, so a
+       full-viewport height double-counted those reserves — the column
+       overflowed the shell, the list shrank to two rows and a blank
+       gap sat between the actions and the guide card (2026-12-30).
+       Flex sizing takes exactly the room the shell leaves. */
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    max-height: none;
     overflow: hidden;
     padding-bottom: calc(128px + env(safe-area-inset-bottom, 0px));
   }

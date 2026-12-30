@@ -9,12 +9,19 @@ const IGNORED = '[role="dialog"], .mobile-sheet-backdrop, .chat-sheet-backdrop, 
 export function nextChromeHidden({ hidden, lastY, y, maxY }) {
   if (y <= 24) return false
   const delta = y - lastY
-  if (delta > 16 && y > 32) return true
+  // Hysteresis (Platon 2026-12-30): 16/24px thresholds flipped the
+  // chrome back and forth during one scroll — guide card, circles and
+  // nav slid over the page again and again, a ghost trail, and every
+  // flip resized the scroller reserves under his finger. A deliberate
+  // 40px run in one direction toggles it once. Short pages (little
+  // scroll room) keep the early hide so the card still leaves.
+  const shortPage = Number.isFinite(maxY) && maxY > 0 && maxY < 120
+  if (delta > (shortPage ? 16 : 40) && y > 32) return true
   // At the very bottom the iPhone bounce sends small upward deltas;
   // chrome must not reappear there and cover the last row. Only a
   // deliberate scroll up (Platon 2026-12-27) brings it back.
   const atBottom = Number.isFinite(maxY) && maxY > 0 && (y >= maxY - 2 || lastY >= maxY - 2)
-  if (delta < (atBottom ? -64 : -24)) return false
+  if (delta < (atBottom ? -80 : -40)) return false
   return hidden
 }
 
@@ -135,8 +142,22 @@ export function installChromeScrollVisibility(win = window) {
   // rows. The swipe itself is the intent: finger up hides the card,
   // finger down brings it back (Platon 2026-12-28).
   let touchY = null
+  const hasScrollableAncestor = (node) => {
+    let el = node instanceof win.Element ? node : null
+    while (el && el !== doc.body) {
+      if (el.clientHeight >= 110 && el.scrollHeight > el.clientHeight + 8) return true
+      el = el.parentElement
+    }
+    return false
+  }
   const onTouchStart = (event) => {
-    touchY = event.target?.closest?.(`${IGNORED}, .setup-guide-dock, .mobile-bottom-nav, .venue-wizard-bar`) ? null : (event.touches?.[0]?.clientY ?? null)
+    // Swipe fallback is ONLY for pages with nowhere to scroll. On a
+    // scrollable page it fired alongside the scroll handler and the
+    // two toggled chrome against each other mid-scroll — the ghost
+    // guide/nav sliding over the stock list (Platon 2026-12-30).
+    touchY = event.target?.closest?.(`${IGNORED}, .setup-guide-dock, .mobile-bottom-nav, .venue-wizard-bar`) || hasScrollableAncestor(event.target)
+      ? null
+      : (event.touches?.[0]?.clientY ?? null)
   }
   const onTouchMove = (event) => {
     if (touchY === null) return
