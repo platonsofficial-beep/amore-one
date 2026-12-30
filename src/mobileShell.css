@@ -4323,7 +4323,7 @@
      the row scrolls; the active tab is scrolled into view on mount. */
   flex: 0 0 auto;
   min-width: max-content;
-  /* Compact enough that Dashboard/Counts/Storages/Orders all fit beside
+  /* Compact enough that Dashboard/Suppliers/Storages/Orders all fit beside
      More on a 393px phone, same size in portrait and expanded. */
   padding-inline: 8px;
   font-size: 0.8rem;

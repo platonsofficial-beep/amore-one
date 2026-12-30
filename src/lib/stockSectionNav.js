@@ -1,7 +1,7 @@
 import { STOCK_SECTIONS } from './appNavigation'
 
 /** Phone stock row. The rest stay reachable from More. */
-export const STOCK_PHONE_PRIMARY_SECTION_IDS = ['dashboard', 'count', 'storages', 'orders']
+export const STOCK_PHONE_PRIMARY_SECTION_IDS = ['dashboard', 'suppliers', 'storages', 'orders']
 
 /** Without Stock manage, staff only see Take and Counts (Platon, Nov 2026). */
 export const STOCK_STAFF_SECTION_IDS = ['take', 'count']
@@ -13,9 +13,10 @@ export const STOCK_MANAGER_ONLY_SECTION_IDS = ['migration']
 /**
  * More holds only sections with no primary tab. Orders used to be
  * duplicated here too, so the menu repeated the tab right above it
- * (Platon 2026-12-30) — one home per section.
+ * (Platon 2026-12-30) — one home per section. Same day Platon swapped
+ * Counts into More and Suppliers out to a primary tab.
  */
-const STOCK_PHONE_OVERFLOW_ORDER = ['take', 'suppliers', 'migration']
+const STOCK_PHONE_OVERFLOW_ORDER = ['take', 'count', 'migration']
 
 export function isStockSectionVisible(sectionId, canManage) {
   if (!canManage && !STOCK_STAFF_SECTION_IDS.includes(sectionId)) return false
@@ -59,6 +60,9 @@ export function resolveStockSectionNav({ canManage = false, compactPhone = false
     .filter(Boolean)
 
   const overflow = STOCK_PHONE_OVERFLOW_ORDER
+    // Never repeat a primary tab in More (staff keep Counts as a tab,
+    // managers reach it here).
+    .filter((id) => !primaryIds.includes(id))
     .filter((id) => canManage || id !== 'take')
     .filter((id) => visible.some((section) => section.id === id))
     .map((id) => visible.find((section) => section.id === id))

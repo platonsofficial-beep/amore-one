@@ -1,6 +1,6 @@
 /**
  * One order flow, one Suggest home (Platon 2026-12-30): the stock tabs
- * (Dashboard / Counts / Storages / Orders + More) are on every stock
+ * (Dashboard / Suppliers / Storages / Orders + More) are on every stock
  * screen, so Suggest order lives only inside Orders — the portrait
  * stock home and the Dashboard no longer carry their own Suggest
  * button opening the same modal.

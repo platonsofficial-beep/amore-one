@@ -64,13 +64,13 @@ describe('portrait stock quick actions', () => {
       stockSectionNav: {
         primary: [
           { id: 'dashboard', label: 'Dashboard' },
-          { id: 'count', label: 'Counts' },
+          { id: 'suppliers', label: 'Suppliers' },
           { id: 'storages', label: 'Storages' },
           { id: 'orders', label: 'Orders' },
         ],
         overflow: [
           { id: 'take', label: 'Take' },
-          { id: 'suppliers', label: 'Suppliers' },
+          { id: 'count', label: 'Counts' },
           { id: 'migration', label: 'Import' },
         ],
       },
@@ -78,7 +78,7 @@ describe('portrait stock quick actions', () => {
     })
     const tabs = Array.from(container.querySelectorAll('.stock-section-nav .module-section-tab'))
     expect(tabs.map((tab) => tab.textContent)).toEqual([
-      'Dashboard', 'Counts', 'Storages', 'Orders', 'More',
+      'Dashboard', 'Suppliers', 'Storages', 'Orders', 'More',
     ])
     expect(tabs[0].className).toContain('active')
     expect(container.textContent).not.toContain('Suggest')
@@ -86,9 +86,9 @@ describe('portrait stock quick actions', () => {
     expect(onOpenStockSection).toHaveBeenCalledWith('orders')
     act(() => tabs[4].click())
     const moreItems = Array.from(container.querySelectorAll('.stock-section-more-item'))
-    expect(moreItems.map((item) => item.textContent)).toEqual(['Take', 'Suppliers', 'Import'])
+    expect(moreItems.map((item) => item.textContent)).toEqual(['Take', 'Counts', 'Import'])
     act(() => moreItems[1].click())
-    expect(onOpenStockSection).toHaveBeenCalledWith('suppliers')
+    expect(onOpenStockSection).toHaveBeenCalledWith('count')
     unmount()
   })
 

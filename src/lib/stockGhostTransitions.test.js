@@ -49,8 +49,8 @@ describe('stock ghost transitions', () => {
 
   it('More holds no section that already has a tab or a card', () => {
     const nav = resolveStockSectionNav({ canManage: true, compactPhone: true })
-    expect(nav.primary.map((section) => section.id)).toEqual(['dashboard', 'count', 'storages', 'orders'])
-    expect(nav.overflow.map((section) => section.id)).toEqual(['take', 'suppliers', 'migration'])
+    expect(nav.primary.map((section) => section.id)).toEqual(['dashboard', 'suppliers', 'storages', 'orders'])
+    expect(nav.overflow.map((section) => section.id)).toEqual(['take', 'count', 'migration'])
     // Portrait home drops Take from More: its card sits under the tabs.
     expect(read('src/App.jsx'))
       .toContain("overflow: stockSectionNav.overflow.filter((section) => section.id !== 'take')")

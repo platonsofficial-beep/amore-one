@@ -23,7 +23,7 @@ describe('resolveStockSectionNav', () => {
 
     expect(nav.primary.map((section) => section.label)).toEqual([
       'Dashboard',
-      'Counts',
+      'Suppliers',
       'Storages',
       'Orders',
     ])
@@ -31,7 +31,7 @@ describe('resolveStockSectionNav', () => {
     // tab already and must not repeat in the menu (2026-12-30).
     expect(nav.overflow.map((section) => section.label)).toEqual([
       'Take',
-      'Suppliers',
+      'Counts',
       'Import',
     ])
   })

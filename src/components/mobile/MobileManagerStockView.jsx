@@ -414,7 +414,7 @@ export function MobileManagerStockView({
         ) : null}
       </header>
       {/* Same stock tabs as the expanded workspace (Platon 2026-12-30):
-          Dashboard / Counts / Storages / Orders + More, right on the
+          Dashboard / Suppliers / Storages / Orders + More (Counts inside),
           portrait stock home — not only after opening Orders. This
           screen is the Dashboard; the other tabs open that section. */}
       {stockSectionNav && onOpenStockSection ? (
