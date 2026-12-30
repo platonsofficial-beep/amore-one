@@ -43,4 +43,18 @@ describe('MobileManagerApp portrait stock switch', () => {
     expect(container.textContent).toContain('Take from storage')
     unmount()
   })
+
+  it('Stock title comes before the Take entry, search after both', () => {
+    const { container, unmount } = renderStock()
+    const title = container.querySelector('.mobile-manager-stock-command-title')
+    const take = container.querySelector('.manager-portrait-take-entry')
+    const search = container.querySelector('.mobile-manager-stock-search')
+    expect(title).toBeTruthy()
+    expect(take).toBeTruthy()
+    expect(search).toBeTruthy()
+    // Document order: title, then Take, then search (Platon 2026-12-30).
+    expect(title.compareDocumentPosition(take) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(take.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    unmount()
+  })
 })

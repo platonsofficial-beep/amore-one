@@ -240,6 +240,7 @@ export function MobileManagerStockView({
   onUpdateItem = null,
   onCreateItem = null,
   onOpenAddSupplier = null,
+  headerExtra = null,
 }) {
   const [movementModal, setMovementModal] = useState(null)
   const [editingItem, setEditingItem] = useState(null)
@@ -424,6 +425,9 @@ export function MobileManagerStockView({
           ) : null}
         </p>
       </header>
+      {headerExtra ? (
+        <div className="mobile-manager-stock-header-extra">{headerExtra}</div>
+      ) : null}
       {quickActions}
       </div>
 

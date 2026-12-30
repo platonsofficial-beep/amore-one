@@ -170,24 +170,31 @@ export function MobileManagerApp({
                 <StockQuickTakeView {...takeProps} />
               </div>
             ) : (
-              <>
-                {takeProps ? (
-                  <button
-                    type="button"
-                    className="manager-portrait-take-entry"
-                    onClick={() => setIsTakeOpen(true)}
-                  >
-                    <span className="manager-portrait-take-entry-icon" aria-hidden="true">📦</span>
-                    <span className="manager-portrait-take-entry-text">
-                      <strong>{t("Take from storage")}</strong>
-                      <small>{t("Record what you took. Stock updates now.")}</small>
-                    </span>
-                    <span aria-hidden="true">›</span>
-                  </button>
-                ) : null}
-                <ManagerPortraitBanner area="stock" />
-                <MobileManagerStockView {...stockProps} />
-              </>
+              /* Header order (Platon 2026-12-30): the Stock title and its
+                 counts come first; the Take entry and the rotate banner
+                 sit under them, above search — not above the title. */
+              <MobileManagerStockView
+                {...stockProps}
+                headerExtra={(
+                  <>
+                    {takeProps ? (
+                      <button
+                        type="button"
+                        className="manager-portrait-take-entry"
+                        onClick={() => setIsTakeOpen(true)}
+                      >
+                        <span className="manager-portrait-take-entry-icon" aria-hidden="true">📦</span>
+                        <span className="manager-portrait-take-entry-text">
+                          <strong>{t("Take from storage")}</strong>
+                          <small>{t("Record what you took. Stock updates now.")}</small>
+                        </span>
+                        <span aria-hidden="true">›</span>
+                      </button>
+                    ) : null}
+                    <ManagerPortraitBanner area="stock" />
+                  </>
+                )}
+              />
             )}
           </div>
         ) : null}

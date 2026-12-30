@@ -10709,6 +10709,17 @@ body:not(:has(.inventory-count-session)) :is(
     min-height: 0;
   }
 
+  /* One chip row that scrolls sideways: wrapped into three rows the
+     filters ate ~150px and, with the guide dock open, left the list
+     a few pixels tall. */
+  .mobile-manager-app .mobile-manager-stock-chip-scroll {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    row-gap: 0;
+    padding-bottom: 2px;
+  }
+
   .mobile-manager-app .mobile-manager-stock-inventory > .mobile-manager-stock-stage {
     display: flex;
     flex-direction: column;
@@ -11489,5 +11500,156 @@ section.attendance-clock.attendance-clock-strip {
     grid-template-columns: repeat(4, max-content);
     max-width: 100%;
     overflow-x: auto;
+  }
+}
+
+/* Stock library portrait stack (Platon 2026-12-30 video): the header,
+   search/chips, scrolling rows and the Count/Suggest/Add actions are one
+   flex column, in that order, and nothing floats over the rows.
+   Before this the action bar was position:fixed over the list (rows slid
+   under it), the guide dock sat in the same fixed spot and covered the
+   actions completely, and sticky category titles painted over the row
+   scrolling beneath them, cutting it mid-text. Now the list viewport
+   ends above the in-flow action bar, the guide reserve shrinks the
+   column so the actions sit above the dock, and category titles scroll
+   away with their rows. */
+@media (max-width: 760px) and (orientation: portrait) {
+  /* Actions are in flow now: no 152px fixed-bar reserve. The tab-bar
+     margin (mobileTabBarLow.css) still stops the column above the nav. */
+  .mobile-manager-app .mobile-app-content:has(.mobile-manager-stock-inventory) {
+    padding-bottom: 8px;
+  }
+
+  /* Guide dock open: reserve exactly its height (+ its 8px gap and the
+     2px the content edge sits above the nav) so the in-flow actions end
+     above the dock instead of behind it. */
+  /* Specificity must beat mobileTabBarLow.css, whose :not() chain sets
+     padding-bottom: 8px on this same scroller. */
+  .app-shell.is-mobile-shell:not(.stock-focus-mode):not(:has(.inventory-count-session)):not(.is-host-only-station).has-setup-dock .mobile-manager-app:not(.is-reservations-host-mode) .mobile-app-content:has(.mobile-manager-stock-inventory) {
+    padding-bottom: calc(var(--setup-dock-space, 96px) + 10px);
+  }
+
+  /* Chrome hidden on scroll down: dock and nav have slid away, so the
+     reserve goes with them and the actions sit at the real bottom edge.
+     Instant, like every other chrome reserve — never transitioned. */
+  body.one-chrome-hidden .app-shell.is-mobile-shell:not(.stock-focus-mode):not(:has(.inventory-count-session)):not(.is-host-only-station).has-setup-dock .mobile-manager-app:not(.is-reservations-host-mode) .mobile-app-content:has(.mobile-manager-stock-inventory) {
+    padding-bottom: 8px;
+  }
+
+  .mobile-manager-app .mobile-manager-stock-inventory {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 0;
+  }
+
+  /* Flatten the top wrapper so header / extra / actions order against
+     the tools and the list as one column. */
+  .mobile-manager-app .mobile-manager-stock-top {
+    display: contents;
+  }
+
+  .mobile-manager-app .mobile-manager-stock-command {
+    order: 1;
+    /* Clear the fixed chat/help/bell circles, as the old top wrapper did. */
+    padding-right: 56px;
+  }
+
+  .mobile-manager-app .mobile-manager-stock-header-extra {
+    order: 2;
+    display: grid;
+    gap: 6px;
+  }
+
+  .mobile-manager-app .mobile-manager-stock-header-extra .manager-portrait-take-entry {
+    width: 100%;
+    margin: 0;
+  }
+
+  .mobile-manager-app .mobile-manager-stock-header-extra .manager-portrait-banner {
+    margin: 0;
+  }
+
+  .mobile-manager-app .mobile-manager-stock-pending-banner {
+    order: 3;
+    margin: 0;
+  }
+
+  /* Search + chips sit above the list in flow; they were sticky with a
+     negative-margin bleed that rows slid under. */
+  .mobile-manager-app .mobile-manager-stock-sticky-tools {
+    order: 4;
+    position: static;
+    margin: 0;
+    padding: 0 0 2px;
+    box-shadow: none;
+  }
+
+  .mobile-manager-app .mobile-manager-stock-inventory > .mobile-manager-stock-stage {
+    order: 5;
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .mobile-manager-app .mobile-manager-stock-inventory .mobile-manager-stock-scroll-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+    padding-bottom: 4px;
+    scroll-padding-bottom: 4px;
+  }
+
+  .mobile-manager-app .mobile-manager-stock-list {
+    padding-bottom: 8px;
+  }
+
+  /* Category titles scroll with their rows — sticky titles cut the row
+     beneath them in half while scrolling. */
+  .mobile-manager-app .mobile-manager-stock-group-title {
+    position: static;
+    margin: 10px 0 6px;
+    padding: 0 2px;
+    background: transparent;
+  }
+
+  .mobile-manager-app .mobile-manager-stock-group:first-child .mobile-manager-stock-group-title {
+    margin-top: 2px;
+  }
+
+  /* The actions close the column, in flow, above the nav / guide dock. */
+  .mobile-manager-app .mobile-manager-stock-inventory .mobile-manager-stock-action-bar {
+    order: 6;
+    position: static;
+    flex: 0 0 auto;
+    margin-top: 2px;
+  }
+}
+
+/* Landscape keeps the header row; the Take entry wraps under it. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .mobile-manager-stock-top {
+    flex-wrap: wrap;
+  }
+
+  .mobile-manager-stock-header-extra {
+    order: 3;
+    flex: 1 1 100%;
+    display: grid;
+    gap: 4px;
+  }
+
+  .mobile-manager-stock-header-extra .manager-portrait-take-entry {
+    width: 100%;
+    margin: 0;
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+
+  .mobile-manager-stock-header-extra .manager-portrait-banner {
+    display: none;
   }
 }
