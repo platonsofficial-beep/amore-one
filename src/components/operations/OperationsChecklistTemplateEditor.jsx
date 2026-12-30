@@ -12,6 +12,7 @@ import {
 } from '../../lib/operationsChecklistUtils'
 import { t } from '../../i18n/i18n'
 
+import { OneSelect } from '../OneSelect'
 function ChecklistItemEditorRow({
   item,
   index,
@@ -298,7 +299,7 @@ export function OperationsChecklistTemplateEditor({
         <div className="form-grid">
           <label className="form-field">
             <span>{t("Department")}</span>
-            <select
+            <OneSelect
               value={form.department}
               onChange={(event) => setForm((current) => ({ ...current, department: event.target.value }))}
               disabled={isSaving}
@@ -306,7 +307,7 @@ export function OperationsChecklistTemplateEditor({
               {CHECKLIST_DEPARTMENTS.map((department) => (
                 <option key={department} value={department}>{getChecklistDepartmentLabel(department)}</option>
               ))}
-            </select>
+            </OneSelect>
           </label>
 
           <label className="form-field operations-checklist-active-toggle">

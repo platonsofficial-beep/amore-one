@@ -59,6 +59,7 @@ import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 import { translateStockPlaceName } from '../../lib/stockLabels'
 import { formatInventoryUnitLabel } from '../../lib/inventoryUnitDisplay'
 
+import { OneSelect } from '../OneSelect'
 function qtyLabel(value, unit) {
   return formatStockQuantity(value, unit)
 }
@@ -554,7 +555,7 @@ export function StockSupplyRefillSheet({
                             {line.sources.length > 1 ? (
                               <label>
                                 <span>{t("Source")}</span>
-                                <select
+                                <OneSelect
                                   value={line.sourceStorageId}
                                   disabled={busy}
                                   aria-label={t('Source for {{name}}', { name: line.name })}
@@ -572,7 +573,7 @@ export function StockSupplyRefillSheet({
                                       {formatSourceStockLabel(source)}
                                     </option>
                                   ))}
-                                </select>
+                                </OneSelect>
                               </label>
                             ) : (
                               <p>

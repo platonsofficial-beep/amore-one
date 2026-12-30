@@ -10,6 +10,7 @@ import {
   setStorageDepartments, transferNewStock, uploadNewStockInvoicePhoto,
 } from '../../services/stockNewMovementService'
 import { buildLibraryRows, filterLibraryRows, libraryStatusCounts } from '../../lib/stockLibrary'
+import { OneSelect } from '../OneSelect'
 import './newStock.css'
 
 const UNIT_PRESETS = [
@@ -354,19 +355,19 @@ export function NewStockView({
         }}>
           <h3>{t('Fill from the back')}</h3>
           <p>{t('You count the shelves. Write what you took.')}</p>
-          <label>{t('Product')}<select required value={transfer.itemId} onChange={(e) => setTransfer({ ...transfer, itemId: e.target.value })}>
-            <option value="" />{(data?.items || []).map((i) => <option key={i.id} value={i.id}>{itemLabel(i)}</option>)}</select></label>
-          <label>{t('From')}<select required value={transfer.sourceId} onChange={(e) => setTransfer({ ...transfer, sourceId: e.target.value })}>
-            <option value="" />{(data?.storages || []).filter(function (s) { return s.id !== transfer.destinationId }).map(function (s) { return ( <option key={s.id} value={s.id}>{s.name}</option>) })}</select></label>
-          <label>{t('To')}<select required value={transfer.destinationId} onChange={(e) => setTransfer({ ...transfer, destinationId: e.target.value })}>
-            <option value="" />{(data?.storages || []).filter(function (s) { return s.id !== transfer.sourceId }).map(function (s) { return ( <option key={s.id} value={s.id}>{s.name}</option>) })}</select></label>
+          <label>{t('Product')}<OneSelect required value={transfer.itemId} onChange={(e) => setTransfer({ ...transfer, itemId: e.target.value })}>
+            <option value="" />{(data?.items || []).map((i) => <option key={i.id} value={i.id}>{itemLabel(i)}</option>)}</OneSelect></label>
+          <label>{t('From')}<OneSelect required value={transfer.sourceId} onChange={(e) => setTransfer({ ...transfer, sourceId: e.target.value })}>
+            <option value="" />{(data?.storages || []).filter(function (s) { return s.id !== transfer.destinationId }).map(function (s) { return ( <option key={s.id} value={s.id}>{s.name}</option>) })}</OneSelect></label>
+          <label>{t('To')}<OneSelect required value={transfer.destinationId} onChange={(e) => setTransfer({ ...transfer, destinationId: e.target.value })}>
+            <option value="" />{(data?.storages || []).filter(function (s) { return s.id !== transfer.sourceId }).map(function (s) { return ( <option key={s.id} value={s.id}>{s.name}</option>) })}</OneSelect></label>
           <label>{t('How many did you take?')}<input required inputMode="decimal" value={transfer.quantity}
             onChange={(e) => setTransfer({ ...transfer, quantity: e.target.value })} /></label>
-          <label>{t('How?')}<select value={transfer.mode} onChange={(e) => setTransfer({ ...transfer, mode: e.target.value })}>
+          <label>{t('How?')}<OneSelect value={transfer.mode} onChange={(e) => setTransfer({ ...transfer, mode: e.target.value })}>
             <option value="fill">{t('Fill to target')}</option>
             <option value="partial">{t('Partial fill')}</option>
             <option value="add">{t('Just add them')}</option>
-          </select></label>
+          </OneSelect></label>
           {transfer.mode === 'fill' && equation ? (
             <p className="new-stock-equation">{t('Target')} {formatQuantity(equation.target)} · {t('You take')} {formatQuantity(equation.taken)} · {t('So you had')} {formatQuantity(equation.had)} · {t('After filling')} {formatQuantity(equation.after)}</p>
           ) : null}
@@ -387,8 +388,8 @@ export function NewStockView({
         <div className="new-stock-form">
           <h3>{t('Orders')}</h3>
           <p>{t('Whatever fell below the limit, you see it here, ready for you to order it.')}</p>
-          <label>{t('Back storage')}<select value={selectedStorage} onChange={function (e) { openOrders(e.target.value) }}>
-            <option value="" />{back.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+          <label>{t('Back storage')}<OneSelect value={selectedStorage} onChange={function (e) { openOrders(e.target.value) }}>
+            <option value="" />{back.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</OneSelect></label>
           {canManage ? proposalBySupplier.map(([supplier, lines]) => (
             <div key={supplier} className="new-stock-supplier">
               <h4>{supplier}</h4>
@@ -455,9 +456,9 @@ export function NewStockView({
         <div className="new-stock-form"><h3>{t('Movement history')}</h3>
           <div className="new-stock-history-filters">
             <label>{t('Search history')}<input value={historySearch} onChange={function (e) { setHistorySearch(e.target.value) }} /></label>
-            <label>{t('Storage')}<select value={historyStorage} onChange={(e) => { setHistoryStorage(e.target.value); openHistory(e.target.value, historyDay) }}>
+            <label>{t('Storage')}<OneSelect value={historyStorage} onChange={(e) => { setHistoryStorage(e.target.value); openHistory(e.target.value, historyDay) }}>
               <option value="">{t('All storages')}</option>
-              {(data?.storages || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+              {(data?.storages || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</OneSelect></label>
             <label>{t('Day')}<input type="date" value={historyDay} onChange={(e) => { setHistoryDay(e.target.value); openHistory(historyStorage, e.target.value) }} /></label>
           </div>
           {filteredHistory.map((m) => (
@@ -499,11 +500,11 @@ function LibraryPanel({ data, showPrices, onTransfer, onCount }) {
   }
   const select = function (label, key, options) {
     return (
-      <label key={key}>{t(label)}<select value={filters[key]} onChange={function (e) { set(key, e.target.value) }}>
+      <label key={key}>{t(label)}<OneSelect value={filters[key]} onChange={function (e) { set(key, e.target.value) }}>
         {options.map(function ([value, text]) {
           return <option key={value} value={value}>{value ? `${text} (${countFor(key, value)})` : text}</option>
         })}
-      </select></label>
+      </OneSelect></label>
     )
   }
   const groups = [
@@ -687,10 +688,10 @@ function BreakageForm({ data, busy, onSubmit }) {
   const valid = values.stockItemId && values.storageId && parseStockQuantity(values.quantity) && values.reason.trim()
   return (
     <div>
-      <label>{t('Product')}<select value={values.stockItemId} onChange={(e) => setValues({ ...values, stockItemId: e.target.value })}>
-        <option value="" />{(data?.items || []).map((i) => <option key={i.id} value={i.id}>{productDisplayName(i, duplicateIds)}</option>)}</select></label>
-      <label>{t('Storage')}<select value={values.storageId} onChange={(e) => setValues({ ...values, storageId: e.target.value })}>
-        <option value="" />{(data?.storages || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+      <label>{t('Product')}<OneSelect value={values.stockItemId} onChange={(e) => setValues({ ...values, stockItemId: e.target.value })}>
+        <option value="" />{(data?.items || []).map((i) => <option key={i.id} value={i.id}>{productDisplayName(i, duplicateIds)}</option>)}</OneSelect></label>
+      <label>{t('Storage')}<OneSelect value={values.storageId} onChange={(e) => setValues({ ...values, storageId: e.target.value })}>
+        <option value="" />{(data?.storages || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</OneSelect></label>
       <label>{t('Quantity')}<input inputMode="decimal" value={values.quantity} onChange={(e) => setValues({ ...values, quantity: e.target.value })} /></label>
       <label>{t('Reason')}<input value={values.reason} onChange={(e) => setValues({ ...values, reason: e.target.value })} /></label>
       <button type="button" className="ghost-btn" disabled={busy || !valid} onClick={() => onSubmit(values)}>{t('Write breakage')}</button>
@@ -722,9 +723,9 @@ function ReceiveForm({ data, orders = [], busy, selectedStorage, onSubmit }) {
   return (
     <div><hr /><h3>{t('It arrived — pass it in')}</h3>
       <p>{t('Photograph the invoice, check what really arrived, then pass it in.')}</p>
-      <label>{t('Order')}<select value={orderId} onChange={function (e) { chooseOrder(e.target.value) }}>
+      <label>{t('Order')}<OneSelect value={orderId} onChange={function (e) { chooseOrder(e.target.value) }}>
         <option value="" />{orders.filter(function (o) { return o.status === 'sent' }).map(function (o) { return (
-          <option key={o.id} value={o.id}>{o.supplier || o.id}</option>) })}</select></label>
+          <option key={o.id} value={o.id}>{o.supplier || o.id}</option>) })}</OneSelect></label>
       <label>{t('Invoice photo')}<input type="file" accept="image/*" capture="environment"
         onChange={function (e) { setInvoiceFile(e.target.files?.[0] || null) }} /></label>
       {preview ? <InvoiceZoom src={preview} /> : null}
@@ -746,8 +747,8 @@ function ReceiveForm({ data, orders = [], busy, selectedStorage, onSubmit }) {
       })}
       {order ? (
         <div className="new-stock-inline-add">
-          <label>{t('Different product instead?')}<select value={extraItemId} onChange={function (e) { setExtraItemId(e.target.value) }}>
-            <option value="" />{(data?.items || []).map((i) => <option key={i.id} value={i.id}>{productDisplayName(i, duplicateIds)}</option>)}</select></label>
+          <label>{t('Different product instead?')}<OneSelect value={extraItemId} onChange={function (e) { setExtraItemId(e.target.value) }}>
+            <option value="" />{(data?.items || []).map((i) => <option key={i.id} value={i.id}>{productDisplayName(i, duplicateIds)}</option>)}</OneSelect></label>
           <button type="button" className="ghost-btn" disabled={!extraItemId} onClick={() => {
             const item = (data?.items || []).find((i) => i.id === extraItemId)
             setLines([...lines, { key: `extra-${extraItemId}-${lines.length}`, orderItemId: null,
@@ -828,8 +829,8 @@ function CountPanel({ data, busy, storageId, setStorageId, values, setValues, ba
   return (
     <div className="new-stock-form"><h3>{t('Counting')}</h3>
       <p>{t('Write what you counted. Blank means you did not count it — it never becomes zero.')}</p>
-      <label>{t('Storage')}<select value={storage?.id || ''} onChange={(e) => { setStorageId(e.target.value); setValues({}) }}>
-        {(data?.storages || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+      <label>{t('Storage')}<OneSelect value={storage?.id || ''} onChange={(e) => { setStorageId(e.target.value); setValues({}) }}>
+        {(data?.storages || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</OneSelect></label>
       {rows.map(({ item, recorded }) => {
         const value = parseCountQuantity(values[item.id])
         const discrepancy = (data?.discrepancies || []).some((d) => d.stock_item_id === item.id && d.workspace_storage_id === storage.id)
@@ -883,8 +884,8 @@ function SendOrderPanel({ data, busy, sendOrderId, setSendOrderId, onMarkSent, v
   const whatsapp = buildStockOrderWhatsAppUrl(supplier?.phone || '', whatsAppMessage)
   return (
     <div className="new-stock-form"><h3>{t('Send order')}</h3>
-      <label>{t('Order')}<select value={order.id} onChange={(e) => setSendOrderId(e.target.value)}>
-        {drafts.map((o) => <option key={o.id} value={o.id}>{o.supplier || o.id}</option>)}</select></label>
+      <label>{t('Order')}<OneSelect value={order.id} onChange={(e) => setSendOrderId(e.target.value)}>
+        {drafts.map((o) => <option key={o.id} value={o.id}>{o.supplier || o.id}</option>)}</OneSelect></label>
       <pre className="new-stock-order-text">{message}</pre>
       {!supplier?.email && !supplier?.phone ? <p>{t('Add an email or phone on this supplier to send the order. Print still works.')}</p> : null}
       <div className="new-stock-actions new-stock-send-actions">
@@ -977,8 +978,8 @@ function SetupPanel({ data, busy, run, workspaceId }) {
       </nav>
       <SetupSection id="departments" step="1" open={openSetup === 'departments'} onToggle={() => setOpenSetup(openSetup === 'departments' ? '' : 'departments')} title={t('Departments')} description={t('Who sees what. Bar, Service, Kitchen — or your own.')}>
       <h5>{t('Venue category')}</h5>
-      <label>{t('Category')}<select value={venueKey} onChange={(e) => { setVenueKey(e.target.value); setCheckedDepts(venueStockPreset(e.target.value).departments) }}>
-        {VENUE_STOCK_PRESETS.map((preset) => <option key={preset.key} value={preset.key}>{t(preset.label)}</option>)}</select></label>
+      <label>{t('Category')}<OneSelect value={venueKey} onChange={(e) => { setVenueKey(e.target.value); setCheckedDepts(venueStockPreset(e.target.value).departments) }}>
+        {VENUE_STOCK_PRESETS.map((preset) => <option key={preset.key} value={preset.key}>{t(preset.label)}</option>)}</OneSelect></label>
       <div className="new-stock-checks">{venueStockPreset(venueKey).departments.map((name) => {
         const exists = departmentExists(name, data?.departments || [])
         return (
@@ -1004,8 +1005,8 @@ function SetupPanel({ data, busy, run, workspaceId }) {
       </SetupSection>
       <SetupSection id="storages" step="2" open={openSetup === 'storages'} onToggle={() => setOpenSetup(openSetup === 'storages' ? '' : 'storages')} title={t('New storage')} description={t('Service storages in front, back storages behind them.')}>
       <label>{t('Name')}<input value={storage.name} onChange={(e) => setStorage({ ...storage, name: e.target.value })} /></label>
-      <label>{t('Where?')}<select value={storage.position} onChange={(e) => setStorage({ ...storage, position: e.target.value })}>
-        <option value="service">{t('Service storages')}</option><option value="back">{t('Back storages')}</option></select></label>
+      <label>{t('Where?')}<OneSelect value={storage.position} onChange={(e) => setStorage({ ...storage, position: e.target.value })}>
+        <option value="service">{t('Service storages')}</option><option value="back">{t('Back storages')}</option></OneSelect></label>
       <div className="new-stock-checks">{(data?.departments || []).map((d) => (
         <label key={d.id}><input type="checkbox" checked={storage.departmentIds.includes(d.id)}
           onChange={() => setStorage({ ...storage, departmentIds: toggle(storage.departmentIds, d.id) })} /> {d.name}</label>))}</div>
@@ -1033,8 +1034,8 @@ function SetupPanel({ data, busy, run, workspaceId }) {
           <label>{t('Product')}<input value={product.name} onChange={(e) => setProduct({ ...product, name: e.target.value })} />
             <small className="new-stock-field-hint">{t('The name as you say it. E.g. Coca-Cola 330ml.')}</small></label>
           {duplicateItems.length ? <p className="new-stock-notice">{t('A product with this name already exists.')} {duplicateSummary}</p> : null}
-          <label>{t('Storage')}<select value={product.storageId} onChange={(e) => setProduct({ ...product, storageId: e.target.value })}>
-            <option value="" />{(data?.storages || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
+          <label>{t('Storage')}<OneSelect value={product.storageId} onChange={(e) => setProduct({ ...product, storageId: e.target.value })}>
+            <option value="" />{(data?.storages || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</OneSelect>
             <small className="new-stock-field-hint">{t('Where it goes first. E.g. Beverage at the back, or the Bar.')}</small></label>
           <div className="new-stock-product-field">
             <label>{t('Unit')}<input value={presetDisplayValue(product.unit, UNIT_PRESETS)}
@@ -1056,8 +1057,8 @@ function SetupPanel({ data, busy, run, workspaceId }) {
             <h5 id="new-stock-supplier-group-title">{t('Supplier')}</h5>
             <p>{t('Who brings it.')}</p>
           </div>
-          <label>{t('Supplier')}<select value={product.supplierId} onChange={(e) => setProduct({ ...product, supplierId: e.target.value })}>
-            <option value="" />{(data?.suppliers || []).map((s) => <option key={s.id} value={s.id}>{s.company_name}</option>)}</select>
+          <label>{t('Supplier')}<OneSelect value={product.supplierId} onChange={(e) => setProduct({ ...product, supplierId: e.target.value })}>
+            <option value="" />{(data?.suppliers || []).map((s) => <option key={s.id} value={s.id}>{s.company_name}</option>)}</OneSelect>
             <small className="new-stock-field-hint">{t('Pick who brings it, if you already have them.')}</small></label>
           {!product.supplierId ? (
             <div className={`new-stock-new-supplier${newSupplierOpen ? ' is-open' : ''}`}>

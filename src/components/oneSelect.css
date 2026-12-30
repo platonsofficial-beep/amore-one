@@ -1,0 +1,160 @@
+/* ONE picker (OneSelect) — replaces the native <select> everywhere.
+   The trigger inherits the caller's className, so existing field styles
+   (including the `select` element rules mirrored onto .one-select-trigger)
+   keep applying; this file only adds the picker chrome itself. */
+
+.one-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.one-select-trigger:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.one-select-trigger.is-empty-value .one-select-label {
+  opacity: 0.55;
+}
+
+.one-select-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.one-select-chevron {
+  flex: 0 0 auto;
+  font-size: 0.72rem;
+  line-height: 1;
+  opacity: 0.6;
+  transition: transform 160ms ease;
+}
+
+.one-select-trigger.is-open .one-select-chevron {
+  transform: rotate(180deg);
+}
+
+/* Form backing field only — never seen, tapped or tabbed to. */
+.one-select-backing {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.one-select-menu {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid var(--one-border-strong, var(--one-border));
+  background: var(--one-surface-3);
+  box-shadow: 0 18px 44px var(--one-navy-900);
+  color: var(--one-text);
+}
+
+.one-select-search {
+  flex: 0 0 auto;
+  padding: 8px;
+  border-bottom: 1px solid var(--one-border);
+}
+
+.one-select-search input {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--one-border);
+  background: var(--one-surface-1);
+  color: var(--one-text);
+  font: inherit;
+  outline: 0;
+}
+
+.one-select-search input:focus {
+  border-color: var(--one-gold);
+  box-shadow: 0 0 0 2px var(--one-gold-a32);
+}
+
+.one-select-options {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  padding: 4px;
+}
+
+.one-select-group-label {
+  padding: 10px 12px 4px;
+  color: var(--one-gold-light, var(--one-gold));
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.one-select-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.one-select-option:hover,
+.one-select-option:focus-visible {
+  background: var(--one-gold-a16);
+  outline: 0;
+}
+
+.one-select-option.is-selected {
+  background: var(--one-gold-a16);
+  font-weight: 700;
+}
+
+.one-select-option.is-placeholder {
+  opacity: 0.6;
+}
+
+.one-select-option:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.one-select-option-check {
+  flex: 0 0 1em;
+  color: var(--one-gold);
+  font-weight: 700;
+}
+
+.one-select-option-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.one-select-empty {
+  padding: 14px 12px;
+  opacity: 0.65;
+}

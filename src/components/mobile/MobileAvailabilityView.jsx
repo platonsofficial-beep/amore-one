@@ -19,6 +19,7 @@ import { addWeeks, getWeekDateKeys, parseLocalDate } from '../../lib/weekUtils'
 import { HourMinuteField } from '../HourMinuteField'
 import { t } from '../../i18n/i18n'
 
+import { OneSelect } from '../OneSelect'
 function AvailabilityTimeField({
   label,
   value,
@@ -277,7 +278,7 @@ export function MobileAvailabilityView({
 
               <label className="mobile-availability-field">
                 <span className="mobile-availability-field-label">{t("Availability status")}</span>
-                <select
+                <OneSelect
                   className="mobile-availability-select"
                   value={entry.status}
                   onChange={(event) => handleDayStatusChange(entry.dayOfWeek, event.target.value)}
@@ -288,7 +289,7 @@ export function MobileAvailabilityView({
                       {t(option.label)}
                     </option>
                   ))}
-                </select>
+                </OneSelect>
               </label>
 
               <div className="mobile-availability-time-grid">

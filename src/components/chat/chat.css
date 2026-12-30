@@ -940,6 +940,7 @@
   font-size: 0.82rem;
 }
 
+.chat-field .one-select-trigger,
 .chat-field input,
 .chat-field select {
   min-height: 44px;

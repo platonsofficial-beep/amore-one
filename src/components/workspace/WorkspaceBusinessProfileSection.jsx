@@ -16,6 +16,7 @@ import { LoadFailureBanner } from '../shell/LoadFailureBanner'
 import { isLoadFailureMessage } from '../../lib/userFacingLoadError'
 import { WorkspaceSaveNotice } from './WorkspaceSaveNotice'
 
+import { OneSelect } from '../OneSelect'
 export function WorkspaceBusinessProfileSection({
   workspaceProfile,
   noticeMessage,
@@ -141,7 +142,7 @@ export function WorkspaceBusinessProfileSection({
             </label>
             <label className="form-field">
               <span>{t("Currency")}</span>
-              <select
+              <OneSelect
                 value={workspaceProfile.currency}
                 onChange={(event) => onChange({ ...workspaceProfile, currency: event.target.value })}
                 disabled={isLoading || isSavePending}
@@ -150,7 +151,7 @@ export function WorkspaceBusinessProfileSection({
                 {WORKSPACE_PROFILE_CURRENCIES.map((option) => (
                   <option key={option.value} value={option.value}>{option.label}</option>
                 ))}
-              </select>
+              </OneSelect>
             </label>
             <label className="form-field">
               <span>{t("Country code")}</span>

@@ -101,7 +101,7 @@ describe('StockTransferModal — P8.30.6b missing destination balance', () => {
     await settle()
 
     const select = container.querySelector('[data-testid="stock-transfer-destination-select"]')
-    const options = [...select.querySelectorAll('option')].filter((option) => option.value)
+    const options = [...select.nextElementSibling.querySelectorAll('option')].filter((option) => option.value)
     const values = options.map((option) => option.value)
     const labels = options.map((option) => option.textContent)
 

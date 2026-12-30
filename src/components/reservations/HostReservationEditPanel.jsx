@@ -39,6 +39,7 @@ import { guestCallHref, needsVenueCallConfirm } from '../../lib/onlineBooking'
 import { ReservationCallIcon } from './ReservationCallIcon'
 import { t } from '../../i18n/i18n'
 
+import { OneSelect } from '../OneSelect'
 const RESERVATION_STATUSES = HOST_RESERVATION_STATUSES.map((entry) => entry.id)
 
 export function createHostReservationEditForm(reservation, layout, seatings = []) {
@@ -337,7 +338,7 @@ export function HostReservationEditPanel({
 
           <label className="host-reservation-edit-field">
             <span>{t("Reservation Type")}</span>
-            <select
+            <OneSelect
               value={form.reservationPurpose ?? 'dinner'}
               onChange={(event) => updateField({ reservationPurpose: event.target.value })}
               data-testid="host-reservation-edit-purpose"
@@ -345,31 +346,31 @@ export function HostReservationEditPanel({
               {RESERVATION_PURPOSE_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>{t(option.label)}</option>
               ))}
-            </select>
+            </OneSelect>
           </label>
 
           <label className="host-reservation-edit-field">
             <span>{t("Guest Type")}</span>
-            <select
+            <OneSelect
               value={form.customerType}
               onChange={(event) => updateField({ customerType: event.target.value })}
             >
               {GUEST_TYPE_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>{t(option.label)}</option>
               ))}
-            </select>
+            </OneSelect>
           </label>
 
           <label className="host-reservation-edit-field">
             <span>{t("Status")}</span>
-            <select
+            <OneSelect
               value={form.status}
               onChange={(event) => updateField({ status: event.target.value })}
             >
               {RESERVATION_STATUSES.map((status) => (
                 <option key={status} value={status}>{getHostListStatusLabel(status)}</option>
               ))}
-            </select>
+            </OneSelect>
           </label>
 
           <div className="host-reservation-edit-seating">

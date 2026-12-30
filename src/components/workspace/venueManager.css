@@ -256,6 +256,7 @@
   font-size: 0.82rem;
 }
 
+.venue-field .one-select-trigger,
 .venue-field input,
 .venue-field select {
   min-height: 44px;

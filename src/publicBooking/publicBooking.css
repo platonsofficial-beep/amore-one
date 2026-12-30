@@ -321,6 +321,7 @@
   font-weight: 700;
 }
 
+.public-booking .one-select-trigger,
 .public-booking input,
 .public-booking select,
 .public-booking textarea {
@@ -344,7 +345,7 @@
   gap: 8px;
 }
 
-.public-booking-phone select {
+.public-booking-phone .one-select-trigger, .public-booking-phone select {
   flex: 0 0 108px;
 }
 

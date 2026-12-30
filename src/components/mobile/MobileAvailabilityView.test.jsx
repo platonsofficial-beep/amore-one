@@ -96,7 +96,7 @@ describe('staff availability time fields', () => {
     expect(container.textContent).toContain('Monday 21/12')
     expect(container.textContent).toContain('Sunday 27/12')
     const statusOptions = Array.from(
-      container.querySelector('.mobile-availability-select').querySelectorAll('option'),
+      container.querySelector('.mobile-availability-select').nextElementSibling.querySelectorAll('option'),
     ).map((option) => option.textContent)
     expect(statusOptions).toEqual(['Available', 'Preferred', 'Day off'])
 

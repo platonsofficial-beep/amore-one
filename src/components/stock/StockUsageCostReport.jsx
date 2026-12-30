@@ -17,6 +17,7 @@ import { t } from '../../i18n/i18n'
 import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 import { translateStockCatalogTerm, translateStockPlaceName } from '../../lib/stockLabels'
 
+import { OneSelect } from '../OneSelect'
 function countLabel(session, timeZone) {
   const when = formatTimestampDayAndTime24(session.postedAt, t('Posted'), timeZone)
   const kind = session.countTypeLabel || 'Count'
@@ -174,7 +175,7 @@ export function StockUsageCostReport({
           <div className="stock-usage-report-controls">
             <label>
               {t("Opening count")}
-              <select
+              <OneSelect
                 value={openingId}
                 onChange={(event) => setOpeningId(event.target.value)}
                 data-testid="stock-usage-opening-count"
@@ -182,11 +183,11 @@ export function StockUsageCostReport({
                 {sessions.map((session) => (
                   <option key={session.id} value={session.id}>{countLabel(session, timeZone)}</option>
                 ))}
-              </select>
+              </OneSelect>
             </label>
             <label>
               {t("Closing count")}
-              <select
+              <OneSelect
                 value={closingId}
                 onChange={(event) => setClosingId(event.target.value)}
                 data-testid="stock-usage-closing-count"
@@ -194,7 +195,7 @@ export function StockUsageCostReport({
                 {sessions.map((session) => (
                   <option key={session.id} value={session.id}>{countLabel(session, timeZone)}</option>
                 ))}
-              </select>
+              </OneSelect>
             </label>
           </div>
         ) : null}

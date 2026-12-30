@@ -15,6 +15,7 @@ import { t } from '../../i18n/i18n'
 import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 import { translateStockPlaceName } from '../../lib/stockLabels'
 
+import { OneSelect } from '../OneSelect'
 const NEW_DESTINATION_HELPER =
   'First transfer to this storage will automatically create its inventory balance.'
 
@@ -226,7 +227,7 @@ export function StockTransferModal({
 
           <label>
             {t("Destination")}
-            <select
+            <OneSelect
               value={destinationId}
               onChange={(event) => {
                 setDestinationId(event.target.value)
@@ -249,7 +250,7 @@ export function StockTransferModal({
                   {entry.displayLabel}
                 </option>
               ))}
-            </select>
+            </OneSelect>
           </label>
 
           {selectedDestination && !destinationHasBalance ? (

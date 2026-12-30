@@ -457,13 +457,16 @@ export function formatReceiveDestinationLabel(storage) {
 }
 
 /**
- * Prefer the only supply storage. Otherwise keep the previous single-storage default.
- * Several supply storages stay unselected so the manager chooses the room.
+ * Preselect the delivery destination: the first supply (back) storage, so
+ * receiving never opens on an empty "Select storage" (Platon 2026-12-30).
+ * The manager can still change it in the picker. With no supply storage
+ * marked, only a single-storage venue gets a default — guessing a service
+ * shelf for a delivery would put stock in the wrong room.
  */
 export function pickDefaultReceiveStorageId(storages = []) {
   const active = (storages ?? []).filter((storage) => storage?.id && storage.active !== false)
   const supply = active.filter((storage) => isReceiveSupplyStorage(storage))
-  if (supply.length === 1) return `${supply[0].id}`
+  if (supply.length >= 1) return `${supply[0].id}`
   if (active.length === 1) return `${active[0].id}`
   return ''
 }

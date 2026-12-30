@@ -158,7 +158,7 @@ describe('StockUsageCostReport', () => {
     })
 
     const opening = container.querySelector('[data-testid="stock-usage-opening-count"]')
-    const labels = Array.from(opening?.querySelectorAll('option') ?? []).map((option) => option.textContent)
+    const labels = Array.from(opening?.nextElementSibling?.querySelectorAll('option') ?? []).map((option) => option.textContent)
     expect(labels).toHaveLength(2)
     expect(labels.join(' ')).toContain('Partial Count')
     expect(labels.join(' ')).toContain('Main Storage')

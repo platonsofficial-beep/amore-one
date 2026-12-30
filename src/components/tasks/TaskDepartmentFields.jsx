@@ -12,6 +12,7 @@ import {
 import { getOperationsCategoryLabel, translateOperationsWord } from '../../lib/operationsUtils'
 import { t } from '../../i18n/i18n'
 
+import { OneSelect } from '../OneSelect'
 export default function TaskDepartmentFields({
   department,
   departmentCustom,
@@ -63,7 +64,7 @@ export default function TaskDepartmentFields({
     <>
       <label className="form-field">
         <span>{t("Department")}</span>
-        <select value={selectValue} onChange={handleDepartmentChange}>
+        <OneSelect value={selectValue} onChange={handleDepartmentChange}>
           {TASK_PRESET_DEPARTMENTS.map((preset) => (
             <option key={preset.key} value={preset.key}>
               {translateOperationsWord(preset.label)}
@@ -88,7 +89,7 @@ export default function TaskDepartmentFields({
           ) : null}
 
           <option value={CUSTOM_DEPARTMENT_NEW_OPTION}>+ {t("Custom department")}</option>
-        </select>
+        </OneSelect>
       </label>
 
       {showCustomNameInput ? (

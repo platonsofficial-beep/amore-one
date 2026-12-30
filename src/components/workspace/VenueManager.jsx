@@ -4,6 +4,7 @@ import { useOptionalAuth } from '../../context/AuthContext'
 import { createVenue } from '../../services/workspaceService'
 import { t } from '../../i18n/i18n'
 import { getWorkspaceRoleLabel } from '../../lib/membershipRoles'
+import { OneSelect } from '../OneSelect'
 import './venueManager.css'
 
 const DEFAULT_TIMEZONE = 'Europe/Nicosia'
@@ -156,7 +157,7 @@ export function VenueSwitcher({ className = '' }) {
   return (
     <label className={`venue-switcher ${className}`.trim()}>
       <span className="venue-switcher-label">{t("Venue")}</span>
-      <select
+      <OneSelect
         className="venue-switcher-select"
         value={activeId}
         disabled={isSwitching}
@@ -177,7 +178,7 @@ export function VenueSwitcher({ className = '' }) {
             {item.workspaceName || 'Venue'}
           </option>
         ))}
-      </select>
+      </OneSelect>
     </label>
   )
 }
@@ -239,15 +240,15 @@ export function NewVenueSheet({ onClose, onCreated }) {
         <div className="venue-field-row">
           <label className="venue-field">
             <span>{t("Time zone")}</span>
-            <select value={form.timezone} onChange={update('timezone')}>
+            <OneSelect value={form.timezone} onChange={update('timezone')}>
               {timezones.map((zone) => <option key={zone} value={zone}>{zone}</option>)}
-            </select>
+            </OneSelect>
           </label>
           <label className="venue-field venue-field-short">
             <span>{t("Currency")}</span>
-            <select value={form.currency} onChange={update('currency')}>
+            <OneSelect value={form.currency} onChange={update('currency')}>
               {CURRENCIES.map((code) => <option key={code} value={code}>{code}</option>)}
-            </select>
+            </OneSelect>
           </label>
         </div>
         {error ? <p className="venue-sheet-error" role="alert">{error}</p> : null}

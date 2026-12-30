@@ -221,18 +221,22 @@ describe('InventoryNewProductReview', () => {
     })
 
     const setNativeValue = (element, value) => {
-      const prototype = element.tagName === 'SELECT'
-        ? window.HTMLSelectElement.prototype
-        : window.HTMLInputElement.prototype
-      const descriptor = Object.getOwnPropertyDescriptor(prototype, 'value')
-      descriptor?.set?.call(element, value)
+      if (element.tagName === 'BUTTON') {
+        element.value = value
+      } else {
+        const prototype = element.tagName === 'SELECT'
+          ? window.HTMLSelectElement.prototype
+          : window.HTMLInputElement.prototype
+        const descriptor = Object.getOwnPropertyDescriptor(prototype, 'value')
+        descriptor?.set?.call(element, value)
+      }
       element.dispatchEvent(new Event(element.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }))
       if (element.tagName !== 'SELECT') {
         element.dispatchEvent(new Event('change', { bubbles: true }))
       }
     }
 
-    const storageDestination = container.querySelector('select[aria-label="Storage destination"]')
+    const storageDestination = container.querySelector('button[aria-label="Storage destination"]')
     act(() => {
       setNativeValue(storageDestination, 'Main Storage')
     })
@@ -333,8 +337,12 @@ describe('InventoryNewProductReview', () => {
     expect(unitSelects[2].value).toBe('')
 
     const setNativeValue = (element, value) => {
-      const descriptor = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value')
-      descriptor?.set?.call(element, value)
+      if (element.tagName === 'BUTTON') {
+        element.value = value
+      } else {
+        const descriptor = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value')
+        descriptor?.set?.call(element, value)
+      }
     }
     act(() => {
       setNativeValue(unitSelects[0], 'Liter')
@@ -385,11 +393,15 @@ describe('InventoryNewProductReview', () => {
     })
 
     const setNativeValue = (element, value) => {
-      const prototype = element.tagName === 'SELECT'
-        ? window.HTMLSelectElement.prototype
-        : window.HTMLInputElement.prototype
-      const descriptor = Object.getOwnPropertyDescriptor(prototype, 'value')
-      descriptor?.set?.call(element, value)
+      if (element.tagName === 'BUTTON') {
+        element.value = value
+      } else {
+        const prototype = element.tagName === 'SELECT'
+          ? window.HTMLSelectElement.prototype
+          : window.HTMLInputElement.prototype
+        const descriptor = Object.getOwnPropertyDescriptor(prototype, 'value')
+        descriptor?.set?.call(element, value)
+      }
     }
 
     const nameInput = container.querySelector('.inventory-new-product-review-fields input[type="text"]')
@@ -413,7 +425,7 @@ describe('InventoryNewProductReview', () => {
     })
     expect(drafts[key].unit).toBe('Bottle')
 
-    const storageDestination = container.querySelector('select[aria-label="Storage destination"]')
+    const storageDestination = container.querySelector('button[aria-label="Storage destination"]')
     act(() => {
       setNativeValue(storageDestination, 'Bar')
       storageDestination.dispatchEvent(new Event('change', { bubbles: true }))
@@ -613,13 +625,17 @@ describe('InventoryNewProductReview', () => {
       await Promise.resolve()
       await Promise.resolve()
     })
-    const bulkStorage = container.querySelector('select[aria-label="Bulk assign storage destination"]')
-    expect(Array.from(bulkStorage.options).map((option) => option.value))
+    const bulkStorage = container.querySelector('button[aria-label="Bulk assign storage destination"]')
+    expect(Array.from(bulkStorage.nextElementSibling.options).map((option) => option.value))
       .toEqual(expect.arrayContaining(['Bar', 'Main Storage', 'Apothiki 2']))
 
     const setNativeValue = (element, value) => {
-      const descriptor = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value')
-      descriptor?.set?.call(element, value)
+      if (element.tagName === 'BUTTON') {
+        element.value = value
+      } else {
+        const descriptor = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value')
+        descriptor?.set?.call(element, value)
+      }
       element.dispatchEvent(new Event('change', { bubbles: true }))
     }
 
@@ -656,7 +672,7 @@ describe('InventoryNewProductReview', () => {
         ?.click()
     })
     act(() => {
-      setNativeValue(container.querySelector('select[aria-label="Bulk assign unit"]'), 'Bottle')
+      setNativeValue(container.querySelector('button[aria-label="Bulk assign unit"]'), 'Bottle')
     })
     createKeys.forEach((key) => {
       expect(drafts[key].unit).toBe('Bottle')
@@ -669,7 +685,7 @@ describe('InventoryNewProductReview', () => {
         ?.click()
     })
     act(() => {
-      setNativeValue(container.querySelector('select[aria-label="Bulk assign category"]'), 'Gin')
+      setNativeValue(container.querySelector('button[aria-label="Bulk assign category"]'), 'Gin')
     })
     createKeys.forEach((key) => {
       expect(drafts[key].category).toBe('Gin')
@@ -687,7 +703,7 @@ describe('InventoryNewProductReview', () => {
     })
     act(() => {
       setNativeValue(
-        container.querySelector('select[aria-label="Bulk assign supplier"]'),
+        container.querySelector('button[aria-label="Bulk assign supplier"]'),
         'Amore Distillery',
       )
     })
@@ -771,12 +787,16 @@ describe('InventoryNewProductReview', () => {
         ?.click()
     })
     const setNativeValue = (element, value) => {
-      const descriptor = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value')
-      descriptor?.set?.call(element, value)
+      if (element.tagName === 'BUTTON') {
+        element.value = value
+      } else {
+        const descriptor = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value')
+        descriptor?.set?.call(element, value)
+      }
       element.dispatchEvent(new Event('change', { bubbles: true }))
     }
     act(() => {
-      setNativeValue(container.querySelector('select[aria-label="Bulk assign unit"]'), 'Bottle')
+      setNativeValue(container.querySelector('button[aria-label="Bulk assign unit"]'), 'Bottle')
     })
     expect(drafts[createEntries[1].key].unit).toBe('Bottle')
     expect(drafts[createEntries[0].key].unit).toBe('Bottle')
@@ -809,7 +829,7 @@ describe('InventoryNewProductReview', () => {
       await Promise.resolve()
     })
     act(() => {
-      setNativeValue(container.querySelector('select[aria-label="Bulk assign storage destination"]'), 'Main Storage')
+      setNativeValue(container.querySelector('button[aria-label="Bulk assign storage destination"]'), 'Main Storage')
     })
     expect(drafts[createEntries[0].key].storage).toBe('Main Storage')
     expect(drafts[createEntries[1].key].storage).toBe('Bar')
@@ -844,8 +864,8 @@ describe('InventoryNewProductReview', () => {
       await Promise.resolve()
     })
     expect(listWorkspaceStoragesMock).toHaveBeenCalledWith('ws-1')
-    const storageSelect = container.querySelector('select[aria-label="Storage destination"]')
-    expect(Array.from(storageSelect.options).map((option) => option.value))
+    const storageSelect = container.querySelector('button[aria-label="Storage destination"]')
+    expect(Array.from(storageSelect.nextElementSibling.options).map((option) => option.value))
       .toEqual(expect.arrayContaining(['Bar', 'Main Storage', 'Apothiki 2']))
   })
 })

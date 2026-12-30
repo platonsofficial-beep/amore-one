@@ -27,6 +27,7 @@ import { t } from '../../i18n/i18n'
 import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 import { translateStockCatalogTerm, translateStockPlaceName } from '../../lib/stockLabels'
 
+import { OneSelect } from '../OneSelect'
 function StockFormSection({ title, children }) {
   return (
     <section className="stock-form-section">
@@ -276,7 +277,7 @@ export function StockItemFormModal({
               <div className="stock-form-row">
                 <label className="stock-form-field">
                   <span>{t("Category")}</span>
-                  <select
+                  <OneSelect
                     value={form.category}
                     onChange={(event) => handleCategoryChange(event.target.value)}
                   >
@@ -284,12 +285,12 @@ export function StockItemFormModal({
                     {STOCK_CATEGORIES.map((category) => (
                       <option key={category} value={category}>{translateStockCatalogTerm(category)}</option>
                     ))}
-                  </select>
+                  </OneSelect>
                 </label>
 
                 <label className="stock-form-field">
                   <span>{t("Subcategory")}</span>
-                  <select
+                  <OneSelect
                     value={form.itemType}
                     onChange={(event) => setForm((current) => ({ ...current, itemType: event.target.value }))}
                     disabled={!form.category}
@@ -299,7 +300,7 @@ export function StockItemFormModal({
                     {typeOptions.map((type) => (
                       <option key={type} value={type}>{translateStockCatalogTerm(type)}</option>
                     ))}
-                  </select>
+                  </OneSelect>
                 </label>
               </div>
             </StockFormSection>
@@ -410,7 +411,7 @@ export function StockItemFormModal({
               <div className="stock-form-field stock-form-field-full stock-supplier-field">
                 <span>{t("Supplier")}</span>
                 <div className="stock-supplier-field-row">
-                  <select
+                  <OneSelect
                     className="stock-supplier-select"
                     value={form.supplier}
                     onChange={(event) => setForm((current) => ({
@@ -428,7 +429,7 @@ export function StockItemFormModal({
                         {option.label}
                       </option>
                     ))}
-                  </select>
+                  </OneSelect>
                   {canManage ? (
                     <button
                       type="button"

@@ -6,6 +6,7 @@ import { TimeSelect } from '../TimeSelect'
 import TaskDepartmentFields from './TaskDepartmentFields'
 import { t } from '../../i18n/i18n'
 
+import { OneSelect } from '../OneSelect'
 const PRIORITY_OPTIONS = [
   { value: 'normal', label: 'Task priority normal' },
   { value: 'important', label: 'Task priority important' },
@@ -117,7 +118,7 @@ export default function TaskFormModal({
 
             <label className="form-field">
               <span>{t("Owner")}</span>
-              <select
+              <OneSelect
                 value={form.assignedEmployeeId}
                 onChange={(event) => setForm((current) => ({ ...current, assignedEmployeeId: event.target.value }))}
               >
@@ -127,19 +128,19 @@ export default function TaskFormModal({
                     {employee.full_name || employee.name || `${t("Employee")} ${employee.id}`}
                   </option>
                 ))}
-              </select>
+              </OneSelect>
             </label>
 
             <label className="form-field">
               <span>{t("Priority")}</span>
-              <select
+              <OneSelect
                 value={form.priority}
                 onChange={(event) => setForm((current) => ({ ...current, priority: event.target.value }))}
               >
                 {PRIORITY_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>{t(option.label)}</option>
                 ))}
-              </select>
+              </OneSelect>
             </label>
 
             <label className="form-field">
@@ -163,14 +164,14 @@ export default function TaskFormModal({
 
             <label className="form-field">
               <span>{t("Recurrence")}</span>
-              <select
+              <OneSelect
                 value={form.recurrence}
                 onChange={(event) => setForm((current) => ({ ...current, recurrence: event.target.value }))}
               >
                 {RECURRENCE_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>{t(option.label)}</option>
                 ))}
-              </select>
+              </OneSelect>
             </label>
 
             <label className="form-field task-form-field-full">

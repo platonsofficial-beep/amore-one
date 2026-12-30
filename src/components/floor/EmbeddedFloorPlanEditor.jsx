@@ -17,6 +17,7 @@ import { DEFAULT_FLOOR_SIZE, WORKSPACE_EXPAND_STEP } from '../../floor-plan-buil
 import { FLOOR_PLAN_OBJECT_TYPES } from '../../floor-plan-builder/models/floorPlanObject'
 import { t } from '../../i18n/i18n'
 import { translateKnownLabel } from '../../lib/areaLabels'
+import { OneSelect } from '../OneSelect'
 import '../../floor-plan-builder/floorPlanBuilder.css'
 
 const TABLET_EDITOR_BREAKPOINT = 1180
@@ -66,7 +67,7 @@ function EditorAreaSwitcher({ floors, activeFloorId, onChange }) {
 
       <label className="floor-plan-area-select">
         <span className="sr-only">{t("Restaurant area")}</span>
-        <select
+        <OneSelect
           className="floor-plan-area-select-input"
           value={activeFloorId}
           onChange={(event) => onChange(event.target.value)}
@@ -74,7 +75,7 @@ function EditorAreaSwitcher({ floors, activeFloorId, onChange }) {
           {floors.map((floor) => (
             <option key={floor.id} value={floor.id}>{translateKnownLabel(floor.label)}</option>
           ))}
-        </select>
+        </OneSelect>
         <span className="floor-plan-area-select-chevron" aria-hidden="true">▾</span>
       </label>
 

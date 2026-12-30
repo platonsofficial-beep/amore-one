@@ -2,6 +2,7 @@ import { useFloorPlanBuilder } from '../hooks/useFloorPlanBuilder'
 import { getAdjacentAreaId } from '../models/floorPlans'
 import { t } from '../../i18n/i18n'
 
+import { OneSelect } from '../../components/OneSelect'
 export function BuilderToolbar({ onBack, onViewFit }) {
   const { state, dispatch, activeFloor } = useFloorPlanBuilder()
   const { floors } = state
@@ -36,7 +37,7 @@ export function BuilderToolbar({ onBack, onViewFit }) {
 
         <label className="fpb-floor-select">
           <span className="sr-only">{t("Restaurant area")}</span>
-          <select
+          <OneSelect
             className="fpb-floor-select-input"
             value={state.activeFloorId}
             onChange={(event) => dispatch({
@@ -47,7 +48,7 @@ export function BuilderToolbar({ onBack, onViewFit }) {
             {floors.map((floor) => (
               <option key={floor.id} value={floor.id}>{floor.label}</option>
             ))}
-          </select>
+          </OneSelect>
           <span className="fpb-floor-select-chevron" aria-hidden="true">▾</span>
         </label>
 

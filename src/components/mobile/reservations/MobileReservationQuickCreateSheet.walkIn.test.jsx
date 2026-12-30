@@ -401,8 +401,8 @@ describe('MobileReservationQuickCreateSheet walk-in name validation', () => {
 
     expect(container.querySelector('[data-testid="host-quick-create-customer-type"]')?.value)
       .toBe('Regular')
-    expect(container.querySelector('[data-testid="host-quick-create-customer-type"]')?.selectedOptions[0]?.textContent)
-      .toBe('Normal')
+    expect(container.querySelector('[data-testid="host-quick-create-customer-type"]')?.textContent)
+      .toContain('Normal')
 
     unmount()
   })

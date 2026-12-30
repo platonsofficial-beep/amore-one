@@ -5414,6 +5414,7 @@
   padding: 4px 3px;
 }
 
+.host-reservation-edit-panel.is-drawer .host-reservation-edit-field .one-select-trigger,
 .host-reservation-edit-panel.is-drawer .host-reservation-edit-field input,
 .host-reservation-edit-panel.is-drawer .host-reservation-edit-field select,
 .host-reservation-edit-panel.is-drawer .host-reservation-edit-field textarea,
@@ -5953,7 +5954,7 @@
   font-weight: 700;
 }
 
-.host-reservation-list-sort select {
+.host-reservation-list-sort .one-select-trigger, .host-reservation-list-sort select {
   flex: 1;
   min-width: 0;
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -11006,6 +11007,7 @@ a.ghost-btn.reservation-call-link {
   color: rgba(255, 255, 255, 0.62);
 }
 
+.host-reservation-edit-field .one-select-trigger,
 .host-reservation-edit-field input,
 .host-reservation-edit-field select,
 .host-reservation-edit-field textarea,
@@ -13613,7 +13615,7 @@ a.ghost-btn.reservation-call-link {
     min-height: 44px;
   }
 
-  .host-reservation-list-sort select {
+  .host-reservation-list-sort .one-select-trigger, .host-reservation-list-sort select {
     min-height: 44px;
     padding: 8px 10px;
   }
@@ -17018,6 +17020,7 @@ a.ghost-btn.reservation-call-link {
   text-transform: uppercase;
 }
 
+.schedule-filter-field .one-select-trigger,
 .schedule-filter-field input,
 .schedule-filter-field select {
   width: 100%;
@@ -17034,7 +17037,7 @@ a.ghost-btn.reservation-call-link {
   box-sizing: border-box;
 }
 
-.schedule-filter-field select {
+.schedule-filter-field .one-select-trigger, .schedule-filter-field select {
   padding-top: 0;
   padding-bottom: 0;
   line-height: normal;
@@ -17357,6 +17360,7 @@ a.ghost-btn.reservation-call-link {
   letter-spacing: 0.06em;
 }
 
+.schedule-filters-bar-compact .schedule-filter-field .one-select-trigger,
 .schedule-filters-bar-compact .schedule-filter-field input,
 .schedule-filters-bar-compact .schedule-filter-field select {
   min-height: 34px;
@@ -18143,6 +18147,7 @@ a.ghost-btn.reservation-call-link {
   gap: 6px 8px;
 }
 
+.schedule-workspace.is-compact-landscape .schedule-filters-bar-compact .schedule-filter-field .one-select-trigger,
 .schedule-workspace.is-compact-landscape .schedule-filters-bar-compact .schedule-filter-field input,
 .schedule-workspace.is-compact-landscape .schedule-filters-bar-compact .schedule-filter-field select {
   min-height: 32px;
@@ -18873,6 +18878,8 @@ a.ghost-btn.reservation-call-link {
   font-size: 0.8rem;
 }
 
+.schedule-shift-form .form-field .one-select-trigger,
+.schedule-template-form .form-field .one-select-trigger,
 .schedule-shift-form .form-field input,
 .schedule-shift-form .form-field select,
 .schedule-shift-form .form-field textarea,
@@ -20140,12 +20147,14 @@ a.ghost-btn.reservation-call-link {
   color: rgba(255, 196, 120, 0.95);
 }
 
+.employee-premium-form .form-field .one-select-trigger,
 .employee-premium-form .form-field input,
 .employee-premium-form .form-field select,
 .employee-premium-form .form-field textarea {
   min-height: 44px;
 }
 
+.employee-premium-form .form-field .one-select-trigger,
 .employee-premium-form .form-field input:not(.employee-premium-notes-input),
 .employee-premium-form .form-field select {
   height: 44px;
@@ -21173,6 +21182,7 @@ body:has(.employee-premium-form-modal) .phone-country-picker-portal.is-sheet .ph
   font-size: 0.9rem;
 }
 
+.form-field .one-select-trigger,
 .form-field input,
 .form-field select,
 .form-field textarea,
@@ -21197,6 +21207,7 @@ body:has(.employee-premium-form-modal) .phone-country-picker-portal.is-sheet .ph
   width: auto;
 }
 
+.form-field .one-select-trigger:focus,
 .form-field input:focus,
 .form-field select:focus,
 .form-field textarea:focus,
@@ -21421,6 +21432,7 @@ body:has(.employee-premium-form-modal) .phone-country-picker-portal.is-sheet .ph
   gap: 6px;
 }
 
+.form-field .one-select-trigger.field-invalid,
 .form-field input.field-invalid,
 .form-field select.field-invalid,
 .form-field textarea.field-invalid {
@@ -23973,6 +23985,7 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
   grid-column: 1 / -1;
 }
 
+.schedule-assignment-modal .assignment-card-filters .schedule-filter-field .one-select-trigger,
 .schedule-assignment-modal .assignment-card-filters .schedule-filter-field input,
 .schedule-assignment-modal .assignment-card-filters .schedule-filter-field select {
   min-width: 0;
@@ -24007,6 +24020,7 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
     display: none;
   }
 
+  .schedule-assignment-modal .assignment-card-filters .schedule-filter-field .one-select-trigger,
   .schedule-assignment-modal .assignment-card-filters .schedule-filter-field input,
   .schedule-assignment-modal .assignment-card-filters .schedule-filter-field select {
     width: auto;
@@ -24022,18 +24036,19 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
     width: 136px;
   }
 
-  .schedule-assignment-modal .assignment-card-filters .schedule-filter-field select {
+  .schedule-assignment-modal .assignment-card-filters .schedule-filter-field .one-select-trigger, .schedule-assignment-modal .assignment-card-filters .schedule-filter-field select {
     padding-right: 22px;
   }
 
-  .schedule-assignment-modal .assignment-card-filters select[aria-label='Department'] {
+  .schedule-assignment-modal .assignment-card-filters .one-select-trigger[aria-label='Department'], .schedule-assignment-modal .assignment-card-filters select[aria-label='Department'] {
     width: 148px;
   }
 
-  .schedule-assignment-modal .assignment-card-filters select[aria-label='Position'] {
+  .schedule-assignment-modal .assignment-card-filters .one-select-trigger[aria-label='Position'], .schedule-assignment-modal .assignment-card-filters select[aria-label='Position'] {
     width: 160px;
   }
 
+  .schedule-assignment-modal .assignment-card-filters .schedule-filter-field .one-select-trigger:focus,
   .schedule-assignment-modal .assignment-card-filters .schedule-filter-field input:focus,
   .schedule-assignment-modal .assignment-card-filters .schedule-filter-field select:focus {
     font-size: 16px !important;
@@ -24043,16 +24058,17 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
     width: 176px;
   }
 
-  .schedule-assignment-modal .assignment-card-filters select[aria-label='Department']:focus {
+  .schedule-assignment-modal .assignment-card-filters .one-select-trigger[aria-label='Department']:focus, .schedule-assignment-modal .assignment-card-filters select[aria-label='Department']:focus {
     width: 196px;
   }
 
-  .schedule-assignment-modal .assignment-card-filters select[aria-label='Position']:focus {
+  .schedule-assignment-modal .assignment-card-filters .one-select-trigger[aria-label='Position']:focus, .schedule-assignment-modal .assignment-card-filters select[aria-label='Position']:focus {
     width: 210px;
   }
 }
 
 @media (min-width: 768px) and (min-height: 700px) {
+  .schedule-assignment-modal .assignment-card-filters .schedule-filter-field .one-select-trigger,
   .schedule-assignment-modal .assignment-card-filters .schedule-filter-field input,
   .schedule-assignment-modal .assignment-card-filters .schedule-filter-field select {
     height: 40px;
@@ -24062,10 +24078,11 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
     line-height: 38px;
   }
 
-  .schedule-assignment-modal .assignment-card-filters .schedule-filter-field select {
+  .schedule-assignment-modal .assignment-card-filters .schedule-filter-field .one-select-trigger, .schedule-assignment-modal .assignment-card-filters .schedule-filter-field select {
     padding-right: 28px;
   }
 
+  .schedule-assignment-modal .assignment-card-filters .schedule-filter-field .one-select-trigger:focus,
   .schedule-assignment-modal .assignment-card-filters .schedule-filter-field input:focus,
   .schedule-assignment-modal .assignment-card-filters .schedule-filter-field select:focus {
     font-size: 16px !important;
@@ -24164,6 +24181,7 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
   touch-action: pan-y;
 }
 
+.schedule-assignment-modal .assignment-area-warning .one-select-trigger,
 .schedule-assignment-modal .assignment-area-warning select,
 .schedule-assignment-modal .assignment-area-apply .ghost-btn {
   min-height: 44px;
@@ -25009,6 +25027,7 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
   letter-spacing: 0.14em;
 }
 
+.roster-filter .one-select-trigger,
 .roster-filter select,
 .roster-filter input {
   padding: 10px 12px;
@@ -27695,6 +27714,7 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
   line-height: 1.45;
 }
 
+.task-form-modal .form-field .one-select-trigger,
 .task-form-modal .form-field input,
 .task-form-modal .form-field select,
 .task-form-modal .form-field textarea {
@@ -32279,6 +32299,7 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
   padding: 10px 14px;
 }
 
+.stock-form-field .one-select-trigger,
 .stock-form-field input,
 .stock-form-field select,
 .stock-form-field textarea {
@@ -35775,7 +35796,7 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
   font-weight: 600;
 }
 
-.stock-storage-detail-sort select {
+.stock-storage-detail-sort .one-select-trigger, .stock-storage-detail-sort select {
   min-height: 44px;
   min-width: 148px;
   padding: 0 12px;
@@ -35825,7 +35846,7 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
   min-width: 0;
 }
 
-.stock-usage-report-controls select {
+.stock-usage-report-controls .one-select-trigger, .stock-usage-report-controls select {
   min-height: 44px;
   border-radius: 12px;
   width: 100%;
@@ -36153,6 +36174,8 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
   font-weight: 650;
 }
 
+.stock-supply-refill-source .one-select-trigger,
+.stock-supply-refill-adhoc .one-select-trigger,
 .stock-supply-refill-source select,
 .stock-supply-refill-source input,
 .stock-supply-refill-adhoc select,
@@ -47264,6 +47287,7 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
 .seating-day-copy .workspace-action-btn {
   min-height: 44px;
 }
+.seating-hours-editor .form-field .one-select-trigger,
 .seating-hours-editor .form-field input,
 .seating-hours-editor .form-field select,
 .seating-hours-editor .form-field .reservation-time-select-trigger,
@@ -47518,7 +47542,7 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
   color: var(--one-text);
 }
 
-.hour-minute-field select {
+.hour-minute-field .one-select-trigger, .hour-minute-field select {
   flex: 1 1 56px;
   width: 56px;
   max-width: 72px;
@@ -47543,13 +47567,13 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
   appearance: none;
 }
 
-.hour-minute-field select:focus-visible {
+.hour-minute-field .one-select-trigger:focus-visible, .hour-minute-field select:focus-visible {
   outline: 2px solid rgba(212, 175, 55, 0.85);
   outline-offset: -2px;
   border-radius: 8px;
 }
 
-.hour-minute-field select:disabled {
+.hour-minute-field .one-select-trigger:disabled, .hour-minute-field select:disabled {
   opacity: 0.55;
 }
 
@@ -47560,6 +47584,7 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
   line-height: 1;
 }
 
+.hour-minute-field.is-empty .one-select-trigger,
 .hour-minute-field.is-empty select,
 .hour-minute-field.is-empty .hour-minute-sep {
   color: rgba(247, 239, 225, 0.55);
@@ -47570,6 +47595,7 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
   color: var(--one-text);
 }
 
+.mobile-availability-field .hour-minute-field.is-empty .one-select-trigger,
 .mobile-availability-field .hour-minute-field.is-empty select,
 .mobile-availability-field .hour-minute-field.is-empty .hour-minute-sep {
   color: rgba(255, 247, 232, 0.55);
@@ -49418,7 +49444,7 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
   min-width: 0;
 }
 
-.inventory-new-product-bulk-panel select {
+.inventory-new-product-bulk-panel .one-select-trigger, .inventory-new-product-bulk-panel select {
   width: 100%;
   min-height: 44px;
   border-radius: 12px;
@@ -49506,6 +49532,7 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
   font-weight: 600;
 }
 
+.inventory-new-product-review-field .one-select-trigger,
 .inventory-new-product-review-field input,
 .inventory-new-product-review-field select {
   min-height: 44px;
@@ -49602,6 +49629,7 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
   color: rgba(255, 247, 232, 0.5);
 }
 
+.inventory-import-location-allocation-location .one-select-trigger,
 .inventory-import-location-allocation-location select,
 .inventory-import-location-allocation-qty input {
   min-height: 44px;
@@ -50432,6 +50460,7 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
   }
 }
 
+.one-select-trigger:focus-visible,
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
@@ -53857,7 +53886,7 @@ summary:focus-visible {
   min-height: 44px;
 }
 
-.notification-quiet-time .hour-minute-field select {
+.notification-quiet-time .hour-minute-field .one-select-trigger, .notification-quiet-time .hour-minute-field select {
   height: 44px;
   min-height: 44px;
   min-width: 44px;
@@ -55749,6 +55778,7 @@ summary:focus-visible {
 /* iOS Safari zooms the page when a field under 16px gets focus. The booking
    sheet's date and dropdowns were 14.7px; keep them at 16px on touch phones. */
 @media (pointer: coarse) {
+  .mobile-sheet-body:has(.reservation-date-field-input) .one-select-trigger,
   .mobile-sheet-body:has(.reservation-date-field-input) input,
   .mobile-sheet-body:has(.reservation-date-field-input) select,
   .mobile-sheet-body:has(.reservation-date-field-input) textarea {
@@ -55759,6 +55789,7 @@ summary:focus-visible {
 /* Booking sheet fields (Platon t385u): one 16px gutter, every box on the
    same left/right edge, and a focus ring drawn inside so focus never makes a
    box look wider than the others. */
+.mobile-host-reservation-sheet .mobile-host-reservation-form .one-select-trigger,
 .mobile-host-reservation-sheet .mobile-host-reservation-form input,
 .mobile-host-reservation-sheet .mobile-host-reservation-form select,
 .mobile-host-reservation-sheet .mobile-host-reservation-form textarea {
@@ -55766,8 +55797,7 @@ summary:focus-visible {
   max-width: 100%;
   min-width: 0;
 }
-.mobile-host-reservation-sheet .mobile-host-reservation-form :is(input, select, textarea, button):focus,
-.mobile-host-reservation-sheet .mobile-host-reservation-form :is(input, select, textarea, button):focus-visible {
+.mobile-host-reservation-sheet .mobile-host-reservation-form :is(input, .one-select-trigger, textarea, button):focus, .mobile-host-reservation-sheet .mobile-host-reservation-form :is(input, .one-select-trigger, textarea, button):focus-visible, .mobile-host-reservation-sheet .mobile-host-reservation-form :is(input, select, textarea, button):focus, .mobile-host-reservation-sheet .mobile-host-reservation-form :is(input, select, textarea, button):focus-visible {
   outline-width: 2px;
   outline-offset: -2px;
 }

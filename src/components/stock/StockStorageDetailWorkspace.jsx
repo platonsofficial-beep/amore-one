@@ -53,6 +53,7 @@ import { t } from '../../i18n/i18n'
 import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 import { translateStockCatalogTerm, translateStockPlaceName } from '../../lib/stockLabels'
 
+import { OneSelect } from '../OneSelect'
 function escapeParItemSelector(value) {
   const text = `${value ?? ''}`
   if (typeof CSS !== 'undefined' && typeof CSS.escape === 'function') return CSS.escape(text)
@@ -911,7 +912,7 @@ export function StockStorageDetailWorkspace({
       <div className="stock-storage-detail-workspace-toolbar">
         <label className="stock-storage-detail-sort">
           <span>{t("Sort")}</span>
-          <select
+          <OneSelect
             value={sortKey}
             onChange={(event) => setSortKey(event.target.value)}
             aria-label={t("Sort storage products")}
@@ -919,7 +920,7 @@ export function StockStorageDetailWorkspace({
             {STOCK_STORAGE_PRODUCT_SORT_OPTIONS.map((option) => (
               <option key={option.id} value={option.id}>{t(option.label)}</option>
             ))}
-          </select>
+          </OneSelect>
         </label>
         {parsAvailable ? (
           <button

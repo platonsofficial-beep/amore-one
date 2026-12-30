@@ -13,6 +13,7 @@ import {
 import { TimeSelect } from '../TimeSelect'
 import { t } from '../../i18n/i18n'
 
+import { OneSelect } from '../OneSelect'
 export function OperationsTaskFormModal({
   isOpen,
   task = null,
@@ -118,31 +119,31 @@ export function OperationsTaskFormModal({
           <div className="form-grid">
             <label className="form-field">
               <span>{t("Category")}</span>
-              <select
+              <OneSelect
                 value={form.category}
                 onChange={(event) => setForm((current) => ({ ...current, category: event.target.value }))}
               >
                 {OPERATIONS_CATEGORIES.map((category) => (
                   <option key={category} value={category}>{getOperationsCategoryLabel(category)}</option>
                 ))}
-              </select>
+              </OneSelect>
             </label>
 
             <label className="form-field">
               <span>{t("Priority")}</span>
-              <select
+              <OneSelect
                 value={form.priority}
                 onChange={(event) => setForm((current) => ({ ...current, priority: event.target.value }))}
               >
                 {OPERATIONS_PRIORITIES.map((priority) => (
                   <option key={priority} value={priority}>{getOperationsPriorityLabel(priority)}</option>
                 ))}
-              </select>
+              </OneSelect>
             </label>
 
             <label className="form-field">
               <span>{t("Assign to")}</span>
-              <select
+              <OneSelect
                 value={form.assignedTo}
                 onChange={(event) => setForm((current) => ({ ...current, assignedTo: event.target.value }))}
               >
@@ -152,7 +153,7 @@ export function OperationsTaskFormModal({
                     {employee.full_name ?? employee.name ?? t("Employee")}
                   </option>
                 ))}
-              </select>
+              </OneSelect>
             </label>
 
             <label className="form-field">
@@ -206,7 +207,7 @@ export function OperationsTaskFormModal({
 
           <label className="form-field full-width">
             <span>{t("Repeat")}</span>
-            <select
+            <OneSelect
               value={form.repeatRule ?? ''}
               onChange={(event) => setForm((current) => ({ ...current, repeatRule: event.target.value }))}
               aria-describedby="operations-repeat-help"
@@ -215,7 +216,7 @@ export function OperationsTaskFormModal({
               <option value="daily">{t("Daily")}</option>
               <option value="weekly">{t("Weekly")}</option>
               <option value="monthly">{t("Monthly")}</option>
-            </select>
+            </OneSelect>
             <span id="operations-repeat-help" className="operations-field-help">
               {t("When this task is completed, the next copy is created automatically.")}
             </span>

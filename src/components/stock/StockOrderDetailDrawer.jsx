@@ -56,12 +56,12 @@ import { readStockInvoicePreview } from '../../lib/stockInvoicePreview'
 import { getLocale, t } from '../../i18n/i18n'
 import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 
+import { OneSelect } from '../OneSelect'
 function receiveDestinationHint(storages = []) {
   const supplyCount = storages.filter((storage) => storage?.isSupply === true).length
-  if (supplyCount === 1) {
+  if (supplyCount >= 1) {
     return t("This delivery is received into the supply storage. Choose another shelf only when it belongs somewhere else.")
   }
-  if (supplyCount > 1) return t("Choose which supply storage should receive this delivery.")
   return t("Choose where this delivery should be stored.")
 }
 
@@ -198,7 +198,7 @@ function DraftOrderItem({
           {isReplaceOpen ? (
             <label className="stock-order-inactive-replace">
               <span>{t("Replace with")}</span>
-              <select
+              <OneSelect
                 className="stock-order-inactive-replace-select"
                 defaultValue=""
                 aria-label={t('Replace {{name}}', { name: lineName })}
@@ -215,7 +215,7 @@ function DraftOrderItem({
                     {option.unit ? ` · ${formatInventoryUnitLabelForQuantity(1, option.unit)}` : ''}
                   </option>
                 ))}
-              </select>
+              </OneSelect>
             </label>
           ) : null}
         </div>
@@ -526,6 +526,15 @@ export function StockOrderDetailDrawer({
       cancelled = true
     }
   }, [canReceive, order.id, order.workspaceId])
+
+  // The destination is preselected (first supply storage); if the value is
+  // ever empty once storages are known, put the default back instead of
+  // opening on "Select storage".
+  useEffect(() => {
+    if (!canReceive || workspaceStorageId || destinationStorages.length === 0) return
+    const fallback = pickDefaultReceiveStorageId(destinationStorages)
+    if (fallback) setWorkspaceStorageId(fallback)
+  }, [canReceive, workspaceStorageId, destinationStorages])
 
   useEffect(() => {
     const handleKeyDown = (event) => {
@@ -939,20 +948,22 @@ export function StockOrderDetailDrawer({
                 </p>
                 <label className="stock-form-field">
                   <span>{t("Destination storage")}</span>
-                  <select
+                  <OneSelect
                     className="stock-order-date-input"
                     aria-label={t("Destination storage")}
                     value={workspaceStorageId}
                     disabled={isSaving || isLoadingStorages}
                     onChange={(event) => setWorkspaceStorageId(event.target.value)}
                   >
-                    <option value="">{isLoadingStorages ? t("Loading storages…") : t("Select storage")}</option>
+                    {!workspaceStorageId ? (
+                      <option value="">{isLoadingStorages ? t("Loading storages…") : t("Select storage")}</option>
+                    ) : null}
                     {destinationStorages.map((storage) => (
                       <option key={storage.id} value={storage.id}>
                         {formatReceiveDestinationLabel(storage)}
                       </option>
                     ))}
-                  </select>
+                  </OneSelect>
                 </label>
                 <p>{receiveDestinationHint(destinationStorages)}</p>
               </div>

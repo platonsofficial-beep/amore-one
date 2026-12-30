@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { buildHourOptions, buildMinuteOptions, parseHourMinute } from '../lib/hourMinuteField'
 
+import { OneSelect } from './OneSelect'
 const EMPTY_LABEL = '--'
 
 /**
@@ -44,7 +45,7 @@ export function HourMinuteField({
       role="group"
       aria-label={ariaLabel}
     >
-      <select
+      <OneSelect
         aria-label={`${ariaLabel} hour`}
         value={draft.hour}
         disabled={disabled}
@@ -54,9 +55,9 @@ export function HourMinuteField({
         {hours.map((hour) => (
           <option key={hour} value={hour}>{hour}</option>
         ))}
-      </select>
+      </OneSelect>
       <span className="hour-minute-sep" aria-hidden="true">:</span>
-      <select
+      <OneSelect
         aria-label={`${ariaLabel} minute`}
         value={draft.minute}
         disabled={disabled}
@@ -66,7 +67,7 @@ export function HourMinuteField({
         {minutes.map((minute) => (
           <option key={minute} value={minute}>{minute}</option>
         ))}
-      </select>
+      </OneSelect>
     </div>
   )
 }

@@ -28,6 +28,7 @@ import {
 import { PanelHeader } from './PanelHeader'
 import { t } from '../../i18n/i18n'
 
+import { OneSelect } from '../../components/OneSelect'
 const TABLE_ROTATION_STEP = 45
 
 function InspectorEmptyState() {
@@ -398,7 +399,7 @@ export function BuilderInspector({
 
         <label className="fpb-inspector-field">
           <span>{t("Shape")}</span>
-          <select
+          <OneSelect
             className="fpb-inspector-select"
             value={shape}
             onChange={(event) => updateTable({ shape: event.target.value })}
@@ -409,7 +410,7 @@ export function BuilderInspector({
                 {tableType.label.replace(' Table', '')}
               </option>
             ))}
-          </select>
+          </OneSelect>
         </label>
 
         <div className="fpb-inspector-size-presets" aria-label={t("Table size presets")}>
@@ -554,7 +555,7 @@ export function BuilderInspector({
 
         <label className="fpb-inspector-field">
           <span>{t("Area")}</span>
-          <select
+          <OneSelect
             className="fpb-inspector-select"
             value={floorId}
             onChange={(event) => updateTable({ floorId: event.target.value })}
@@ -563,7 +564,7 @@ export function BuilderInspector({
             {floors.map((floor) => (
               <option key={floor.id} value={floor.id}>{floor.label}</option>
             ))}
-          </select>
+          </OneSelect>
         </label>
       </div>
 

@@ -14,6 +14,7 @@ import {
 import { getLocale, setLocale, t } from '../i18n/i18n'
 import { venueContactLines } from '../lib/venueContact'
 
+import { OneSelect } from '../components/OneSelect'
 function formatDateChip(dateKey, timeZone) {
   const at = new Date(`${dateKey}T12:00:00Z`)
   try {
@@ -405,7 +406,7 @@ export function PublicBookingView({
                   <label>
                     <span>{t('Or choose a time')}</span>
                 <span className="public-booking-phone" data-step="direct-time">
-                  <select
+                  <OneSelect
                     aria-label={t('Arrival time')}
                     value={hourOptions.includes(arrival.slice(0, 2)) ? arrival.slice(0, 2) : (hourOptions[0] || '')}
                     onChange={function chooseHour(event) {
@@ -415,8 +416,8 @@ export function PublicBookingView({
                     }}
                   >
                     {hourOptions.map((label) => <option key={label} value={label}>{label}</option>)}
-                  </select>
-                  <select
+                  </OneSelect>
+                  <OneSelect
                     aria-label={t('Arrival time')}
                     value={minuteOptions.includes(arrival.slice(3, 5)) ? arrival.slice(3, 5) : (minuteOptions[0] || '')}
                     onChange={function chooseMinute(event) {
@@ -425,7 +426,7 @@ export function PublicBookingView({
                     }}
                   >
                     {minuteOptions.map((label) => <option key={label} value={label}>{label}</option>)}
-                  </select>
+                  </OneSelect>
                 </span>
               </label>
                 </>

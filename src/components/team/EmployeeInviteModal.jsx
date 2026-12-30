@@ -3,6 +3,7 @@ import { useEscapeToClose } from '../../lib/useEscapeToClose'
 import { buildInviteUrl, createEmployeeInvite, sendWorkspaceInviteEmail } from '../../services/inviteService'
 import { t } from '../../i18n/i18n'
 
+import { OneSelect } from '../OneSelect'
 const INVITE_ROLE_OPTIONS = [
   { value: 'staff', label: 'Staff' },
   { value: 'host', label: 'Host' },
@@ -202,13 +203,13 @@ export function EmployeeInviteModal({
 
             <label className="form-field full-width">
               <span>{t("Role")}</span>
-              <select value={role} onChange={(event) => setRole(event.target.value)} disabled={isSaving}>
+              <OneSelect value={role} onChange={(event) => setRole(event.target.value)} disabled={isSaving}>
                 {roleOptions.map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
                   </option>
                 ))}
-              </select>
+              </OneSelect>
               <small className="employee-invite-role-hint">
                 {t("Staff can access assigned modules. Managers can invite staff but cannot open workspace settings.")}
               </small>

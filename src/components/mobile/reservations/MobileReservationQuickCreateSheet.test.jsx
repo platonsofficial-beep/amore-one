@@ -129,8 +129,8 @@ describe('MobileReservationQuickCreateSheet table picker integration', () => {
     const seatingSelect = container.querySelector('[data-testid="host-quick-create-seating"]')
     expect(seatingSelect).toBeTruthy()
     expect(seatingSelect?.value).toBe('dinner-2')
-    expect(seatingSelect?.selectedOptions[0]?.textContent).toBe('Dinner 2 · 21:00–23:00')
-    expect(seatingSelect?.selectedOptions[0]?.textContent).not.toContain('Recommended')
+    expect(seatingSelect.textContent).toContain('Dinner 2 · 21:00–23:00')
+    expect(seatingSelect.textContent).not.toContain('Recommended')
 
     unmount()
   })
@@ -337,7 +337,7 @@ describe('MobileReservationQuickCreateSheet guest type', () => {
     const { container, unmount } = renderSheet()
 
     expect(getGuestTypeSelect(container)?.value).toBe('Regular')
-    expect(getGuestTypeSelect(container)?.selectedOptions[0]?.textContent).toBe('Normal')
+    expect(getGuestTypeSelect(container).textContent).toContain('Normal')
 
     unmount()
   })
@@ -373,7 +373,7 @@ describe('MobileReservationQuickCreateSheet reservation purpose', () => {
     const { container, unmount } = renderSheet()
 
     expect(getPurposeSelect(container)?.value).toBe('dinner')
-    expect(getPurposeSelect(container)?.selectedOptions[0]?.textContent).toBe('🍽️ Dinner')
+    expect(getPurposeSelect(container).textContent).toContain('🍽️ Dinner')
 
     unmount()
   })

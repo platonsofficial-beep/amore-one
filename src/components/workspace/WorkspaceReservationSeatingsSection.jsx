@@ -25,6 +25,7 @@ import { usePublishedFloorPlan } from '../../lib/PublishedFloorPlanContext'
 import { t } from '../../i18n/i18n'
 import { translateKnownLabel } from '../../lib/areaLabels'
 
+import { OneSelect } from '../OneSelect'
 function HostDiningTimerSettings() {
   const [policy, setPolicy] = useState(() => readHostDiningTimerDurationPolicy())
 
@@ -336,7 +337,7 @@ export function WorkspaceReservationSeatingsSection({
           </label>
           <label className="form-field">
             <span>{t("Status")}</span>
-            <select
+            <OneSelect
               value={form.isActive ? 'active' : 'inactive'}
               onChange={(event) => onFormChange({
                 ...form,
@@ -345,7 +346,7 @@ export function WorkspaceReservationSeatingsSection({
             >
               <option value="active">{t("Active")}</option>
               <option value="inactive">{t("Inactive")}</option>
-            </select>
+            </OneSelect>
           </label>
         </div>
         </div>
@@ -601,7 +602,7 @@ export function WorkspaceReservationSeatingsSection({
             </label>
             <label className="form-field">
               <span>{t("Status")}</span>
-              <select
+              <OneSelect
                 value={form.isActive ? 'active' : 'inactive'}
                 onChange={(event) => onFormChange({
                   ...form,
@@ -610,7 +611,7 @@ export function WorkspaceReservationSeatingsSection({
               >
                 <option value="active">{t("Active")}</option>
                 <option value="inactive">{t("Inactive")}</option>
-              </select>
+              </OneSelect>
             </label>
           </div>
 

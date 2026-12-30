@@ -10,6 +10,7 @@ import { translateStockPlaceName } from '../../lib/stockLabels'
 import { t } from '../../i18n/i18n'
 import { CreateWorkspaceStorageDialog } from './CreateWorkspaceStorageDialog'
 
+import { OneSelect } from '../OneSelect'
 function buildFallbackOptions() {
   return STOCK_LOCATIONS.map((location) => ({ value: location, label: location }))
 }
@@ -187,7 +188,7 @@ export function WorkspaceStorageSelector({
           </button>
         </div>
       ) : (
-        <select
+        <OneSelect
           id={id}
           className={className}
           value={value}
@@ -204,7 +205,7 @@ export function WorkspaceStorageSelector({
             </option>
           ))}
           <option value={STOCK_CREATE_STORAGE_OPTION_VALUE}>{t('+ Create storage...')}</option>
-        </select>
+        </OneSelect>
       )}
 
       {isCreateOpen ? (

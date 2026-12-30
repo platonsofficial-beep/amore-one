@@ -37,8 +37,8 @@ describe('WorkspaceReservationSeatingsSection auto-close', () => {
     expect(container.textContent).toContain('Europe/Nicosia')
     // 24-hour field, never a native time input ("5:00 AM" on iOS).
     expect(container.querySelector('input[type="time"]')).toBeNull()
-    const hour = container.querySelector('select[aria-label="Cutoff time hour"]')
-    const minute = container.querySelector('select[aria-label="Cutoff time minute"]')
+    const hour = container.querySelector('button[aria-label="Cutoff time hour"]')
+    const minute = container.querySelector('button[aria-label="Cutoff time minute"]')
     expect(hour?.value).toBe('05')
     expect(minute?.value).toBe('00')
 

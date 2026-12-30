@@ -7326,6 +7326,7 @@
   font-weight: 600;
 }
 
+.mobile-host-form-field .one-select-trigger,
 .mobile-host-form-field input,
 .mobile-host-form-field textarea,
 .mobile-host-form-field select {
@@ -7794,6 +7795,7 @@
   font-size: 0.7rem;
 }
 
+.mobile-host-reservation-edit-body .host-reservation-edit-field .one-select-trigger,
 .mobile-host-reservation-edit-body .host-reservation-edit-field input,
 .mobile-host-reservation-edit-body .host-reservation-edit-field select,
 .mobile-host-reservation-edit-body .host-reservation-edit-field textarea,
@@ -8490,6 +8492,7 @@ html[data-one-debug-scroll='1'] .floor-plan-viewport.is-host-viewport {
   );
 }
 
+.app-shell.is-host-station-shell .mobile-host-form-field .one-select-trigger,
 .app-shell.is-host-station-shell .mobile-host-form-field input,
 .app-shell.is-host-station-shell .mobile-host-form-field textarea,
 .app-shell.is-host-station-shell .mobile-host-form-field select {
@@ -10040,7 +10043,7 @@ body:not(:has(.inventory-count-session)) :is(
   padding: 0 4px 8px;
 }
 
-.manager-portrait-shift-editor .hour-minute-field select {
+.manager-portrait-shift-editor .hour-minute-field .one-select-trigger, .manager-portrait-shift-editor .hour-minute-field select {
   min-height: 44px;
 }
 

@@ -71,6 +71,7 @@ import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 import { translateStockCatalogTerm, translateStockPlaceName } from '../../lib/stockLabels'
 import { formatInventoryUnitLabel } from '../../lib/inventoryUnitDisplay'
 
+import { OneSelect } from '../OneSelect'
 /**
  * @returns {string}
  */
@@ -1525,7 +1526,7 @@ export function InventoryImportWizardShell({
                             </span>
                           </td>
                           <td>
-                            <select
+                            <OneSelect
                               className="inventory-import-column-map-select"
                               aria-label={t('ONE field for {{name}}', { name: sourceDisplay })}
                               data-column-index={header.columnIndex}
@@ -1539,7 +1540,7 @@ export function InventoryImportWizardShell({
                                   {t(option.label)}
                                 </option>
                               ))}
-                            </select>
+                            </OneSelect>
                           </td>
                           <td>
                             <span

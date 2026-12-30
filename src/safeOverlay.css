@@ -270,6 +270,8 @@ body::before {
 }
 
 @media (hover: none) and (pointer: coarse) {
+  .chat-field .one-select-trigger,
+  .employee-modal .one-select-trigger,
   .chat-composer textarea,
   .chat-search input,
   .chat-field input,
@@ -575,6 +577,7 @@ body {
 }
 
 @media (hover: none), (pointer: coarse), (max-height: 520px), (max-width: 500px) {
+  .one-select-trigger,
   input,
   select,
   textarea {
@@ -1155,6 +1158,8 @@ body {
   box-shadow: none;
 }
 
+.operations-form-modal .one-select-trigger,
+.operations-checklist-editor-page .one-select-trigger,
 .operations-form-modal select,
 .operations-checklist-editor-page select {
   box-sizing: border-box;
@@ -1169,6 +1174,8 @@ body {
   border: 1px solid rgba(169, 192, 214, 0.16);
 }
 
+.operations-form-modal .one-select-trigger:focus,
+.operations-checklist-editor-page .one-select-trigger:focus,
 .operations-form-modal select:focus,
 .operations-checklist-editor-page select:focus {
   border-color: rgb(212, 175, 55);

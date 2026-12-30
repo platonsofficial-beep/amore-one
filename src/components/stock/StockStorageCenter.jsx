@@ -33,6 +33,7 @@ import { StockStorageDetailWorkspace } from './StockStorageDetailWorkspace'
 import { t } from '../../i18n/i18n'
 import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 
+import { OneSelect } from '../OneSelect'
 const defaultDepartmentActions = {
   createDepartment: createWorkspaceDepartment,
   renameDepartment: renameWorkspaceDepartment,
@@ -170,7 +171,7 @@ function StorageSummaryCard({
           <>
           <label className="stock-storage-department-field">
             <span>{t("Department")}</span>
-            <select
+            <OneSelect
               className="stock-storage-department-select"
               data-action="assign-department"
               aria-label={t('Department for {{place}}', { place: translateStockPlaceName(storage.name || storage.locationKey) || t('storage') })}
@@ -184,7 +185,7 @@ function StorageSummaryCard({
                   {department.active === false ? t('{{name}} · archived', { name: department.name }) : department.name}
                 </option>
               ))}
-            </select>
+            </OneSelect>
           </label>
           <div className="stock-storage-role-chips" role="group" aria-label={t('Roles for {{place}}', { place: translateStockPlaceName(storage.name || storage.locationKey) || t('storage') })}>
             <button

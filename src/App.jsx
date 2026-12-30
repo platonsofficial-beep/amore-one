@@ -815,6 +815,7 @@ import {
   readPersistedMobileWeekStart,
 } from './lib/mobileNavigationPersistence'
 import { resolveHostInitialLanding } from './lib/mobileHostReservationUtils'
+import { OneSelect } from './components/OneSelect'
 import {
   canOpenStaffHostPersonalView,
   isStaffHostPersonalView,
@@ -6194,24 +6195,24 @@ function ScheduleView({
                 </label>
                 <label className="schedule-filter-field">
                   <span className="schedule-filter-label">{t("Department")}</span>
-                  <select value={filters.department} onChange={(event) => setFilters((current) => ({ ...current, department: event.target.value }))}>
+                  <OneSelect value={filters.department} onChange={(event) => setFilters((current) => ({ ...current, department: event.target.value }))}>
                     <option value="All">{t("All departments")}</option>
                     <option value="Bar">{t("Bar")}</option>
                     <option value="Service">{t("Service")}</option>
                     <option value="Host">{t("Host")}</option>
                     <option value="Kitchen">{t("Kitchen")}</option>
                     <option value="Management">{t("Management")}</option>
-                  </select>
+                  </OneSelect>
                 </label>
                 <label className="schedule-filter-field">
                   <span className="schedule-filter-label">{t("Position")}</span>
-                  <select value={filters.position} onChange={(event) => setFilters((current) => ({ ...current, position: event.target.value }))}>
+                  <OneSelect value={filters.position} onChange={(event) => setFilters((current) => ({ ...current, position: event.target.value }))}>
                     {positionFilterOptions.map((option) => (
                       <option key={`schedule-position-filter-${option}`} value={option}>
                         {option === 'All' ? t("All positions") : translateKnownLabel(option)}
                       </option>
                     ))}
-                  </select>
+                  </OneSelect>
                 </label>
                 <label className="schedule-filter-toggle">
                   <input
@@ -6900,12 +6901,12 @@ function ScheduleView({
         <div className="weekly-template-toolbar">
           <label className="form-field weekly-template-selector">
             <span>{t("Load Saved Week")}</span>
-            <select value={selectedWeeklyTemplateId} onChange={(event) => setSelectedWeeklyTemplateId(event.target.value)}>
+            <OneSelect value={selectedWeeklyTemplateId} onChange={(event) => setSelectedWeeklyTemplateId(event.target.value)}>
               <option value="">{t("Choose a saved weekly schedule")}</option>
               {weeklyTemplates.map((template) => (
                 <option key={`weekly-template-${template.id}`} value={String(template.id)}>{formatScheduleShiftDisplayName(template.name)}</option>
               ))}
-            </select>
+            </OneSelect>
           </label>
 
           <p className="schedule-saved-weeks-hint">{t('Use More ▾ in the toolbar for Save as weekly template, Load, Rename, Delete, Auto Fill, and Clear Week.')}</p>
@@ -7321,7 +7322,7 @@ function ScheduleView({
 
             <label className="form-field">
               <span>{t("Copy to")}</span>
-              <select
+              <OneSelect
                 value={copyDayTargetKey}
                 onChange={(event) => setCopyDayTargetKey(event.target.value)}
               >
@@ -7335,7 +7336,7 @@ function ScheduleView({
                     ))}
                   </optgroup>
                 ))}
-              </select>
+              </OneSelect>
             </label>
 
             {copyDayTargetShiftCount > 0 ? (
@@ -7718,7 +7719,7 @@ function ScheduleView({
 
                   <label className="form-field">
                     <span>{t("Area")}</span>
-                    <select
+                    <OneSelect
                       className={assignmentFieldErrors.area ? 'field-invalid' : ''}
                       value={assignmentDraft.area}
                       onChange={(event) => {
@@ -7733,7 +7734,7 @@ function ScheduleView({
                       {scheduleAreaOptions.filter((option) => option !== 'Other').map((option) => (
                         <option key={`assignment-area-${option}`} value={option}>{translateKnownLabel(option)}</option>
                       ))}
-                    </select>
+                    </OneSelect>
                     {assignmentFieldErrors.area ? <small className="field-helper-error">{t("Area is required.")}</small> : null}
                   </label>
 
@@ -7772,7 +7773,7 @@ function ScheduleView({
                 </label>
                 <label className="schedule-filter-field">
                   <span className="schedule-filter-label">{t("Department")}</span>
-                  <select
+                  <OneSelect
                     aria-label={t("Department")}
                     value={assignmentDepartment}
                     onChange={(event) => setAssignmentDepartment(event.target.value)}
@@ -7783,11 +7784,11 @@ function ScheduleView({
                     <option value="Host">{t("Host")}</option>
                     <option value="Kitchen">{t("Kitchen")}</option>
                     <option value="Management">{t("Management")}</option>
-                  </select>
+                  </OneSelect>
                 </label>
                 <label className="schedule-filter-field">
                   <span className="schedule-filter-label">{t("Position")}</span>
-                  <select
+                  <OneSelect
                     aria-label={t("Position")}
                     value={assignmentPosition}
                     onChange={(event) => setAssignmentPosition(event.target.value)}
@@ -7797,7 +7798,7 @@ function ScheduleView({
                         {option === 'All' ? t("All positions") : translateKnownLabel(option)}
                       </option>
                     ))}
-                  </select>
+                  </OneSelect>
                 </label>
               </div>
 
@@ -10392,7 +10393,7 @@ function FloorPlanAreaSwitcher({ zones, activeZoneId, onChange }) {
 
       <label className="floor-plan-area-select">
         <span className="sr-only">{t("Restaurant area")}</span>
-        <select
+        <OneSelect
           className="floor-plan-area-select-input"
           value={activeZoneId}
           onChange={(event) => onChange(event.target.value)}
@@ -10400,7 +10401,7 @@ function FloorPlanAreaSwitcher({ zones, activeZoneId, onChange }) {
           {zones.map((zone) => (
             <option key={zone.id} value={zone.id}>{zone.label}</option>
           ))}
-        </select>
+        </OneSelect>
         <span className="floor-plan-area-select-chevron" aria-hidden="true">▾</span>
       </label>
 
@@ -14641,7 +14642,7 @@ function HostReservationListControls({
       <div className="host-reservation-list-toolbar">
         <label className="host-reservation-list-sort">
           <span>{t("Sort")}</span>
-          <select
+          <OneSelect
             value={listSort}
             onChange={(event) => onListSortChange(event.target.value)}
             aria-label={t("Sort reservations")}
@@ -14649,7 +14650,7 @@ function HostReservationListControls({
             {HOST_LIST_SORTS.map((sort) => (
               <option key={sort.id} value={sort.id}>{sort.label}</option>
             ))}
-          </select>
+          </OneSelect>
         </label>
         {hasHourSlots ? (
           <button
@@ -28726,7 +28727,7 @@ function App() {
                 <div className="form-grid schedule-shift-form-grid">
                   <label className="form-field">
                     <span>{t("Employee")}</span>
-                    <select
+                    <OneSelect
                       value={formData.employee_id}
                       onChange={(event) => {
                         const nextEmployeeId = event.target.value
@@ -28751,7 +28752,7 @@ function App() {
                           {employee.full_name || employee.name}
                         </option>
                       ))}
-                    </select>
+                    </OneSelect>
                   </label>
                   <label className="form-field">
                     <span>{t("Date")}</span>
@@ -28760,7 +28761,7 @@ function App() {
                   <div className="template-field-row schedule-shift-template-row">
                     <label className="form-field">
                       <span>{t("Template")}</span>
-                      <select value={formData.shift_template} onChange={(event) => handleSelectShiftTemplate(event.target.value)}>
+                      <OneSelect value={formData.shift_template} onChange={(event) => handleSelectShiftTemplate(event.target.value)}>
                         <option value="custom">{t("Custom")}</option>
                         {shiftTemplates.length === 0 ? (
                           <option value="" disabled>{t("No custom templates yet")}</option>
@@ -28768,7 +28769,7 @@ function App() {
                         {shiftTemplates.map((template) => (
                           <option key={template.id} value={template.id}>{formatScheduleShiftDisplayName(template.name)}</option>
                         ))}
-                      </select>
+                      </OneSelect>
                     </label>
                     <button type="button" className="ghost-btn schedule-shift-manage-templates-btn" onClick={handleOpenTemplateModal}>{t("Templates")}</button>
                   </div>
@@ -28804,20 +28805,20 @@ function App() {
                   </div>
                   <label className="form-field">
                     <span>{t("Position")}</span>
-                    <select value={formData.role} onChange={(event) => setFormData((current) => ({ ...current, role: event.target.value }))}>
+                    <OneSelect value={formData.role} onChange={(event) => setFormData((current) => ({ ...current, role: event.target.value }))}>
                       <option value="">{t("Select position")}</option>
                       {selectedShiftEmployeePositionOptions.map((name) => (
                         <option key={`shift-role-${name}`} value={name}>{translateKnownLabel(name)}</option>
                       ))}
-                    </select>
+                    </OneSelect>
                   </label>
                   <label className="form-field">
                     <span>{t("Area")}</span>
-                    <select value={formData.area_option} onChange={(event) => setFormData((current) => ({ ...current, area_option: event.target.value }))}>
+                    <OneSelect value={formData.area_option} onChange={(event) => setFormData((current) => ({ ...current, area_option: event.target.value }))}>
                       {scheduleAreaOptions.map((option) => (
                         <option key={option} value={option}>{translateKnownLabel(option)}</option>
                       ))}
-                    </select>
+                    </OneSelect>
                   </label>
                   {formData.area_option === 'Other' ? (
                     <label className="form-field full-width">
@@ -28831,12 +28832,12 @@ function App() {
                   ) : null}
                   <label className="form-field full-width">
                     <span>{t("Status")}</span>
-                    <select value={formData.status} onChange={(event) => setFormData((current) => ({ ...current, status: event.target.value }))}>
+                    <OneSelect value={formData.status} onChange={(event) => setFormData((current) => ({ ...current, status: event.target.value }))}>
                       <option value="Scheduled">{t("Scheduled")}</option>
                       <option value="Confirmed">{t("Confirmed")}</option>
                       <option value="Pending">{t("Pending")}</option>
                       <option value="Completed">{t("Completed")}</option>
-                    </select>
+                    </OneSelect>
                   </label>
                 </div>
 
@@ -29101,11 +29102,11 @@ function App() {
                   </label>
                   <label className="form-field">
                     <span>{t("Status")}</span>
-                    <select value={reservationForm.status} onChange={(event) => setReservationForm((current) => ({ ...current, status: event.target.value }))}>
+                    <OneSelect value={reservationForm.status} onChange={(event) => setReservationForm((current) => ({ ...current, status: event.target.value }))}>
                       {HOST_RESERVATION_STATUS_OPTIONS.map((option) => (
                         <option key={option.value} value={option.value}>{option.label}</option>
                       ))}
-                    </select>
+                    </OneSelect>
                   </label>
                 </div>
 

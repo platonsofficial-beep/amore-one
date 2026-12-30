@@ -6,6 +6,7 @@ import { useSettingsEditorScroll } from '../../lib/settingsEditorScroll'
 import { WorkspaceSaveNotice } from './WorkspaceSaveNotice'
 import { buildVenueDepartmentNames, canonicalVenueDepartment } from '../../lib/venueDepartments'
 import { translateKnownLabel } from '../../lib/areaLabels'
+import { OneSelect } from '../OneSelect'
 const CUSTOM_DEPARTMENT_OPTION = '__custom_department__'
 
 export function WorkspacePositionsSection({
@@ -80,7 +81,7 @@ export function WorkspacePositionsSection({
             </label>
             <label className="form-field">
               <span>{t("Department")}</span>
-              <select
+              <OneSelect
                 value={selectValue}
                 onChange={(event) => {
                   if (event.target.value === CUSTOM_DEPARTMENT_OPTION) {
@@ -96,7 +97,7 @@ export function WorkspacePositionsSection({
                   <option key={department} value={department}>{t(department)}</option>
                 ))}
                 <option value={CUSTOM_DEPARTMENT_OPTION}>+ {t("Custom department")}</option>
-              </select>
+              </OneSelect>
             </label>
             {currentIsCustom ? (
               <label className="form-field">

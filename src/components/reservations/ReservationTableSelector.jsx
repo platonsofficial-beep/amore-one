@@ -20,6 +20,7 @@ import {
 } from '../../lib/reservationTableOptions'
 import { t } from '../../i18n/i18n'
 
+import { OneSelect } from '../OneSelect'
 export function ReservationTableSelector({
   layout: layoutProp,
   reservations = [],
@@ -129,7 +130,7 @@ export function ReservationTableSelector({
     <div className="reservation-table-selector">
       <label className="host-reservation-edit-field">
         <span>{t("Area")}</span>
-        <select
+        <OneSelect
           value={selectedAreaId}
           onChange={(event) => onAreaChange(event.target.value)}
         >
@@ -138,7 +139,7 @@ export function ReservationTableSelector({
               {tableCount === 0 ? `${zone.label} — no tables yet` : zone.label}
             </option>
           ))}
-        </select>
+        </OneSelect>
       </label>
 
       {selectedAreaHasNoTables ? (

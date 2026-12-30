@@ -28,6 +28,7 @@ import { t, liveLabels } from '../../i18n/i18n'
 import { translateStockCatalogTerm } from '../../lib/stockLabels'
 import { formatInventoryUnitLabel } from '../../lib/inventoryUnitDisplay'
 
+import { OneSelect } from '../OneSelect'
 /**
  * @typedef {{
  *   productName: string,
@@ -596,7 +597,7 @@ export function InventoryNewProductReview({
 
                       <label className="inventory-new-product-review-field">
                         <span>{t("Category")}</span>
-                        <select
+                        <OneSelect
                           value={merged.category}
                           disabled={merged.skipped}
                           aria-invalid={validation.errors.category ? 'true' : undefined}
@@ -612,7 +613,7 @@ export function InventoryNewProductReview({
                               {translateStockCatalogTerm(category)}
                             </option>
                           ))}
-                        </select>
+                        </OneSelect>
                         {validation.errors.category ? (
                           <span className="inventory-new-product-review-error" role="alert">
                             {t(validation.errors.category)}
@@ -622,7 +623,7 @@ export function InventoryNewProductReview({
 
                       <label className="inventory-new-product-review-field">
                         <span>{t("Unit")}</span>
-                        <select
+                        <OneSelect
                           value={merged.unit ?? ''}
                           disabled={merged.skipped}
                           aria-invalid={validation.errors.unit ? 'true' : undefined}
@@ -638,7 +639,7 @@ export function InventoryNewProductReview({
                               {formatInventoryUnitLabel(unit)}
                             </option>
                           ))}
-                        </select>
+                        </OneSelect>
                         {showingSuggested ? (
                           <span className="inventory-new-product-review-hint">
                             {t("Suggested from product name")}
@@ -653,7 +654,7 @@ export function InventoryNewProductReview({
 
                       <label className="inventory-new-product-review-field">
                         <span>{t("Supplier")}</span>
-                        <select
+                        <OneSelect
                           value={merged.supplier ?? ''}
                           disabled={merged.skipped}
                           aria-label={t("Supplier")}
@@ -677,7 +678,7 @@ export function InventoryNewProductReview({
                               {option.label}
                             </option>
                           ))}
-                        </select>
+                        </OneSelect>
                       </label>
                     </div>
 
@@ -793,7 +794,7 @@ export function InventoryNewProductReview({
 
               {bulkPanel === 'unit' ? (
                 <div className="inventory-new-product-bulk-panel">
-                  <select
+                  <OneSelect
                     aria-label={t("Bulk assign unit")}
                     defaultValue=""
                     onChange={(event) => {
@@ -810,13 +811,13 @@ export function InventoryNewProductReview({
                     {INVENTORY_NEW_PRODUCT_UNITS.map((unit) => (
                       <option key={unit} value={unit}>{formatInventoryUnitLabel(unit)}</option>
                     ))}
-                  </select>
+                  </OneSelect>
                 </div>
               ) : null}
 
               {bulkPanel === 'category' ? (
                 <div className="inventory-new-product-bulk-panel">
-                  <select
+                  <OneSelect
                     aria-label={t("Bulk assign category")}
                     defaultValue=""
                     onChange={(event) => {
@@ -833,13 +834,13 @@ export function InventoryNewProductReview({
                     {sharedCategories.map((category) => (
                       <option key={category} value={category}>{translateStockCatalogTerm(category)}</option>
                     ))}
-                  </select>
+                  </OneSelect>
                 </div>
               ) : null}
 
               {bulkPanel === 'supplier' ? (
                 <div className="inventory-new-product-bulk-panel">
-                  <select
+                  <OneSelect
                     aria-label={t("Bulk assign supplier")}
                     defaultValue=""
                     onChange={(event) => {
@@ -865,7 +866,7 @@ export function InventoryNewProductReview({
                       .map((option) => (
                         <option key={option.value} value={option.value}>{option.label}</option>
                       ))}
-                  </select>
+                  </OneSelect>
                 </div>
               ) : null}
             </div>

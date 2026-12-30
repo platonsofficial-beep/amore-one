@@ -158,9 +158,9 @@ describe('StockOrderDetailDrawer inactive draft products (P8.16.15)', () => {
       replaceToggle.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })
 
-    const select = container.querySelector('select[aria-label="Replace KETEL ONE"]')
+    const select = container.querySelector('button[aria-label="Replace KETEL ONE"]')
     expect(select).toBeTruthy()
-    expect(Array.from(select.options).map((option) => option.value)).toEqual(['', 'bel'])
+    expect(Array.from(select.nextElementSibling.options).map((option) => option.value)).toEqual(['', 'bel'])
 
     act(() => {
       select.value = 'bel'

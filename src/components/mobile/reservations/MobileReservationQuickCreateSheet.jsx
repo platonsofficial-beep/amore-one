@@ -33,6 +33,7 @@ import { seatingHoursPanelKind } from '../../../lib/hostLoadRecovery'
 import { buildQuickCreateEditHydration } from './hostQuickCreateEditHydration'
 import { t } from '../../../i18n/i18n'
 
+import { OneSelect } from '../../OneSelect'
 const EDIT_RESERVATION_STATUSES = HOST_RESERVATION_STATUSES.map((entry) => entry.id)
 
 function HostReservationQuickCreateFields({
@@ -292,7 +293,7 @@ function HostReservationQuickCreateFields({
         <label className="mobile-host-form-field" hidden={walkInShort && activeSeatings.length > 0}>
           <span>{t("Seating")}</span>
           {seatingHoursKind === 'list' ? (
-            <select
+            <OneSelect
               value={form.seatingId ?? ''}
               onChange={(event) => updateForm({
                 seatingId: event.target.value || null,
@@ -305,7 +306,7 @@ function HostReservationQuickCreateFields({
                   {formatHostQuickCreateSeatingOptionLabel(seating)}
                 </option>
               ))}
-            </select>
+            </OneSelect>
           ) : (
             <SeatingHoursFallback
               kind={seatingHoursKind}
@@ -317,7 +318,7 @@ function HostReservationQuickCreateFields({
 
         <label className="mobile-host-form-field">
           <span>{t("Area")}</span>
-          <select
+          <OneSelect
             value={form.seatingAreaId}
             onChange={(event) => updateForm({ seatingAreaId: event.target.value })}
             disabled={zones.length === 0}
@@ -329,7 +330,7 @@ function HostReservationQuickCreateFields({
                 {tableCount === 0 ? `${zone.label} — no tables yet` : zone.label}
               </option>
             ))}
-          </select>
+          </OneSelect>
         </label>
       </div>
       {selectedAreaHasNoTables ? (
@@ -351,7 +352,7 @@ function HostReservationQuickCreateFields({
       <div className="mobile-host-form-row" hidden={walkInShort}>
         <label className="mobile-host-form-field">
           <span>{t("Reservation Type")}</span>
-          <select
+          <OneSelect
             value={form.reservationPurpose ?? 'dinner'}
             onChange={(event) => updateForm({ reservationPurpose: event.target.value })}
             data-testid="host-quick-create-purpose"
@@ -359,12 +360,12 @@ function HostReservationQuickCreateFields({
             {RESERVATION_PURPOSE_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>{t(option.label)}</option>
             ))}
-          </select>
+          </OneSelect>
         </label>
 
         <label className="mobile-host-form-field">
           <span>{t("Guest Type")}</span>
-          <select
+          <OneSelect
             value={form.customerType ?? 'Regular'}
             onChange={(event) => updateForm({ customerType: event.target.value })}
             data-testid="host-quick-create-customer-type"
@@ -372,13 +373,13 @@ function HostReservationQuickCreateFields({
             {GUEST_TYPE_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>{t(option.label)}</option>
             ))}
-          </select>
+          </OneSelect>
         </label>
 
         {mode === 'edit' ? (
           <label className="mobile-host-form-field">
             <span>{t("Status")}</span>
-            <select
+            <OneSelect
               value={form.status ?? 'Pending'}
               onChange={(event) => updateForm({ status: event.target.value })}
               data-testid="host-quick-create-status"
@@ -386,7 +387,7 @@ function HostReservationQuickCreateFields({
               {EDIT_RESERVATION_STATUSES.map((status) => (
                 <option key={status} value={status}>{t(getHostStatusMeta(status).label)}</option>
               ))}
-            </select>
+            </OneSelect>
           </label>
         ) : null}
       </div>

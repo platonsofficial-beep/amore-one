@@ -83,10 +83,14 @@ describe('StockOrderDetailDrawer receive destination', () => {
 
     await flush()
 
-    const select = container.querySelector('select[aria-label="Destination storage"]')
-    expect(select?.value).toBe('cellar')
-    expect(Array.from(select.options).map((option) => option.textContent)).toEqual([
-      'Select storage',
+    // Preselected destination, shown on the ONE picker trigger (no native
+    // select, no empty "Select storage" option once a default exists).
+    const trigger = container.querySelector('button[aria-label="Destination storage"]')
+    expect(trigger?.textContent).toContain('Cellar · Supply')
+    expect(trigger?.dataset.oneSelectValue).toBe('cellar')
+    const backing = container.querySelector('select.one-select-backing')
+    expect(backing?.value).toBe('cellar')
+    expect(Array.from(backing.options).map((option) => option.textContent)).toEqual([
       'Back bar',
       'Cellar · Supply',
     ])

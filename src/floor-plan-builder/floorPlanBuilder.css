@@ -1553,6 +1553,7 @@
   cursor: default;
 }
 
+.fpb-inspector.is-readonly .fpb-inspector-field .one-select-trigger,
 .fpb-inspector.is-readonly .fpb-inspector-field input,
 .fpb-inspector.is-readonly .fpb-inspector-field select,
 .fpb-inspector.is-readonly .fpb-inspector-field textarea,

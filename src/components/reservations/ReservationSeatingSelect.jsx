@@ -7,6 +7,7 @@ import {
 } from '../../lib/reservationSeatings'
 import { t } from '../../i18n/i18n'
 
+import { OneSelect } from '../OneSelect'
 export function ReservationSeatingSelect({
   seatings = [],
   dateKey,
@@ -42,7 +43,7 @@ export function ReservationSeatingSelect({
   return (
     <label className={className}>
       <span>{t("Seating")}</span>
-      <select value={selectedValue} onChange={handleChange} required={required}>
+      <OneSelect value={selectedValue} onChange={handleChange} required={required}>
         <option value="" disabled={required}>{t("Select seating")}</option>
         {activeSeatings.map((seating) => (
           <option key={seating.id} value={seating.id}>
@@ -50,7 +51,7 @@ export function ReservationSeatingSelect({
           </option>
         ))}
         <option value={CUSTOM_SEATING_VALUE}>{t("Custom time")}</option>
-      </select>
+      </OneSelect>
       {selectedValue === CUSTOM_SEATING_VALUE ? (
         <small className="reservation-seating-select-hint">{t("Choose a custom exact time below.")}</small>
       ) : (

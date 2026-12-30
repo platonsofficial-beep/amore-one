@@ -163,8 +163,12 @@ describe('InventoryImportWizardShell', () => {
 
   function setSelectValue(select, value) {
     act(() => {
-      const descriptor = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value')
-      descriptor?.set?.call(select, value)
+      if (select.tagName === 'SELECT') {
+        const descriptor = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value')
+        descriptor?.set?.call(select, value)
+      } else {
+        select.value = value
+      }
       select.dispatchEvent(new Event('change', { bubbles: true }))
     })
   }
@@ -1474,7 +1478,7 @@ describe('InventoryImportWizardShell', () => {
       await Promise.resolve()
     })
     expect(listWorkspaceStoragesMock).toHaveBeenCalledWith('ws-ops')
-    expect(Array.from(fallbackSelect.options).map((option) => option.value))
+    expect(Array.from(fallbackSelect.nextElementSibling.options).map((option) => option.value))
       .toEqual([
         '',
         'Main Storage',

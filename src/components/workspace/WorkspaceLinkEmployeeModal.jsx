@@ -2,6 +2,7 @@ import { useEscapeToClose } from '../../lib/useEscapeToClose'
 import { t } from '../../i18n/i18n'
 import { translateKnownLabel } from '../../lib/areaLabels'
 
+import { OneSelect } from '../OneSelect'
 function resolveEmployeeLabel(employee) {
   const name = `${employee?.name ?? employee?.fullName ?? ''}`.trim() || t("Unnamed employee")
   const position = `${employee?.primaryPosition ?? employee?.position ?? ''}`.trim()
@@ -48,7 +49,7 @@ export function WorkspaceLinkEmployeeModal({
 
           <label className="form-field full-width">
             <span>{t("Employee")}</span>
-            <select
+            <OneSelect
               value={selectedEmployeeId}
               onChange={(event) => onSelectEmployeeId?.(event.target.value)}
               disabled={isSaving || sortedEmployees.length === 0}
@@ -61,7 +62,7 @@ export function WorkspaceLinkEmployeeModal({
                   {resolveEmployeeLabel(employee)}
                 </option>
               ))}
-            </select>
+            </OneSelect>
           </label>
 
           {errorMessage ? (

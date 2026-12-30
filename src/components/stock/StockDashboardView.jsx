@@ -68,6 +68,7 @@ import { t } from '../../i18n/i18n'
 import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 import { translateStockCatalogLine, translateStockCatalogTerm, translateStockPlaceName } from '../../lib/stockLabels'
 
+import { OneSelect } from '../OneSelect'
 function StockLayoutModeIcon({ icon }) {
   if (icon === 'grid') {
     return (
@@ -942,24 +943,24 @@ function StockBulkFieldModal({
           {field === 'category' ? (
             <label>
               {t("Category")}
-              <select value={value} onChange={(event) => setValue(event.target.value)} required>
+              <OneSelect value={value} onChange={(event) => setValue(event.target.value)} required>
                 <option value="">{t("Select category")}</option>
                 {STOCK_CATEGORIES.map((category) => (
                   <option key={category} value={category}>{translateStockCatalogTerm(category)}</option>
                 ))}
-              </select>
+              </OneSelect>
             </label>
           ) : null}
 
           {field === 'itemType' ? (
             <label>
               {t("Type")}
-              <select value={value} onChange={(event) => setValue(event.target.value)} required>
+              <OneSelect value={value} onChange={(event) => setValue(event.target.value)} required>
                 <option value="">{t("Select type")}</option>
                 {typeOptions.map((type) => (
                   <option key={type} value={type}>{type}</option>
                 ))}
-              </select>
+              </OneSelect>
             </label>
           ) : null}
 

@@ -300,11 +300,11 @@ describe('draft inactive line helpers (P8.16.15)', () => {
     expect(formatReceiveDestinationLabel(storages[0])).toBe('Back bar')
   })
 
-  it('leaves the destination blank when more than one supply storage can receive', () => {
+  it('preselects the first supply storage when several can receive', () => {
     expect(pickDefaultReceiveStorageId([
       { id: 'dry', name: 'Dry', isSupply: true },
       { id: 'cold', name: 'Cold', is_supply: true },
-    ])).toBe('')
+    ])).toBe('dry')
   })
 
   it('keeps the single-storage default when no supply storage is marked', () => {

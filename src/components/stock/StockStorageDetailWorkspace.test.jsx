@@ -503,7 +503,7 @@ describe('StockStorageDetailWorkspace — actions + Fast Count launch', () => {
       .toContain('Locked')
 
     const select = container.querySelector('[data-testid="stock-transfer-destination-select"]')
-    const options = [...select.querySelectorAll('option')].filter((option) => option.value)
+    const options = [...select.nextElementSibling.querySelectorAll('option')].filter((option) => option.value)
     const optionValues = options.map((option) => option.value)
     const optionLabels = options.map((option) => option.textContent)
     expect(optionValues).toContain('stor-bar')

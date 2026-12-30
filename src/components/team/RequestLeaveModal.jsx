@@ -7,6 +7,7 @@ import { LeaveHistoryPanel } from './LeaveHistoryPanel'
 import { LocaleDateField } from '../LocaleDateField'
 import { t } from '../../i18n/i18n'
 
+import { OneSelect } from '../OneSelect'
 const LEAVE_TYPE_LABELS = {
   vacation: 'Vacation',
   sick: 'Sick',
@@ -199,7 +200,7 @@ export function RequestLeaveModal({
 
             <label className="form-field full-width">
               <span>{t("Leave Type")}</span>
-              <select
+              <OneSelect
                 value={leaveType}
                 onChange={(event) => setLeaveType(event.target.value)}
                 disabled={isSubmitting || Boolean(successMessage)}
@@ -211,7 +212,7 @@ export function RequestLeaveModal({
                     {leaveTypeLabel(type)}
                   </option>
                 ))}
-              </select>
+              </OneSelect>
               {fieldErrors.leaveType ? (
                 <span className="request-leave-field-error" role="alert">{fieldErrors.leaveType}</span>
               ) : null}
