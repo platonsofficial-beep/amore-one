@@ -290,6 +290,7 @@ export function reservationWizardFocus(facts = {}) {
       openFloor: false,
       target: 'setup.add-seating',
       fallbackTarget: 'settings.reservations',
+      actionKey: 'Add your seatings',
     }
   }
   const floor = floorSetupDone(facts.floor)
@@ -299,6 +300,7 @@ export function reservationWizardFocus(facts = {}) {
       openFloor: true,
       target: 'setup.create-area',
       fallbackTarget: 'reservations.edit-layout',
+      actionKey: 'Draw your floor',
     }
   }
   if (!floor['floor-tables']) {
@@ -307,6 +309,7 @@ export function reservationWizardFocus(facts = {}) {
       openFloor: true,
       target: 'setup.add-table',
       fallbackTarget: 'reservations.edit-layout',
+      actionKey: 'Draw your floor',
     }
   }
   if (!floor['floor-publish']) {
@@ -315,6 +318,7 @@ export function reservationWizardFocus(facts = {}) {
       openFloor: true,
       target: 'setup.publish-layout',
       fallbackTarget: 'reservations.edit-layout',
+      actionKey: 'Draw your floor',
     }
   }
   return {
@@ -323,6 +327,7 @@ export function reservationWizardFocus(facts = {}) {
     openFloor: false,
     target: 'setup.online',
     fallbackTarget: 'settings.reservations',
+    actionKey: 'Online booking link',
   }
 }
 
@@ -417,6 +422,11 @@ export function withSetupDone(steps, facts = {}, visitedStepIds = []) {
       next.openFloor = focus.openFloor
       next.target = focus.target
       next.fallbackTarget = focus.fallbackTarget
+      // Direct button in the guide card for the sub-task that is next:
+      // after the seatings are saved the card says "draw your floor"
+      // while the owner is still in Settings, with no way straight
+      // there (Platon 2026-12-30).
+      next.actionKey = focus.actionKey
     }
     return next
   })

@@ -66,6 +66,13 @@ describe('chrome scroll visibility', () => {
     expect(guideCss).not.toMatch(/is-mobile-expanded \.schedule-workspace\.is-compact-landscape\) > \.venue-wizard-bar/)
     expect(guideCss).not.toContain('padding-top: calc(68px')
   })
+  it('chrome slides opaque, never fades into a ghost', () => {
+    const css = readFileSync('src/chromeScroll.css', 'utf8')
+    // Fading left the guide card / top circles semi-transparent over
+    // the scrolling page (Platon 2026-12-30 video).
+    expect(css).not.toMatch(/opacity\s*:/)
+    expect(css).toContain('transition: transform 280ms ease;')
+  })
   it('portrait scroller reserves nav + guide dock so last rows can scroll clear', () => {
     const guideCss = readFileSync('src/setupGuide/SetupGuide.css', 'utf8')
     // Platon 2026-12-28: portrait schedule would not scroll the last

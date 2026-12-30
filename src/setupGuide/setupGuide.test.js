@@ -85,6 +85,23 @@ describe('setup guide', () => {
     expect(steps.find((step) => step.id === 'stock').done).toBe(false)
     expect(steps.filter((step) => !step.info && step.id !== 'stock').every((step) => step.done)).toBe(true)
     expect(steps.find((step) => step.id === 'reservations').target).toBe('setup.online')
+    expect(steps.find((step) => step.id === 'reservations').actionKey).toBe('Online booking link')
+    // Step 8 direct button follows the sub-task: seatings saved but no
+    // published floor -> the card must offer the floor editor itself,
+    // not leave the owner in Settings hunting for it (2026-12-30).
+    const floorNext = withSetupDone(visibleSetupSteps('owner'), {
+      profile: readyVenue,
+      positions: [{ id: 'server' }],
+      seatings: [{ id: 'dinner', isActive: true }],
+      floor: { zones: [{ label: 'Main' }], tables: [] },
+    }).find((step) => step.id === 'reservations')
+    expect(floorNext.actionKey).toBe('Draw your floor')
+    expect(floorNext.view).toBe('reservations')
+    expect(floorNext.openFloor).toBe(true)
+    const seatingsNext = withSetupDone(visibleSetupSteps('owner'), {
+      profile: readyVenue, positions: [], seatings: [], floor: {},
+    }).find((step) => step.id === 'reservations')
+    expect(seatingsNext.actionKey).toBe('Add your seatings')
     expect(floorSetupDone({ zones: [{ label: 'Main' }], tables: [] })['floor-publish']).toBe(false)
     const open = withSetupDone(visibleSetupSteps('owner'), {
       profile: readyVenue,

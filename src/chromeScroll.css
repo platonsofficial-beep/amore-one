@@ -6,14 +6,17 @@
 .app-shell.is-mobile-shell .mobile-bottom-nav,
 .venue-wizard-bar,
 .setup-guide-dock {
-  transition: transform 280ms ease, opacity 280ms ease;
-  will-change: transform, opacity;
+  /* Transform only, never a fade: fading the chrome left it
+     semi-transparent over the scrolling page — a ghost of the guide
+     card and top circles (Platon 2026-12-30 video). It slides away
+     opaque or it is not there. */
+  transition: transform 280ms ease;
+  will-change: transform;
 }
 /* Platon guide bar (2026-12-28): leaves on scroll down like the stock
    chrome, returns on scroll up / at top. It is portalled to body. */
 body.one-chrome-hidden .venue-wizard-bar {
   transform: translateY(calc(-100% - 80px));
-  opacity: 0;
   pointer-events: none;
 }
 /* Hidden guide bar reserves no room at the top either. The reserve
@@ -28,19 +31,16 @@ body.one-chrome-hidden .app-shell.is-mobile-shell .mobile-shell-chat,
 body.one-chrome-hidden .app-shell.is-mobile-shell .mobile-shell-bell,
 body.one-chrome-hidden .app-shell.is-mobile-shell .help-mode-fallback {
   transform: translateY(calc(-100% - 96px));
-  opacity: 0;
   pointer-events: none;
 }
 body.one-chrome-hidden .app-shell.is-mobile-shell .mobile-bottom-nav {
   transform: translateY(calc(100% + 32px));
-  opacity: 0;
   pointer-events: none;
 }
 /* Platon guide bottom card leaves with the top bar (2026-12-28):
    fixed, so it reserves no room and leaves no gap. */
 body.one-chrome-hidden .setup-guide-dock {
   transform: translateY(calc(100% + 120px));
-  opacity: 0;
   pointer-events: none;
 }
 /* Hidden bar reserves no room: content runs to the real bottom edge.

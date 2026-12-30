@@ -331,6 +331,7 @@ body:has(.employee-modal-backdrop, .drawer-backdrop, .mobile-sheet-backdrop, .ch
 
 .setup-guide-dock-skip,
 .setup-guide-dock-later,
+.setup-guide-dock-action,
 .setup-guide-dock-next {
   min-height: 44px;
   padding: 6px 10px;
@@ -357,6 +358,7 @@ body:has(.employee-modal-backdrop, .drawer-backdrop, .mobile-sheet-backdrop, .ch
   text-underline-offset: 3px;
 }
 
+.setup-guide-dock-action,
 .setup-guide-dock-next {
   border: 0;
   border-radius: 999px;

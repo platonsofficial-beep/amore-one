@@ -94,6 +94,34 @@ describe('Platon guide walk', () => {
     expect(readSetupProgress(USER, VENUE, localStorage).visitedStepIds).toContain('venue')
   })
 
+  it('step 8 card has a direct floor button once seatings are saved', () => {
+    writeSetupProgress(USER, VENUE, {
+      walking: true,
+      visitedStepIds: ['welcome', 'venue', 'team', 'employees', 'roles', 'schedule', 'clock'],
+    }, localStorage)
+    const onOpenStep = vi.fn()
+    render(createElement(SetupGuideCoachHost, {
+      role: 'owner',
+      userId: USER,
+      workspaceId: VENUE,
+      profile: fullProfile,
+      seatings: [{ id: 'dinner', isActive: true }],
+      tutorialOn: true,
+      onOpenStep,
+    }))
+    expect(dockTitle()).toBe('Reservations and online booking')
+    const action = buttonByText('Draw your floor')
+    expect(action).toBeTruthy()
+    onOpenStep.mockClear()
+    click(action)
+    expect(onOpenStep).toHaveBeenCalledWith(expect.objectContaining({
+      id: 'reservations', view: 'reservations', openFloor: true,
+    }))
+    // Going to the floor does not tick or advance the step.
+    expect(dockTitle()).toBe('Reservations and online booking')
+    expect(readSetupProgress(USER, VENUE, localStorage).visitedStepIds).not.toContain('reservations')
+  })
+
   it('opens the instructions expanded on every step, even after collapsing', () => {
     // Old "seen once" flag must not keep them closed any more.
     localStorage.setItem('one.setupCoach.detailsSeen', '1')

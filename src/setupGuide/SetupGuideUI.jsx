@@ -668,6 +668,7 @@ function SetupDock({
   onDismiss,
   onFinish,
   onNext,
+  onAction,
   showNext,
 }) {
   const dockRef = useRef(null)
@@ -745,6 +746,11 @@ function SetupDock({
           {continueLabel ? (
             <button type="button" className="setup-guide-dock-later" onClick={onFinish}>
               {t(continueLabel)}
+            </button>
+          ) : null}
+          {step.actionKey && onAction ? (
+            <button type="button" className="primary-btn setup-guide-dock-action" onClick={onAction}>
+              {t(step.actionKey)}
             </button>
           ) : null}
           {showNext ? (
@@ -957,6 +963,12 @@ function SetupCoachMount({
           if (onFinish) onFinish()
           else onActive('')
         }}
+        onAction={function goStepAction() {
+          // Straight to the sub-task the card is asking for (e.g. the
+          // floor editor after the seatings are saved), without
+          // advancing or ticking the step.
+          if (onOpenStep) onOpenStep(step)
+        }}
         onNext={function goDockNext() {
           if (onAdvance) {
             onAdvance()
@@ -1024,6 +1036,11 @@ function SetupCoachMount({
               }}
             >
               {t(continueLabel)}
+            </button>
+          ) : null}
+          {step.actionKey && onOpenStep ? (
+            <button type="button" className="primary-btn" onClick={function goCoachAction() { onOpenStep(step) }}>
+              {t(step.actionKey)}
             </button>
           ) : null}
           <button type="button" className="primary-btn" onClick={goNext}>
