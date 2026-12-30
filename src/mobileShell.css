@@ -3392,6 +3392,18 @@
   color: #8ec5ff;
 }
 
+.mobile-manager-stock-command-value {
+  margin: 2px 0 0;
+  color: var(--one-text-muted);
+  font-size: 0.8rem;
+  line-height: 1.2;
+}
+
+.mobile-manager-stock-command-value strong {
+  color: #e8dcc8;
+  font-weight: 700;
+}
+
 .mobile-manager-stock-pending-banner {
   display: flex;
   align-items: flex-start;
@@ -4356,6 +4368,7 @@
 }
 
 .app-shell.is-mobile-shell .stock-section-more-item {
+  height: 44px;
   min-height: 44px;
   padding: 0 14px;
   border: 0;

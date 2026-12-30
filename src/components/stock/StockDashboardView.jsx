@@ -1559,6 +1559,12 @@ export function StockDashboardView({
     setStatusFilter('all')
   }
 
+  // Background refresh must not blank the summary: hiding the today
+  // board while reloading made the catalog jump up and then shift
+  // back down — the ghost transition (Platon 2026-12-30). Loading
+  // visuals only when there is nothing to show yet.
+  const showLoading = isLoading && catalogItems.length === 0
+  const showLoadFailed = catalogLoadFailed && catalogItems.length === 0
   const isFilteredMode = statusFilter !== 'all'
   const filteredContextLabel = getStockStatusFilterLabel(statusFilter)
   const filteredProductCount = visibleItems.length
@@ -1676,7 +1682,7 @@ export function StockDashboardView({
             />
           </div>
 
-          {!isLoading && browseMatchCount > 0 ? (
+          {!showLoading && browseMatchCount > 0 ? (
             <p className="stock-browse-result-count" aria-live="polite">
               {formatStockBrowseResultCount(visibleItems.length, browseMatchCount, effectiveVisibilityFilter)}
             </p>
@@ -1765,7 +1771,7 @@ export function StockDashboardView({
       {!isWorkspaceReady && workspaceSetupMessage ? (
         <div className="staff-status-banner">{workspaceSetupMessage}</div>
       ) : null}
-      {isLoading ? (
+      {showLoading ? (
         <div className="stock-loading-skeleton" role="status" aria-busy="true">
           <span className="stock-loading-skeleton-bar" />
           <span className="stock-loading-skeleton-bar is-short" />
@@ -1773,7 +1779,7 @@ export function StockDashboardView({
         </div>
       ) : null}
 
-      {catalogLoadFailed && !isLoading ? (
+      {showLoadFailed && !showLoading ? (
         <div className="stock-empty-state panel staff-panel stock-catalog-load-failed" role="alert">
           <h4>{t("Stock couldn't be loaded")}</h4>
           <p>{t("Check your connection and try again.")}</p>
@@ -1792,22 +1798,22 @@ export function StockDashboardView({
         <div>
           <p className="stock-calm-kicker">{t("Inventory")}</p>
           <h2 className="stock-calm-title">
-            {isLoading || catalogLoadFailed ? '—' : summary.totalItems}
-            <span>{isLoading || catalogLoadFailed ? ` ${t('items')}` : ` ${t('active item', { count: summary.totalItems })}`}</span>
+            {showLoading || showLoadFailed ? '—' : summary.totalItems}
+            <span>{showLoading || showLoadFailed ? ` ${t('items')}` : ` ${t('active item', { count: summary.totalItems })}`}</span>
           </h2>
-          {!isLoading && !catalogLoadFailed && inactiveNote ? (
+          {!showLoading && !showLoadFailed && inactiveNote ? (
             <p className="stock-calm-inactive-note">{inactiveNote}</p>
           ) : null}
         </div>
         {canManage ? (
           <p className="stock-calm-value">
-            <strong>{isLoading || catalogLoadFailed ? '—' : formatStockInventoryValue(summary.totalValue)}</strong>
+            <strong>{showLoading || showLoadFailed ? '—' : formatStockInventoryValue(summary.totalValue)}</strong>
             <span>{t("inventory value")}</span>
           </p>
         ) : null}
       </header>
 
-      {!isLoading && !catalogLoadFailed ? (
+      {!showLoading && !showLoadFailed ? (
         <section className="stock-today-board" aria-label={t("What to do today")} data-stock-widget-density="dense">
           <div className="stock-today-kpis">
             <StockSummaryCard
@@ -2011,7 +2017,7 @@ export function StockDashboardView({
         </div>
       ) : null}
 
-      {emptyState && !isLoading ? (
+      {emptyState && !showLoading ? (
         <div className="stock-empty-state panel staff-panel">
           <h4>{emptyState.title}</h4>
           <p>{emptyState.message}</p>
@@ -2029,7 +2035,7 @@ export function StockDashboardView({
         </div>
       ) : null}
 
-      {!isFilteredMode && !emptyState && visibleItems.length > 0 && !isLoading ? (
+      {!isFilteredMode && !emptyState && visibleItems.length > 0 && !showLoading ? (
         <header className="stock-all-products-header">
           <h3 className="stock-all-products-title">{t("All products")}</h3>
         </header>

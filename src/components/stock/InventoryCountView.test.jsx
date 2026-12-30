@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { formatVenueDateTime } from '../../lib/timeFormatUtils'
-import { InventoryCountView } from './InventoryCountView'
+import { InventoryCountView, clearInventoryCountHomeCacheForTests } from './InventoryCountView'
 
 const listHomeSessionsMock = vi.fn()
 const getSessionMock = vi.fn()
@@ -119,6 +119,7 @@ function sessionFixture(overrides = {}) {
 }
 
 beforeEach(() => {
+  clearInventoryCountHomeCacheForTests()
   useAuthMock.mockReturnValue({
     workspace: { id: 'workspace-test-id', name: 'Test Workspace' },
   })

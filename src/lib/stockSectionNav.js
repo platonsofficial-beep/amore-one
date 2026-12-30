@@ -10,8 +10,12 @@ export const STOCK_STAFF_PHONE_PRIMARY_SECTION_IDS = STOCK_STAFF_SECTION_IDS
 /** Spreadsheet import is a manager tool. Staff do not see it. */
 export const STOCK_MANAGER_ONLY_SECTION_IDS = ['migration']
 
-/** Also listed in More so a clipped primary tab stays one tap away. */
-const STOCK_PHONE_OVERFLOW_ORDER = ['take', 'orders', 'suppliers', 'migration']
+/**
+ * More holds only sections with no primary tab. Orders used to be
+ * duplicated here too, so the menu repeated the tab right above it
+ * (Platon 2026-12-30) — one home per section.
+ */
+const STOCK_PHONE_OVERFLOW_ORDER = ['take', 'suppliers', 'migration']
 
 export function isStockSectionVisible(sectionId, canManage) {
   if (!canManage && !STOCK_STAFF_SECTION_IDS.includes(sectionId)) return false

@@ -92,6 +92,29 @@ describe('portrait stock quick actions', () => {
     unmount()
   })
 
+  it('keeps the loaded list and counts during a background refresh', () => {
+    // Ghost transition (2026-12-30): returning to portrait flashed
+    // "Loading stock…" and dashed counts over data already loaded.
+    const { container, unmount } = render({
+      isLoading: true,
+      stockItems: [{
+        id: 'item-1', name: 'Whisky 700ml', category: 'Spirits',
+        currentQuantity: 12, minimumQuantity: 3, unit: 'Bottles',
+        status: 'ok', supplier: 'Supplier',
+      }],
+      stockSummary: { totalItems: 17, lowStock: 0, outOfStock: 1, toOrder: 0, totalValue: 2727 },
+      stockOrdersSummary: { pendingCount: 16 },
+    })
+    expect(container.textContent).not.toContain('Loading stock')
+    expect(container.textContent).toContain('Whisky 700ml')
+    expect(container.textContent).toContain('17')
+    expect(container.textContent).toContain('16')
+    // Unified Dashboard carries the inventory value.
+    expect(container.querySelector('.mobile-manager-stock-command-value')?.textContent)
+      .toContain('inventory value')
+    unmount()
+  })
+
   it('hides create actions when handlers are not wired', () => {
     const { container, unmount } = render({})
     expect(quickBtn(container, 'Add item')).toBeUndefined()

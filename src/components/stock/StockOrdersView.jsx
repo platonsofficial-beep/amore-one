@@ -283,7 +283,10 @@ export function StockOrdersView({
     setIsCreateModalOpen(false)
   }
 
-  const isActionBusy = isSaving || isLoading
+  // Background refresh keeps the loaded orders on screen; skeleton
+  // cards only on first load (ghost fix, Platon 2026-12-30).
+  const showLoading = isLoading && orders.length === 0
+  const isActionBusy = isSaving || showLoading
 
   return (
     <section className="stock-orders-page" aria-label={t("Stock orders")}>
@@ -355,7 +358,7 @@ export function StockOrdersView({
               >
                 {t(filter.label)}
                 <span className="stock-status-filter-count">
-                  {isLoading ? '—' : statusFilterCounts[filter.id] ?? 0}
+                  {showLoading ? '—' : statusFilterCounts[filter.id] ?? 0}
                 </span>
               </button>
             ))}
@@ -373,14 +376,14 @@ export function StockOrdersView({
           </div>
         </div>
 
-        {!isLoading && orders.length > 0 ? (
+        {!showLoading && orders.length > 0 ? (
           <p className="stock-browse-result-count" aria-live="polite">
             {t("Showing {{visible}} of {{total}} order", { count: orders.length, visible: visibleOrders.length, total: orders.length })}
           </p>
         ) : null}
       </div>
 
-      {isLoading ? (
+      {showLoading ? (
         <div className="stock-orders-grid" aria-busy="true" aria-label={t("Loading orders")}>
           {Array.from({ length: 6 }, (_, index) => (
             <div key={index} className="stock-list-skeleton-card panel staff-panel">

@@ -101,8 +101,14 @@ export function installChromeScrollVisibility(win = window) {
   }
   const onClick = (event) => {
     if (event.target?.closest?.('.new-stock-tabs')) { apply(false); return }
-    const nav = event.target?.closest?.('.mobile-bottom-nav-item, .nav-links a, .nav-links button, .mobile-back-btn, .manager-more-item')
+    // Section tabs too: switching Counts -> Dashboard kept the old
+    // scroll offset, so the new screen opened mid-page and then
+    // snapped to the top (Platon 2026-12-30). Every screen change
+    // starts at the top with chrome visible.
+    const nav = event.target?.closest?.('.mobile-bottom-nav-item, .nav-links a, .nav-links button, .mobile-back-btn, .manager-more-item, .module-section-tab, .stock-section-more-item')
     if (!nav || nav.dataset?.help === 'nav.more') return
+    // Opening the stock More menu is not a screen change.
+    if (nav.classList?.contains('stock-section-more-btn')) return
     apply(false)
     // Module switch reuses the same .mobile-app-content scroller, so a
     // deep Stock scroll survived into Reservations: only its sticky

@@ -20,6 +20,7 @@ import { formatInventoryUnit } from '../../lib/inventoryUnitDisplay'
 import { buildProductDisplayNameFromItem, formatProductSizeDetail } from '../../lib/stockProductIdentity'
 import { t } from '../../i18n/i18n'
 import { translateStockCatalogTerm } from '../../lib/stockLabels'
+import { formatStockInventoryValue } from '../../lib/stockUtils'
 
 function buildMobileOrderGroupsForItem(item) {
   const line = buildSuggestedOrderLine(item)
@@ -254,6 +255,10 @@ export function MobileManagerStockView({
   const [orderModalGroups, setOrderModalGroups] = useState(null)
   const [detailItem, setDetailItem] = useState(null)
 
+  // Background refresh keeps the loaded list and counts on screen;
+  // only a first load with nothing yet shows Loading (ghost fix,
+  // Platon 2026-12-30).
+  const showLoading = isLoading && stockItems.length === 0
   const totalItems = Number(stockSummary?.totalItems) || 0
   const lowCount = Number(stockSummary?.lowStock) || 0
   const outCount = Number(stockSummary?.outOfStock) || 0
@@ -378,29 +383,35 @@ export function MobileManagerStockView({
         <h1 className="mobile-manager-stock-command-title">{t("Stock")}</h1>
         <p className="mobile-manager-stock-command-stats">
           <span>
-            <strong>{isLoading || catalogLoadFailed ? '—' : totalItems}</strong> {t("items")}
+            <strong>{showLoading || catalogLoadFailed ? '—' : totalItems}</strong> {t("items")}
           </span>
           <span aria-hidden="true">·</span>
           <span className={lowCount > 0 ? 'tone-warning' : ''}>
-            <strong>{isLoading || catalogLoadFailed ? '—' : lowCount}</strong> {t("low")}
+            <strong>{showLoading || catalogLoadFailed ? '—' : lowCount}</strong> {t("low")}
           </span>
           <span aria-hidden="true">·</span>
           <span className={outCount > 0 ? 'tone-danger' : ''}>
-            <strong>{isLoading || catalogLoadFailed ? '—' : outCount}</strong> {t("out")}
+            <strong>{showLoading || catalogLoadFailed ? '—' : outCount}</strong> {t("out")}
           </span>
           <span aria-hidden="true">·</span>
           <span className={toOrderCount > 0 ? 'tone-warning' : ''}>
-            <strong>{isLoading || catalogLoadFailed ? '—' : toOrderCount}</strong> {t("to order")}
+            <strong>{showLoading || catalogLoadFailed ? '—' : toOrderCount}</strong> {t("to order")}
           </span>
           {pendingOrders > 0 ? (
             <>
               <span aria-hidden="true">·</span>
               <span className="tone-info">
-                <strong>{isLoading ? '0' : pendingOrders}</strong> {t('order pending', { count: pendingOrders })}
+                <strong>{showLoading ? '0' : pendingOrders}</strong> {t('order pending', { count: pendingOrders })}
               </span>
             </>
           ) : null}
         </p>
+        {canManageStock && !showLoading && !catalogLoadFailed ? (
+          <p className="mobile-manager-stock-command-value">
+            <strong>{formatStockInventoryValue(Number(stockSummary?.totalValue) || 0)}</strong>
+            {' '}{t("inventory value")}
+          </p>
+        ) : null}
       </header>
       {/* Same stock tabs as the expanded workspace (Platon 2026-12-30):
           Dashboard / Counts / Storages / Orders + More, right on the
@@ -420,7 +431,7 @@ export function MobileManagerStockView({
       {quickActions}
       </div>
 
-      {!isLoading && pendingOrders > 0 ? (
+      {!showLoading && pendingOrders > 0 ? (
         <MobileStockPendingOrdersBanner
           stockOrdersSummary={stockOrdersSummary}
           canManageStock={canManageStock}
@@ -503,7 +514,7 @@ export function MobileManagerStockView({
 
       <div className="mobile-manager-stock-stage">
       <div className="mobile-manager-stock-scroll-body">
-      {isLoading ? (
+      {showLoading ? (
         <p className="mobile-manager-stock-loading">{t("Loading stock…")}</p>
       ) : catalogLoadFailed ? (
         <div className="mobile-manager-stock-empty stock-catalog-load-failed" role="alert">

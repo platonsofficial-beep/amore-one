@@ -21,12 +21,25 @@ export function StockSectionNav({
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') setIsMoreOpen(false)
     }
+    // Anchored menus close when the page scrolls under them instead
+    // of floating detached over unrelated content (same rule as the
+    // other ONE menus). Scroll inside the menu itself keeps it open.
+    const handleScroll = (event) => {
+      if (!moreRef.current?.contains(event.target)) setIsMoreOpen(false)
+    }
+    const handleResize = () => setIsMoreOpen(false)
 
     document.addEventListener('pointerdown', handlePointerDown)
     document.addEventListener('keydown', handleKeyDown)
+    document.addEventListener('scroll', handleScroll, { capture: true, passive: true })
+    window.addEventListener('resize', handleResize)
+    window.addEventListener('orientationchange', handleResize)
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown)
       document.removeEventListener('keydown', handleKeyDown)
+      document.removeEventListener('scroll', handleScroll, { capture: true })
+      window.removeEventListener('resize', handleResize)
+      window.removeEventListener('orientationchange', handleResize)
     }
   }, [isMoreOpen])
 

@@ -18,6 +18,17 @@ import { t } from '../../i18n/i18n'
 import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
 import { translateStockPlaceName } from '../../lib/stockLabels'
 
+// Last loaded home sessions per workspace. Switching stock tabs
+// unmounts this view; without the cache every return flashed
+// "Loading…" in all three panels before the same sessions reappeared
+// (ghost transition, Platon 2026-12-30). Cached sessions render at
+// once and refresh in the background.
+const countHomeSessionsCache = new Map()
+
+export function clearInventoryCountHomeCacheForTests() {
+  countHomeSessionsCache.clear()
+}
+
 function translateCountProgress(label) {
   const text = `${label ?? ''}`
   const items = /^(\d+) (?:\/|από) (\d+) (?:items counted|είδη καταμετρήθηκαν)$/.exec(text)
@@ -408,11 +419,12 @@ export function InventoryCountView({
   const [postedReviewWorkspaceId, setPostedReviewWorkspaceId] = useState('')
   const [postedReviewNotice, setPostedReviewNotice] = useState('')
   const [pageNotice, setPageNotice] = useState('')
-  const [isLoadingSessions, setIsLoadingSessions] = useState(Boolean(workspaceId))
+  const cachedHomeSessions = workspaceId ? countHomeSessionsCache.get(workspaceId) : null
+  const [isLoadingSessions, setIsLoadingSessions] = useState(Boolean(workspaceId) && !cachedHomeSessions)
   const [loadError, setLoadError] = useState('')
-  const [activeSessions, setActiveSessions] = useState([])
-  const [pausedSessions, setPausedSessions] = useState([])
-  const [recentSessions, setRecentSessions] = useState([])
+  const [activeSessions, setActiveSessions] = useState(cachedHomeSessions?.active ?? [])
+  const [pausedSessions, setPausedSessions] = useState(cachedHomeSessions?.paused ?? [])
+  const [recentSessions, setRecentSessions] = useState(cachedHomeSessions?.recent ?? [])
   const [busySessionId, setBusySessionId] = useState('')
   const [busyAction, setBusyAction] = useState('')
   const [actionErrors, setActionErrors] = useState({})
@@ -436,18 +448,33 @@ export function InventoryCountView({
       return
     }
 
-    setIsLoadingSessions(true)
+    const cached = countHomeSessionsCache.get(workspaceId)
+    if (cached) {
+      setActiveSessions(cached.active)
+      setPausedSessions(cached.paused)
+      setRecentSessions(cached.recent)
+    } else {
+      setIsLoadingSessions(true)
+    }
     setLoadError('')
     try {
       const next = await listInventoryCountHomeSessions({ workspaceId })
-      setActiveSessions(next.active ?? [])
-      setPausedSessions(next.paused ?? [])
-      setRecentSessions(next.recent ?? [])
+      const sessions = {
+        active: next.active ?? [],
+        paused: next.paused ?? [],
+        recent: next.recent ?? [],
+      }
+      countHomeSessionsCache.set(workspaceId, sessions)
+      setActiveSessions(sessions.active)
+      setPausedSessions(sessions.paused)
+      setRecentSessions(sessions.recent)
     } catch (error) {
-      setActiveSessions([])
-      setPausedSessions([])
-      setRecentSessions([])
-      setLoadError(t("Unable to load inventory count sessions right now."))
+      if (!cached) {
+        setActiveSessions([])
+        setPausedSessions([])
+        setRecentSessions([])
+        setLoadError(t("Unable to load inventory count sessions right now."))
+      }
     } finally {
       setIsLoadingSessions(false)
     }

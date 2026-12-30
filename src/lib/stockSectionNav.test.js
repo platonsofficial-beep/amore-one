@@ -27,9 +27,10 @@ describe('resolveStockSectionNav', () => {
       'Storages',
       'Orders',
     ])
+    // More holds only sections without a primary tab — Orders is a
+    // tab already and must not repeat in the menu (2026-12-30).
     expect(nav.overflow.map((section) => section.label)).toEqual([
       'Take',
-      'Orders',
       'Suppliers',
       'Import',
     ])

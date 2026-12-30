@@ -15792,6 +15792,13 @@ function App() {
   const [isStockItemModalOpen, setIsStockItemModalOpen] = useState(false)
   const [stockSupplierPrefill, setStockSupplierPrefill] = useState('')
   const [stockOrders, setStockOrders] = useState([])
+  // Ghost transitions (Platon 2026-12-30): every stock tab switch
+  // refetched catalog/orders and flipped loading on, so the dashboard
+  // summary vanished, the catalog jumped up, then everything shifted
+  // back when the fetch landed. Once a workspace's data has loaded,
+  // refreshes run in the background without a loading state.
+  const stockCatalogLoadedWorkspaceRef = useRef('')
+  const stockOrdersLoadedWorkspaceRef = useRef('')
   const [stockLiveSnapshot, setStockLiveSnapshot] = useState({
     belowParCount: 0,
     parsReady: false,
@@ -17947,6 +17954,7 @@ function App() {
         throwOnError: options?.strict === true,
       })
       setStockItems(remoteStockItems)
+      stockCatalogLoadedWorkspaceRef.current = activeWorkspaceId
       setStockCatalogLoadFailed(false)
       markLoad('stockItems', 'success')
       return remoteStockItems
@@ -17960,7 +17968,12 @@ function App() {
 
   // P8.17.1 — Shared catalog load path for initial mount and Retry (not a second fetch implementation).
   const loadStockCatalog = useCallback(async () => {
-    setIsStockItemsLoading(true)
+    if (stockCatalogLoadedWorkspaceRef.current !== activeWorkspaceId) {
+      // Venue switch: never show the previous venue's items while
+      // the new catalog loads.
+      if (stockCatalogLoadedWorkspaceRef.current) setStockItems([])
+      setIsStockItemsLoading(true)
+    }
     setStockCatalogLoadFailed(false)
     setStockItemsNotice('')
 
@@ -17975,7 +17988,7 @@ function App() {
     } finally {
       setIsStockItemsLoading(false)
     }
-  }, [refreshStockItems])
+  }, [refreshStockItems, activeWorkspaceId])
 
   const refreshStockOrders = useCallback(async () => {
     if (shouldUseStockInvoicePreview()) {
@@ -17993,6 +18006,7 @@ function App() {
     try {
       const remoteOrders = await getStockOrdersWithAuthors(activeWorkspaceId)
       setStockOrders(remoteOrders)
+      stockOrdersLoadedWorkspaceRef.current = activeWorkspaceId
       markLoad('stockOrders', 'success')
       return remoteOrders
     } catch (error) {
@@ -19147,7 +19161,10 @@ function App() {
     let isMounted = true
 
     const loadStockOrders = async () => {
-      setIsStockOrdersLoading(true)
+      if (stockOrdersLoadedWorkspaceRef.current !== activeWorkspaceId) {
+        if (stockOrdersLoadedWorkspaceRef.current) setStockOrders([])
+        setIsStockOrdersLoading(true)
+      }
       setStockOrdersNotice('')
 
       try {
@@ -26944,7 +26961,26 @@ function App() {
               primary={stockSectionNav.primary}
               overflow={stockSectionNav.overflow}
               activeSection={stockSection}
-              onSectionChange={handleStockSectionChange}
+              onSectionChange={(sectionId) => {
+                // One Dashboard on the phone (Platon 2026-12-30): the
+                // portrait Stock home IS the Dashboard. Tapping
+                // Dashboard inside the expanded workspace used to open
+                // a second, different dashboard (summary + catalog)
+                // that flashed the catalog first. Go back to the one
+                // portrait Dashboard instead. Landscape/desktop keep
+                // the full dashboard.
+                if (
+                  sectionId === 'dashboard'
+                  && useMobileExperience
+                  && isManagerMobileShell
+                  && !isPhoneLandscapeLayout
+                ) {
+                  handleStockSectionChange('dashboard')
+                  setMobileExpandedView(null)
+                  return
+                }
+                handleStockSectionChange(sectionId)
+              }}
             />
           </div>
         ) : null}
@@ -27999,7 +28035,12 @@ function App() {
                           onCreateOrders: handleCreateStockOrders,
                           onCountStock: handleMobileManagerCountStock,
                           onOpenOrders: handleMobileManagerOpenStockOrders,
-                          stockSectionNav,
+                          stockSectionNav: {
+                            ...stockSectionNav,
+                            // Take has its own card right under the tabs
+                            // on this screen; More must not repeat it.
+                            overflow: stockSectionNav.overflow.filter((section) => section.id !== 'take'),
+                          },
                           onOpenStockSection: (sectionId) => {
                             if (sectionId !== 'dashboard') handleOpenStockLiveSection(sectionId)
                           },
