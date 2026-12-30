@@ -84,9 +84,11 @@ describe('anchored menus close instead of detaching (Platon 2026-12-30)', () => 
     expect(css).toContain('-webkit-touch-callout: none')
     expect(css).toMatch(/input,\s*textarea,\s*\[contenteditable="true"\],\s*\.chat-messages,\s*\.legal-page,\s*\[data-selectable="true"\] \{[^}]*user-select: text;/s)
     const overlay = readFileSync('src/safeOverlay.css', 'utf8')
-    // Stable keyboard height, never the covered band (--kb shrinks as
-    // iOS pans to the field and re-triggered reveal while typing).
-    expect(overlay).toContain('scroll-padding-bottom: calc(var(--kb-height, 0px) + 24px);')
+    // No auto-scroll while typing: page scroller scroll-padding is a
+    // constant, never keyboard-sized (that made iOS re-reveal the
+    // focused field on keystrokes and the page jumped).
+    expect(overlay).toContain('scroll-padding-bottom: 24px;')
+    expect(overlay).not.toContain('scroll-padding-bottom: calc(var(--kb-height')
     expect(overlay).toMatch(/\.time-select-menu,[^{]*\{[^}]*overscroll-behavior: contain;/s)
   })
 })

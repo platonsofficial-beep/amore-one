@@ -211,7 +211,19 @@ function viewportBox(node) {
   }
 }
 
+function typingWithKeyboard() {
+  const active = document.activeElement
+  if (!active || !/^(input|textarea|select)$/i.test(active.tagName || '')) {
+    if (!active?.isContentEditable) return false
+  }
+  return keyboardCoversDock()
+}
+
 function revealCoachTarget(node) {
+  // No auto-scroll while typing (Platon 2026-12-30): the guide must
+  // never pull its target back under the chrome while he writes in
+  // the form below it — that yanked the page to the top mid-typing.
+  if (typingWithKeyboard()) return
   const scroller = scrollParent(node)
   if (!scroller) return
   const rect = node.getBoundingClientRect()
@@ -593,6 +605,7 @@ function clearSetupTarget() {
 }
 
 function scrollTargetBelowChrome(node) {
+  if (typingWithKeyboard()) return
   const scroller = scrollParent(node)
   if (!scroller || !node) return
   const rect = node.getBoundingClientRect()
@@ -614,12 +627,17 @@ function scrollTargetBelowChrome(node) {
 function syncSetupDockChrome(dock, keyboard) {
   const root = document.documentElement
   const shell = document.querySelector('.app-shell')
-  if (!dock || keyboard) {
+  if (!dock) {
     shell?.classList.remove('has-setup-dock')
     root.style.removeProperty('--setup-dock-space')
     root.style.removeProperty('--setup-dock-nav')
     return
   }
+  // Keyboard open: the dock hides visually, but its space reserve on
+  // the scroller stays exactly as it was. Removing it shrank the
+  // scroller's bottom padding mid-typing, the browser clamped
+  // scrollTop, and the form jumped toward the top (Platon 2026-12-30).
+  if (keyboard) return
   const nav = bottomNavBox()
   const navSpace = nav ? Math.max(0, window.innerHeight - nav.top) : 0
   const height = Math.ceil(dock.getBoundingClientRect().height)

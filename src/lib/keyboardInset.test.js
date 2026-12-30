@@ -99,18 +99,13 @@ describe('keyboardOverlap', () => {
     expect(scrolls).toEqual([[0, 0]])
   })
 
-  it('reveals an inline field by the smallest scroll, only when hidden', () => {
-    const scroller = {
-      scrollTop: 600,
-      scrollHeight: 2400,
-      clientHeight: 852,
-      parentElement: null,
-      getBoundingClientRect: () => ({ top: 0, bottom: 852 }),
-    }
+  it('never auto-scrolls while typing: reveal is a no-op everywhere', () => {
+    const scroller = { scrollTop: 600 }
     const field = {
       matches: () => true,
-      closest: () => null,
+      closest: () => ({}),
       parentElement: scroller,
+      scrollIntoView: () => { throw new Error('must not scroll') },
       getBoundingClientRect: () => ({ top: 560, bottom: 604 }),
     }
     const win = {
@@ -119,36 +114,9 @@ describe('keyboardOverlap', () => {
       visualViewport: { height: 500, offsetTop: 0 },
       getComputedStyle: () => ({ overflowY: 'auto', overflow: '' }),
     }
-    scroller.parentElement = win.document.body
-    // Field bottom 604, visible band ends 500: scroll just enough (+116).
-    expect(revealFocusedField(win)).toBe(true)
-    expect(scroller.scrollTop).toBe(716)
-    // Already visible: no movement, no jump while typing.
-    field.getBoundingClientRect = () => ({ top: 200, bottom: 244 })
     expect(revealFocusedField(win)).toBe(false)
-    expect(scroller.scrollTop).toBe(716)
-    // Keyboard closed: never scroll.
-    win.visualViewport = { height: 852, offsetTop: 0 }
-    field.getBoundingClientRect = () => ({ top: 900, bottom: 944 })
-    expect(revealFocusedField(win)).toBe(false)
-    // iOS already panned to the field: never fight the pan, even though
-    // the covered band (kb) now reads 0 with the keyboard wide open.
-    win.visualViewport = { height: 500, offsetTop: 352 }
-    field.getBoundingClientRect = () => ({ top: 560, bottom: 604 })
-    expect(revealFocusedField(win)).toBe(false)
-    expect(scroller.scrollTop).toBe(716)
-  })
-
-  it('centres the focused field of a bottom sheet', () => {
-    const calls = []
-    const field = {
-      matches: () => true,
-      closest: (sel) => (sel === '.chat-composer' ? null : {}),
-      scrollIntoView: (opts) => calls.push(opts),
-    }
-    expect(revealFocusedSheetField({ document: { activeElement: field } })).toBe(true)
-    expect(calls[0]).toMatchObject({ block: 'center' })
-    expect(revealFocusedSheetField({ document: { activeElement: { matches: () => false } } })).toBe(false)
+    expect(revealFocusedSheetField(win)).toBe(false)
+    expect(scroller.scrollTop).toBe(600)
   })
 })
 

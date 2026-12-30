@@ -3,7 +3,7 @@ import { OneFullLogo } from '../brand/OneFullLogo'
 import { useAuth } from '../../context/AuthContext'
 import { LanguagePicker } from '../../i18n/LanguagePicker'
 import { t } from '../../i18n/i18n'
-import { revealVenueStartField, venueStartKeyboardInset } from '../../lib/venueStartLayout'
+import { revealVenueStartField } from '../../lib/venueStartLayout'
 
 export function VenueStartChoice() {
   const { startOwnVenue, joinVenueWithInvite, signOut } = useAuth()
@@ -50,29 +50,6 @@ export function VenueStartChoice() {
   }
 
   const isInviteStep = step === 'invite'
-
-  useEffect(function watchInviteKeyboard() {
-    if (!isInviteStep) return undefined
-    const page = pageRef.current
-    function syncKeyboard() {
-      const inset = venueStartKeyboardInset(window.visualViewport, window.innerHeight)
-      page?.style.setProperty('--venue-start-keyboard', `${inset}px`)
-      // inset is the band still covered below the visible area: once
-      // iOS has panned to the field it reads ~0 and the field is
-      // already visible. Re-centring on every visual-viewport scroll
-      // fought that pan and jumped the page while typing.
-      if (inset >= 80 && document.activeElement === fieldRef.current) revealVenueStartField(fieldRef.current)
-    }
-    syncKeyboard()
-    const viewport = window.visualViewport
-    viewport?.addEventListener('resize', syncKeyboard)
-    viewport?.addEventListener('scroll', syncKeyboard)
-    return function stopWatchingKeyboard() {
-      viewport?.removeEventListener('resize', syncKeyboard)
-      viewport?.removeEventListener('scroll', syncKeyboard)
-      page?.style.removeProperty('--venue-start-keyboard')
-    }
-  }, [isInviteStep])
 
   function revealInviteField() {
     window.requestAnimationFrame(function frame() {
