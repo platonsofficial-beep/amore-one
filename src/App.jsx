@@ -27326,6 +27326,8 @@ function App() {
             orders={stockOrders}
             isOwner={isOwnerRole(role)}
             canManage={canManageStockRole}
+            venueName={supplierOrderVenueName}
+            senderName={supplierOrderSenderName}
             onOrdersChanged={refreshStockOrders}
             isSaving={isSavingStockUiVersion}
             onBackToOld={() => handleStockUiVersionChange(STOCK_UI_OLD)}
@@ -28155,6 +28157,8 @@ function App() {
                             orders={stockOrders}
                             isOwner={isOwnerRole(role)}
                             canManage={canManageStockRole}
+                            venueName={supplierOrderVenueName}
+                            senderName={supplierOrderSenderName}
                             onOrdersChanged={refreshStockOrders}
                             isSaving={isSavingStockUiVersion}
                             onBackToOld={() => handleStockUiVersionChange(STOCK_UI_OLD)}

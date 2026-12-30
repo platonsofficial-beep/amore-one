@@ -54,28 +54,29 @@ describe('stock order send', () => {
     expect(resolveSupplierOrderVenueName('Workspace', 'Workspace not set')).toBe('')
     expect(stockOrderGreeting('el-GR')).toBe('Καλησπέρα,')
     expect(stockOrderGreeting('en-GB')).toBe('Hello,')
-    expect(buildStockOrderSendSubject(order, 'Workspace')).toBe('Order #0012')
-    expect(buildStockOrderSendSubject(order, 'AMORE.NICOSIA')).toBe('AMORE.NICOSIA – Order #0012')
+    expect(buildStockOrderSendSubject(order, 'Workspace')).toBe('Order #0012 · ONE')
+    expect(buildStockOrderSendSubject(order, 'AMORE.NICOSIA')).toBe('AMORE.NICOSIA – Order #0012 · ONE')
     const text = formatStockOrderSendText(order, {
       supplierName: 'Directory name',
       venueName: 'AMORE.NICOSIA',
       includeCost: true,
       language: 'en',
     })
-    expect(text.startsWith('Hello,\n\nSupplier: Directory name')).toBe(true)
+    expect(text.startsWith('ONE — Order #0012\n────────────────\n\nHello,\n\nWe would like to order the following from Directory name for AMORE.NICOSIA:')).toBe(true)
     expect(text).not.toContain('Expected:')
     expect(text.match(/Requested delivery: 28 Oct 2026/g)).toHaveLength(1)
-    expect(text).toContain('4 Bottles KETEL ONE — €20.00 each (€80.00)')
-    expect(text).toContain('2 kg Ice')
-    expect(text).not.toContain('Ice —')
+    expect(text).toContain('1. KETEL ONE\n   4 Bottles × €20.00 = €80.00')
+    expect(text).toContain('2. Ice\n   2 kg')
+    expect(text).not.toContain('Ice ×')
     expect(text).toContain('Total: €80.00')
     expect(text).toContain('Notes: Leave at the back door')
-    expect(text.trimEnd().endsWith('AMORE.NICOSIA\nRequested delivery: 28 Oct 2026')).toBe(true)
+    expect(text).toContain('Thank you,\nAMORE.NICOSIA')
+    expect(text.trimEnd().endsWith('Sent with ONE · onehospitality.app')).toBe(true)
     expect(buildStockOrderSendMessage(order, {
       venueName: 'AMORE.NICOSIA',
       includeCost: true,
       language: 'el',
-    })).toMatch(/^AMORE\.NICOSIA – Παραγγελία #0012\n\nΚαλησπέρα,/)
+    })).toMatch(/^ONE — Παραγγελία #0012\n────────────────\n\nΚαλησπέρα,/)
   })
 
   it('hides a zero total and never prints cost unless the caller includes it', () => {
@@ -93,7 +94,7 @@ describe('stock order send', () => {
       venueName: 'Amore',
       includeCost: false,
     })
-    expect(staffText).toContain('4 Bottles KETEL ONE')
+    expect(staffText).toContain('1. KETEL ONE\n   4 Bottles')
     expect(staffText).not.toContain('€')
     expect(staffText).not.toContain('Total:')
   })
@@ -117,30 +118,42 @@ describe('stock order send', () => {
 
     expect(buildStockOrderSendMessage(po, { ...shared, language: 'el' })).toBe(
       [
-        'AMORE.NICOSIA – Παραγγελία #0002',
+        'ONE — Παραγγελία #0002',
+        '────────────────',
         '',
         'Καλησπέρα,',
         '',
-        'Προμηθευτής: TEST GrokBot Supplier',
+        'Θα θέλαμε να παραγγείλουμε τα παρακάτω από TEST GrokBot Supplier για το AMORE.NICOSIA:',
         '',
-        '20 TEST GrokBot Cola',
+        '1. TEST GrokBot Cola',
+        '   20',
         '',
+        'Ευχαριστούμε,',
+        'Platon Sachinis',
         'AMORE.NICOSIA',
-        'Στάλθηκε από τον/την Platon Sachinis',
+        '',
+        '────────────────',
+        'Στάλθηκε μέσω ONE · onehospitality.app',
       ].join('\n'),
     )
     expect(buildStockOrderSendMessage(po, { ...shared, language: 'en' })).toBe(
       [
-        'AMORE.NICOSIA – Order #0002',
+        'ONE — Order #0002',
+        '────────────────',
         '',
         'Hello,',
         '',
-        'Supplier: TEST GrokBot Supplier',
+        'We would like to order the following from TEST GrokBot Supplier for AMORE.NICOSIA:',
         '',
-        '20 TEST GrokBot Cola',
+        '1. TEST GrokBot Cola',
+        '   20',
         '',
+        'Thank you,',
+        'Platon Sachinis',
         'AMORE.NICOSIA',
-        'Sent by Platon Sachinis',
+        '',
+        '────────────────',
+        'Sent with ONE · onehospitality.app',
       ].join('\n'),
     )
 
@@ -150,10 +163,11 @@ describe('stock order send', () => {
       senderName: '',
       language: 'el',
     })
-    expect(unnamed).not.toContain('Στάλθηκε')
+    expect(unnamed).not.toContain('Στάλθηκε από')
     expect(unnamed).not.toContain('Sent by')
     expect(unnamed).not.toContain('Workspace')
-    expect(unnamed.trimEnd().endsWith('20 TEST GrokBot Cola')).toBe(true)
+    expect(unnamed).toContain('1. TEST GrokBot Cola\n   20')
+    expect(unnamed.trimEnd().endsWith('Στάλθηκε μέσω ONE · onehospitality.app')).toBe(true)
   })
 
   it('opens https links with an anchor click and prints from an iframe', () => {
@@ -260,6 +274,25 @@ describe('send links encode spaces as %20, never "+" (iOS Mail)', () => {
   })
 })
 
+describe('ONE branding', () => {
+  it('bolds the header and total on WhatsApp only', async () => {
+    const { formatStockOrderSendText } = await import('./stockOrderSend.js')
+    const wa = formatStockOrderSendText(order, { supplierName: 'Malakakos AE', venueName: 'Amore', includeCost: true, language: 'el', channel: 'whatsapp' })
+    expect(wa.startsWith('*ONE — Παραγγελία #0012*')).toBe(true)
+    expect(wa).toContain('*Σύνολο: €80.00*')
+    expect(wa.trimEnd().endsWith('Στάλθηκε μέσω ONE · onehospitality.app')).toBe(true)
+    const mail = formatStockOrderSendText(order, { supplierName: 'Malakakos AE', venueName: 'Amore', includeCost: true, language: 'el' })
+    expect(mail).not.toContain('*ONE')
+  })
+
+  it('prints with ONE branding and the app language', async () => {
+    const { buildStockOrderPrintHtml } = await import('./stockOrderSend.js')
+    const html = buildStockOrderPrintHtml({ title: 'Παραγγελία #0012', body: 'x', language: 'el' })
+    expect(html).toContain('<html lang="el">')
+    expect(html).toContain('<div class="brand">ONE</div>')
+  })
+})
+
 describe('product lines spacing', () => {
   it('puts one blank line between product lines', async () => {
     const { formatStockOrderSendText } = await import('./stockOrderSend.js')
@@ -267,7 +300,7 @@ describe('product lines spacing', () => {
       { itemName: 'Rum', quantity: 2, unit: 'bottle' },
       { itemName: 'Gin', quantity: 1, unit: 'bottle' },
     ] })
-    expect(text).toMatch(/Rum\n\n[^\n]*Gin/)
+    expect(text).toMatch(/1\. Rum\n   [^\n]*\n\n2\. Gin/)
     expect(text).not.toMatch(/Rum\n\n\n/)
   })
 })

@@ -817,6 +817,7 @@ export function StockOrderDetailDrawer({
   const sendSubject = buildStockOrderSendSubject(sendOrder, venueName, sendLanguage)
   const sendBody = formatStockOrderSendText(sendOrder, sendCopy)
   const sendMessage = buildStockOrderSendMessage(sendOrder, sendCopy)
+  const sendWhatsAppMessage = buildStockOrderSendMessage(sendOrder, { ...sendCopy, channel: 'whatsapp' })
   const supplierEmail = `${supplierContact?.email ?? ''}`.trim()
   const supplierPhone = `${supplierContact?.phone ?? ''}`.trim()
   const canEmailSupplier = Boolean(buildStockOrderMailtoUrl(supplierEmail, {
@@ -840,7 +841,7 @@ export function StockOrderDetailDrawer({
   }
 
   const handleSendWhatsApp = () => {
-    const url = buildStockOrderWhatsAppUrl(supplierPhone, sendMessage)
+    const url = buildStockOrderWhatsAppUrl(supplierPhone, sendWhatsAppMessage)
     if (!url) return
     openStockOrderExternalLink(url)
   }
@@ -851,7 +852,7 @@ export function StockOrderDetailDrawer({
   }
 
   const handlePrintOrder = () => {
-    const html = buildStockOrderPrintHtml({ title: sendSubject, body: sendBody })
+    const html = buildStockOrderPrintHtml({ title: sendSubject, body: sendBody, language: sendLanguage })
     openStockOrderPrintWindow(html)
   }
 

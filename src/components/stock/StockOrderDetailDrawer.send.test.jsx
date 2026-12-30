@@ -103,7 +103,8 @@ describe('StockOrderDetailDrawer send draft', () => {
     const emailed = decodeURIComponent(opened[0].replace(/\+/g, ' '))
     expect(emailed).toContain('Amore – Order #0004')
     expect(emailed).toContain('Morning delivery')
-    expect(emailed).toMatch(/Sent by Platon Sachinis|Στάλθηκε από τον\/την Platon Sachinis/)
+    expect(emailed).toMatch(/Sent with ONE|Στάλθηκε μέσω ONE/)
+    expect(emailed).toContain('Platon Sachinis')
 
     act(() => { buttonNamed(container, 'WhatsApp').click() })
     expect(opened.some((url) => url.startsWith('https://wa.me/35799000111?text='))).toBe(true)

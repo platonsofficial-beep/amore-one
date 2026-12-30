@@ -81,7 +81,7 @@ export function buildStockOrderSendSubject(order, venueName = '', language = '')
   const number = formatStockOrderNumber(order?.orderNumber)
   const venue = resolveSupplierOrderVenueName(venueName)
   const word = `${language ?? ''}`.trim().toLowerCase().startsWith('el') ? 'Παραγγελία' : 'Order'
-  return venue ? `${venue} – ${word} ${number}` : `${word} ${number}`
+  return venue ? `${venue} – ${word} ${number} · ONE` : `${word} ${number} · ONE`
 }
 
 export function formatStockOrderSendText(order, {
@@ -90,16 +90,41 @@ export function formatStockOrderSendText(order, {
   senderName = '',
   includeCost = false,
   language = '',
+  channel = '',
 } = {}) {
   const greek = `${language ?? ''}`.trim().toLowerCase().startsWith('el')
-  const supplier = `${supplierName || order?.supplier || (greek ? 'Προμηθευτής' : 'Supplier')}`.trim() || (greek ? 'Προμηθευτής' : 'Supplier')
+  const supplier = `${supplierName || order?.supplier || ''}`.trim()
   const venue = resolveSupplierOrderVenueName(venueName)
-  const senderLine = formatStockOrderSenderLine(senderName, language)
+  const sender = `${senderName ?? ''}`.trim()
   const delivery = formatStockOrderDeliveryDate(
     order?.expectedDeliveryDate ?? order?.expected_delivery_date,
   )
-  const lines = [stockOrderGreeting(language), '', `${greek ? 'Προμηθευτής' : 'Supplier'}: ${supplier}`]
-  // The date is printed once, as "Requested delivery" in the sign-off.
+  const bold = (text) => (channel === 'whatsapp' ? `*${text}*` : text)
+  const orderWord = greek ? 'Παραγγελία' : 'Order'
+  const number = formatStockOrderNumber(order?.orderNumber ?? order?.order_number)
+
+  const lines = [
+    bold(`ONE — ${orderWord} ${number}`),
+    '────────────────',
+    '',
+    stockOrderGreeting(language),
+    '',
+  ]
+  if (supplier && venue) {
+    lines.push(greek
+      ? `Θα θέλαμε να παραγγείλουμε τα παρακάτω από ${supplier} για το ${venue}:`
+      : `We would like to order the following from ${supplier} for ${venue}:`)
+  } else if (supplier) {
+    lines.push(greek
+      ? `Θα θέλαμε να παραγγείλουμε τα παρακάτω από ${supplier}:`
+      : `We would like to order the following from ${supplier}:`)
+  } else if (venue) {
+    lines.push(greek
+      ? `Παραγγελία από το ${venue}:`
+      : `Order from ${venue}:`)
+  } else {
+    lines.push(greek ? 'Θα θέλαμε να παραγγείλουμε τα παρακάτω:' : 'We would like to order the following:')
+  }
   lines.push('')
 
   const items = Array.isArray(order?.items) ? order.items : []
@@ -108,7 +133,6 @@ export function formatStockOrderSendText(order, {
     lines.push(greek ? 'Δεν υπάρχουν είδη.' : 'No products listed.')
   } else {
     items.forEach((item, index) => {
-      // One blank line between products so long orders are easy to read.
       if (index > 0) lines.push('')
       const name = `${item?.itemName ?? item?.item_name ?? ''}`.trim() || (greek ? 'Είδος' : 'Item')
       const quantity = formatStockQuantity(item?.quantity, item?.unit)
@@ -116,36 +140,43 @@ export function formatStockOrderSendText(order, {
       const total = Number(item?.totalPrice ?? item?.total_price) || computeOrderLineTotal(item?.quantity, cost)
       const showPrice = includeCost === true && cost > 0
       if (showPrice) pricedLineCount += 1
+      lines.push(`${index + 1}. ${name}`)
       lines.push(showPrice
-        ? `${quantity} ${name} — ${formatStockPurchasePrice(cost)} ${greek ? 'το ένα' : 'each'} (${formatStockPurchasePrice(total)})`
-        : `${quantity} ${name}`)
+        ? `   ${quantity} × ${formatStockPurchasePrice(cost)} = ${formatStockPurchasePrice(total)}`
+        : `   ${quantity}`)
     })
     if (includeCost === true && pricedLineCount > 0) {
       lines.push('')
-      lines.push(`${greek ? 'Σύνολο' : 'Total'}: ${formatStockPurchasePrice(computeOrderTotalCost(items))}`)
+      lines.push(bold(`${greek ? 'Σύνολο' : 'Total'}: ${formatStockPurchasePrice(computeOrderTotalCost(items))}`))
     }
   }
 
+  if (delivery) {
+    lines.push('')
+    lines.push(`${greek ? 'Επιθυμητή παράδοση' : 'Requested delivery'}: ${delivery}`)
+  }
   const notes = `${order?.notes ?? ''}`.trim()
   if (notes) {
     lines.push('')
     lines.push(`${greek ? 'Σημειώσεις' : 'Notes'}: ${notes}`)
   }
 
-  if (venue || senderLine || delivery) {
-    lines.push('')
-    if (venue) lines.push(venue)
-    if (senderLine) lines.push(senderLine)
-    if (delivery) lines.push(`${greek ? 'Επιθυμητή παράδοση' : 'Requested delivery'}: ${delivery}`)
-  }
+  lines.push('')
+  lines.push(greek ? 'Ευχαριστούμε,' : 'Thank you,')
+  if (sender) lines.push(sender)
+  if (venue) lines.push(venue)
+  lines.push('')
+  lines.push('────────────────')
+  lines.push(greek
+    ? 'Στάλθηκε μέσω ONE · onehospitality.app'
+    : 'Sent with ONE · onehospitality.app')
 
   return lines.join('\n')
 }
 
 export function buildStockOrderSendMessage(order, options = {}) {
-  const subject = buildStockOrderSendSubject(order, options.venueName, options.language)
-  const body = formatStockOrderSendText(order, options)
-  return `${subject}\n\n${body}`
+  // The body already opens with the ONE order header; no repeated subject line.
+  return formatStockOrderSendText(order, options)
 }
 
 export function encodeMailtoComponent(value = '') {
@@ -183,21 +214,26 @@ export function escapeStockOrderHtml(value) {
     .replace(/"/g, '&quot;')
 }
 
-export function buildStockOrderPrintHtml({ title, body }) {
+export function buildStockOrderPrintHtml({ title, body, language = '' }) {
   const safeTitle = escapeStockOrderHtml(title)
   const safeBody = escapeStockOrderHtml(body)
+  const lang = `${language ?? ''}`.trim().toLowerCase().startsWith('el') ? 'el' : 'en'
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${lang}">
 <head>
 <meta charset="utf-8" />
 <title>${safeTitle}</title>
 <style>
-  body { font-family: Georgia, "Times New Roman", serif; color: #111; margin: 32px; }
-  h1 { font-size: 20px; margin: 0 0 16px; }
-  pre { white-space: pre-wrap; font-family: inherit; font-size: 14px; line-height: 1.45; margin: 0; }
+  body { font-family: Inter, -apple-system, "Segoe UI", Arial, sans-serif; color: #171717; margin: 40px; }
+  .brand { font-size: 26px; font-weight: 800; letter-spacing: 0.14em; }
+  .rule { height: 3px; background: #c9a227; margin: 10px 0 22px; }
+  h1 { font-size: 19px; margin: 0 0 18px; }
+  pre { white-space: pre-wrap; font-family: inherit; font-size: 14px; line-height: 1.55; margin: 0; }
 </style>
 </head>
 <body>
+<div class="brand">ONE</div>
+<div class="rule"></div>
 <h1>${safeTitle}</h1>
 <pre>${safeBody}</pre>
 </body>

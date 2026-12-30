@@ -59,6 +59,7 @@ function formatQuantity(value) {
 
 export function NewStockView({
   workspaceId, orders = [], isOwner = false, canManage = false, canReceive = false,
+  venueName = '', senderName = '',
   onBackToOld, onOrdersChanged, isSaving = false,
 }) {
   const [tab, setTab] = useState('library')
@@ -428,7 +429,7 @@ export function NewStockView({
       ) : null}
 
       {tab === 'orders' && canManage ? (
-        <SendOrderPanel data={data} busy={busy} sendOrderId={sendOrderId} setSendOrderId={setSendOrderId}
+        <SendOrderPanel data={data} busy={busy} sendOrderId={sendOrderId} setSendOrderId={setSendOrderId} venueName={venueName} senderName={senderName} canManage={canManage} orders={orders}
           onMarkSent={(order, channel) => {
             const key = `sent:${order.id}:${channel}`
             run(key, (requestId) => markNewOrderSent({ requestId, workspaceId, orderId: order.id, channel }),
@@ -852,20 +853,34 @@ function CountPanel({ data, busy, storageId, setStorageId, values, setValues, ba
   )
 }
 
-function SendOrderPanel({ data, busy, sendOrderId, setSendOrderId, onMarkSent }) {
+function SendOrderPanel({ data, busy, sendOrderId, setSendOrderId, onMarkSent, venueName = '', senderName = '', canManage = false, orders = [] }) {
   const drafts = (data?.orders || []).filter((o) => o.status === 'draft')
   const order = drafts.find((o) => o.id === sendOrderId) || drafts[0]
   if (!order) return null
   const supplier = (data?.suppliers || []).find((s) => s.company_name === order.supplier)
-  const sendOrder = { supplier: order.supplier, items: (order.items || []).map((i) => ({
-    itemName: i.item_name, quantity: i.quantity, unit: i.unit,
-  })) }
+  const fullOrder = (orders || []).find((o) => o.id === order.id) || {}
+  const sendOrder = {
+    supplier: order.supplier,
+    orderNumber: fullOrder.orderNumber ?? order.order_number ?? order.orderNumber,
+    notes: fullOrder.notes ?? order.notes,
+    expectedDeliveryDate: fullOrder.expectedDeliveryDate ?? order.expected_delivery_date ?? order.expectedDeliveryDate,
+    items: (order.items || []).map((i) => {
+      const fullItem = (fullOrder.items || []).find((entry) => entry.id === i.id) || {}
+      return {
+        itemName: i.item_name, quantity: i.quantity, unit: i.unit,
+        costPrice: fullItem.costPrice ?? i.cost_price ?? i.costPrice,
+        totalPrice: fullItem.totalPrice ?? i.total_price ?? i.totalPrice,
+      }
+    }),
+  }
   const language = currentLocaleTag()
-  const subject = buildStockOrderSendSubject(sendOrder, '', language)
-  const body = formatStockOrderSendText(sendOrder, { supplierName: order.supplier, language })
-  const message = buildStockOrderSendMessage(sendOrder, { supplierName: order.supplier, language })
+  const sendCopy = { supplierName: order.supplier, venueName, senderName, includeCost: canManage === true, language }
+  const subject = buildStockOrderSendSubject(sendOrder, venueName, language)
+  const body = formatStockOrderSendText(sendOrder, sendCopy)
+  const message = buildStockOrderSendMessage(sendOrder, sendCopy)
+  const whatsAppMessage = buildStockOrderSendMessage(sendOrder, { ...sendCopy, channel: 'whatsapp' })
   const mailto = buildStockOrderMailtoUrl(supplier?.email || '', { subject, body })
-  const whatsapp = buildStockOrderWhatsAppUrl(supplier?.phone || '', message)
+  const whatsapp = buildStockOrderWhatsAppUrl(supplier?.phone || '', whatsAppMessage)
   return (
     <div className="new-stock-form"><h3>{t('Send order')}</h3>
       <label>{t('Order')}<select value={order.id} onChange={(e) => setSendOrderId(e.target.value)}>
@@ -876,7 +891,7 @@ function SendOrderPanel({ data, busy, sendOrderId, setSendOrderId, onMarkSent })
         <button type="button" className="ghost-btn" disabled={!mailto} onClick={() => openStockOrderExternalLink(mailto)}>{t('Email')}</button>
         <button type="button" className="ghost-btn" disabled={!whatsapp} onClick={() => openStockOrderExternalLink(whatsapp)}>{t('WhatsApp')}</button>
         <button type="button" className="ghost-btn" onClick={() => openStockOrderExternalLink(buildStockOrderViberUrl(message))}>{t('Viber')}</button>
-        <button type="button" className="ghost-btn" onClick={() => openStockOrderPrintWindow(buildStockOrderPrintHtml({ title: subject, body }))}>{t('Print')}</button>
+        <button type="button" className="ghost-btn" onClick={() => openStockOrderPrintWindow(buildStockOrderPrintHtml({ title: subject, body, language }))}>{t('Print')}</button>
       </div>
       <button type="button" className="primary-btn" disabled={busy}
         onClick={() => onMarkSent(order, 'other')}>{t('I sent it')}</button>
