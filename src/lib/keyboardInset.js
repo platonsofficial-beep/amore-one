@@ -6,17 +6,29 @@ const SHEET_FIELD_SELECTOR = '.chat-composer, .chat-sheet, .mobile-sheet, .mobil
 
 /**
  * Keyboard overlap from the visual viewport.
- * iOS Safari and installed PWAs do not shrink the layout viewport, so
- * innerHeight - visualViewport.height - offsetTop is the covered band.
+ * iOS Safari and installed PWAs do not shrink the layout viewport.
+ * Two different numbers, and mixing them up made typing jump
+ * (Platon 2026-12-30, second video):
+ * - `height`: the keyboard itself, innerHeight - visualViewport.height.
+ *   Stable while typing, however far iOS pans the visual viewport.
+ * - `kb`: the band still covered below the visible area,
+ *   height - offsetTop. When iOS pans down to the focused field this
+ *   falls to ~0 even though the keyboard is wide open, so anything
+ *   keyed off it (is-keyboard-open, scroll-padding, reveal/restore
+ *   scheduling) toggled off mid-typing and the page oscillated
+ *   between the field and the page top. Sheets still lift by `kb`,
+ *   because their geometry is relative to the visible band.
  */
 export function keyboardOverlap(viewport, innerHeight) {
   const layoutHeight = Number(innerHeight) || 0
-  if (!viewport) return { kb: 0, vvh: layoutHeight, top: 0 }
+  if (!viewport) return { kb: 0, height: 0, vvh: layoutHeight, top: 0 }
   const height = Number(viewport.height) || 0
   const top = Number(viewport.offsetTop) || 0
-  const kb = Math.max(0, Math.round(layoutHeight - height - top))
+  const keyboardHeight = Math.max(0, Math.round(layoutHeight - height))
+  const kb = Math.max(0, Math.round(keyboardHeight - top))
   return {
     kb,
+    height: keyboardHeight,
     vvh: Math.round(height || layoutHeight),
     top: Math.round(top),
   }
@@ -27,20 +39,26 @@ let cleanups = []
 
 export function publishKeyboardInset() {
   if (typeof document === 'undefined' || typeof window === 'undefined') {
-    return { kb: 0, vvh: 0, top: 0 }
+    return { kb: 0, height: 0, vvh: 0, top: 0 }
   }
   const metrics = keyboardOverlap(window.visualViewport, window.innerHeight)
   const active = document.activeElement
   const inCount = Boolean(active?.closest?.(COUNT_SELECTOR))
   const root = document.documentElement
   root.style.setProperty('--kb', inCount ? '0px' : `${metrics.kb}px`)
+  // Stable keyboard height for scroll-padding: the covered band (--kb)
+  // shrinks as iOS pans, and a scroll-padding that changes under the
+  // focused field makes iOS re-reveal it on the next keystroke.
+  root.style.setProperty('--kb-height', inCount ? '0px' : `${metrics.height}px`)
   root.style.setProperty('--vvh', `${metrics.vvh || window.innerHeight}px`)
   root.style.setProperty('--vv-top', `${metrics.top}px`)
   const field = Boolean(active?.matches?.(FIELD_SELECTOR))
   const sheetField = Boolean(field && active.closest?.(SHEET_FIELD_SELECTOR))
-  document.body.classList.toggle('is-keyboard-open', !inCount && metrics.kb >= 60)
+  // Open is the keyboard's own height, never the covered band: panning
+  // to the field must not read as "keyboard closed" mid-typing.
+  document.body.classList.toggle('is-keyboard-open', !inCount && metrics.height >= 60)
   document.body.classList.toggle('is-composer-focused', !inCount && sheetField)
-  return inCount ? { kb: 0, vvh: metrics.vvh, top: metrics.top } : metrics
+  return inCount ? { kb: 0, height: 0, vvh: metrics.vvh, top: metrics.top } : metrics
 }
 
 let chatPinGeneration = 0
@@ -116,8 +134,13 @@ export function revealFocusedField(win = typeof window === 'undefined' ? undefin
   if (active.closest?.(COUNT_SELECTOR)) return false
   if (revealFocusedSheetField(win)) return true
   const viewport = win.visualViewport
-  const kb = viewport ? (Number(win.innerHeight) || 0) - (Number(viewport.height) || 0) - (Number(viewport.offsetTop) || 0) : 0
-  if (kb < 60) return false
+  const { height: keyboardHeight, top: panTop } = keyboardOverlap(viewport, win.innerHeight)
+  if (keyboardHeight < 60) return false
+  // iOS already panned the visual viewport to the field: it is visible,
+  // and scrolling the inner scroller now only fights that pan (the page
+  // jumped between the field and the top while typing). Only reveal
+  // when there is no pan and the field really is under the keyboard.
+  if (panTop >= 60) return false
   const scroller = findFieldScroller(active, win)
   if (!scroller || typeof active.getBoundingClientRect !== 'function') return false
   const fieldBox = active.getBoundingClientRect()
@@ -214,17 +237,18 @@ function scheduleSheetReveal() {
 
 function bindKeyboardViewport() {
   const viewport = window.visualViewport
-  let lastKb = 0
+  let lastKeyboardHeight = 0
   const onViewport = () => {
-    const { kb } = publishKeyboardInset()
+    const { height: keyboardHeight } = publishKeyboardInset()
     pinPageX()
     keepChatPinned()
-    // Re-centre once the keyboard has settled: kb moves in small steps
-    // during the iOS animation, so any change while open re-arms the
-    // debounced reveal instead of only a single 60px jump.
-    if (kb >= 60 && kb !== lastKb) scheduleSheetReveal()
-    if (lastKb >= 60 && kb < 60) scheduleScrollRestore()
-    lastKb = kb
+    // Act only on the keyboard opening or closing, never on pan or
+    // suggestion-bar height changes while typing: re-arming reveal /
+    // restore on every visual-viewport step is what oscillated the
+    // page between the field and the top (Platon 2026-12-30).
+    if (keyboardHeight >= 60 && lastKeyboardHeight < 60) scheduleSheetReveal()
+    if (lastKeyboardHeight >= 60 && keyboardHeight < 60) scheduleScrollRestore()
+    lastKeyboardHeight = keyboardHeight
   }
   const onFocus = () => {
     publishKeyboardInset()
@@ -257,6 +281,7 @@ function unbindKeyboardViewport() {
   cleanups = []
   const root = document.documentElement
   root.style.removeProperty('--kb')
+  root.style.removeProperty('--kb-height')
   root.style.removeProperty('--vvh')
   root.style.removeProperty('--vv-top')
   document.body.classList.remove('is-keyboard-open', 'is-composer-focused')
@@ -272,7 +297,7 @@ export function retainKeyboardInset() {
 }
 
 export function useKeyboardInset(enabled = true) {
-  const [metrics, setMetrics] = useState(() => ({ kb: 0, vvh: 0, top: 0 }))
+  const [metrics, setMetrics] = useState(() => ({ kb: 0, height: 0, vvh: 0, top: 0 }))
 
   useEffect(() => {
     if (!enabled || typeof window === 'undefined') return undefined

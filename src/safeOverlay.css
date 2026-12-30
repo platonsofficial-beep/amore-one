@@ -1897,15 +1897,18 @@ body {
 
 /* Keyboard reveal on every screen (Platon 2026-12-30): when iOS scrolls a
    page scroller to show the focused field, stop the field above the
-   keyboard instead of under it. scroll-padding changes no layout, so the
-   page does not jump when the keyboard opens or closes. The guide-dock
-   reserve in SetupGuide.css is more specific and still wins there. */
+   keyboard instead of under it. Uses --kb-height (the keyboard itself),
+   never --kb (the band still covered): --kb shrinks as iOS pans to the
+   field, and a scroll-padding changing under the focused field made
+   iOS re-reveal it on the next keystroke — the page oscillated between
+   the field and the top while typing. The guide-dock reserve in
+   SetupGuide.css is more specific and still wins there. */
 .mobile-app-content,
 .mobile-expanded-scroll,
 .mobile-host-mode-screen,
 .main-panel {
   scroll-padding-top: 72px;
-  scroll-padding-bottom: calc(var(--kb, 0px) + 24px);
+  scroll-padding-bottom: calc(var(--kb-height, 0px) + 24px);
 }
 
 /* Anchored menus own their scroll: reaching the end of a list must not

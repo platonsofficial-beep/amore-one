@@ -22,7 +22,11 @@ export function readAssignCardViewport(win = globalThis.window) {
   const offsetLeft = Math.max(0, Number(visual?.offsetLeft) || 0)
   const sameWidth = Math.abs(width - innerWidth) <= 2
   const below = sameWidth ? Math.max(0, Math.round(innerHeight - height - offsetTop)) : 0
-  const keyboard = below >= 80 && sameWidth && isAssignFilterFocused(win)
+  // Keyboard-open is its own height, not the band still covered below
+  // the visible area: when iOS pans to the field, `below` falls to ~0
+  // and the card lost its keyboard clearance mid-typing.
+  const keyboardHeight = sameWidth ? Math.max(0, Math.round(innerHeight - height)) : 0
+  const keyboard = keyboardHeight >= 80 && isAssignFilterFocused(win)
   return {
     top: sameWidth ? Math.round(offsetTop) : 0,
     left: Math.round(offsetLeft),

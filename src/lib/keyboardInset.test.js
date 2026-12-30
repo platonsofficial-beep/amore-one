@@ -6,16 +6,30 @@ describe('keyboardOverlap', () => {
   it('treats a shorter visual viewport as the keyboard', () => {
     expect(keyboardOverlap({ height: 500, offsetTop: 0 }, 844)).toEqual({
       kb: 344,
+      height: 344,
       vvh: 500,
       top: 0,
     })
   })
 
-  it('subtracts a scrolled visual viewport offset', () => {
+  it('subtracts a scrolled visual viewport offset from the covered band only', () => {
     expect(keyboardOverlap({ height: 520, offsetTop: 40 }, 844)).toEqual({
       kb: 284,
+      height: 324,
       vvh: 520,
       top: 40,
+    })
+  })
+
+  it('keeps the keyboard height stable when iOS pans to the field (Platon 2026-12-30)', () => {
+    // Fully panned: covered band is 0, but the keyboard is still open.
+    // Keying is-keyboard-open / scroll-padding off kb toggled them off
+    // mid-typing and the page oscillated field <-> top.
+    expect(keyboardOverlap({ height: 500, offsetTop: 344 }, 844)).toEqual({
+      kb: 0,
+      height: 344,
+      vvh: 500,
+      top: 344,
     })
   })
 
@@ -24,7 +38,7 @@ describe('keyboardOverlap', () => {
   })
 
   it('falls back to the layout height without a visual viewport', () => {
-    expect(keyboardOverlap(null, 844)).toEqual({ kb: 0, vvh: 844, top: 0 })
+    expect(keyboardOverlap(null, 844)).toEqual({ kb: 0, height: 0, vvh: 844, top: 0 })
   })
 
   it('pins a stuck chat after the viewport moves, and leaves history alone', () => {
@@ -117,6 +131,12 @@ describe('keyboardOverlap', () => {
     win.visualViewport = { height: 852, offsetTop: 0 }
     field.getBoundingClientRect = () => ({ top: 900, bottom: 944 })
     expect(revealFocusedField(win)).toBe(false)
+    // iOS already panned to the field: never fight the pan, even though
+    // the covered band (kb) now reads 0 with the keyboard wide open.
+    win.visualViewport = { height: 500, offsetTop: 352 }
+    field.getBoundingClientRect = () => ({ top: 560, bottom: 604 })
+    expect(revealFocusedField(win)).toBe(false)
+    expect(scroller.scrollTop).toBe(716)
   })
 
   it('centres the focused field of a bottom sheet', () => {

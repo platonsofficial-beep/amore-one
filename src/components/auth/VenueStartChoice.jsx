@@ -57,7 +57,11 @@ export function VenueStartChoice() {
     function syncKeyboard() {
       const inset = venueStartKeyboardInset(window.visualViewport, window.innerHeight)
       page?.style.setProperty('--venue-start-keyboard', `${inset}px`)
-      if (document.activeElement === fieldRef.current) revealVenueStartField(fieldRef.current)
+      // inset is the band still covered below the visible area: once
+      // iOS has panned to the field it reads ~0 and the field is
+      // already visible. Re-centring on every visual-viewport scroll
+      // fought that pan and jumped the page while typing.
+      if (inset >= 80 && document.activeElement === fieldRef.current) revealVenueStartField(fieldRef.current)
     }
     syncKeyboard()
     const viewport = window.visualViewport

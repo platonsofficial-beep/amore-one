@@ -50,6 +50,7 @@
   --safe-l: var(--one-safe-area-left);
   --safe-r: var(--one-safe-area-right);
   --kb: 0px;
+  --kb-height: 0px;
   --vvh: 100dvh;
   --vv-top: 0px;
   --one-scrollbar-size: 6px;
