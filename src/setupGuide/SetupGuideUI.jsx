@@ -219,11 +219,26 @@ function typingWithKeyboard() {
   return keyboardCoversDock()
 }
 
+// The guide may scroll the page ONCE when a step first appears, and
+// never while the owner is working: typing, a field focused, or any
+// menu/picker/dialog open. Steps are rebuilt on every App render, so
+// an effect keyed on the step object re-ran on every keystroke and
+// every dropdown open, yanking the page back to the step target at
+// the top while the fixed dropdown stayed behind as a ghost
+// (Platon 2026-12-30, seating form video).
+function guideMustNotScroll() {
+  if (typingWithKeyboard()) return true
+  const active = document.activeElement
+  if (active && (/^(input|textarea|select)$/i.test(active.tagName || '') || active.isContentEditable)) return true
+  const open = document.querySelectorAll('[aria-expanded="true"], [role="listbox"], [role="dialog"], [role="menu"]')
+  for (let i = 0; i < open.length; i += 1) {
+    if (!open[i].closest('.setup-guide-dock, .setup-guide-coach, .venue-wizard-bar')) return true
+  }
+  return false
+}
+
 function revealCoachTarget(node) {
-  // No auto-scroll while typing (Platon 2026-12-30): the guide must
-  // never pull its target back under the chrome while he writes in
-  // the form below it — that yanked the page to the top mid-typing.
-  if (typingWithKeyboard()) return
+  if (guideMustNotScroll()) return
   const scroller = scrollParent(node)
   if (!scroller) return
   const rect = node.getBoundingClientRect()
@@ -605,7 +620,7 @@ function clearSetupTarget() {
 }
 
 function scrollTargetBelowChrome(node) {
-  if (typingWithKeyboard()) return
+  if (guideMustNotScroll()) return
   const scroller = scrollParent(node)
   if (!scroller || !node) return
   const rect = node.getBoundingClientRect()
@@ -761,14 +776,28 @@ function SetupCoachMount({
   const [box, setBox] = useState(null)
   const step = steps.find((entry) => entry.id === activeId) ?? null
 
+  const stepId = step?.id || ''
+  const targetKey = step ? coachTargets(step).join('|') : ''
   useEffect(() => {
-    if (docked || !step || helpOn) {
+    if (docked || !stepId || helpOn) {
       setBox(null)
       return undefined
     }
-    const stepId = step.id
     setBox(null)
-    const names = coachTargets(step)
+    const names = targetKey ? targetKey.split('|') : []
+    let revealed = false
+    let cancelled = false
+    const cancelOnInteract = (event) => {
+      if (!event.target?.closest?.('.setup-guide-coach, .setup-guide-dock, .venue-wizard-bar')) cancelled = true
+    }
+    window.addEventListener('pointerdown', cancelOnInteract, { capture: true, passive: true })
+    window.addEventListener('touchstart', cancelOnInteract, { capture: true, passive: true })
+    window.addEventListener('wheel', cancelOnInteract, { capture: true, passive: true })
+    const revealOnce = (node) => {
+      if (revealed || cancelled) return
+      revealed = true
+      revealCoachTarget(node)
+    }
     function collect() {
       const nodes = []
       for (let i = 0; i < names.length; i += 1) {
@@ -787,7 +816,7 @@ function SetupCoachMount({
         return
       }
       if (!usableCoachTarget(raw)) {
-        revealCoachTarget(raw)
+        revealOnce(raw)
         setBox(function clearStale(current) {
           const card = current && current.stepId === stepId ? current.card : dockedCoach()
           return { stepId, missing: true, card: card || dockedCoach() }
@@ -797,7 +826,7 @@ function SetupCoachMount({
       const rect = viewportBox(raw)
       const nav = bottomNavBox()
       if (nav && overlapsBox(rect, nav)) {
-        revealCoachTarget(raw)
+        revealOnce(raw)
         return
       }
       const card = placeCoach(rect)
@@ -824,19 +853,33 @@ function SetupCoachMount({
     return function cleanup() {
       window.clearInterval(timer)
       window.clearTimeout(stop)
+      window.removeEventListener('pointerdown', cancelOnInteract, { capture: true })
+      window.removeEventListener('touchstart', cancelOnInteract, { capture: true })
+      window.removeEventListener('wheel', cancelOnInteract, { capture: true })
       window.removeEventListener('resize', measure)
       window.removeEventListener('scroll', measure, true)
       window.visualViewport?.removeEventListener('resize', measure)
       window.visualViewport?.removeEventListener('scroll', measure)
     }
-  }, [docked, step, helpOn, step?.id, step?.target, step?.fallbackTarget])
+    // Primitive deps only: the step object is rebuilt every render and
+    // must never restart this effect (that was the page-jump bug).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [docked, stepId, targetKey, helpOn])
 
   useEffect(() => {
-    if (!docked || !step || helpOn) {
+    if (!docked || !stepId || helpOn) {
       clearSetupTarget()
       return undefined
     }
-    const names = coachTargets(step)
+    const names = targetKey ? targetKey.split('|') : []
+    let scrolled = false
+    let cancelled = false
+    const cancelOnInteract = (event) => {
+      if (!event.target?.closest?.('.setup-guide-coach, .setup-guide-dock, .venue-wizard-bar')) cancelled = true
+    }
+    window.addEventListener('pointerdown', cancelOnInteract, { capture: true, passive: true })
+    window.addEventListener('touchstart', cancelOnInteract, { capture: true, passive: true })
+    window.addEventListener('wheel', cancelOnInteract, { capture: true, passive: true })
     function collect() {
       const nodes = []
       for (let i = 0; i < names.length; i += 1) {
@@ -853,7 +896,12 @@ function SetupCoachMount({
       clearSetupTarget()
       if (!raw) return
       raw.classList.add('is-setup-target')
-      scrollTargetBelowChrome(raw)
+      // Once per step, only until the owner touches anything. Marking
+      // the target can repeat; scrolling the page cannot.
+      if (!scrolled && !cancelled) {
+        scrolled = true
+        scrollTargetBelowChrome(raw)
+      }
     }
     focusTarget()
     const timer = window.setInterval(focusTarget, 400)
@@ -864,10 +912,15 @@ function SetupCoachMount({
     return function cleanup() {
       window.clearInterval(timer)
       window.clearTimeout(stop)
+      window.removeEventListener('pointerdown', cancelOnInteract, { capture: true })
+      window.removeEventListener('touchstart', cancelOnInteract, { capture: true })
+      window.removeEventListener('wheel', cancelOnInteract, { capture: true })
       window.removeEventListener('resize', focusTarget)
       clearSetupTarget()
     }
-  }, [docked, step, helpOn, step?.id, step?.target, step?.fallbackTarget])
+    // Primitive deps only — see the coach effect above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [docked, stepId, targetKey, helpOn])
 
   useEffect(function markTour() {
     if (!tourId || typeof document === 'undefined') return undefined

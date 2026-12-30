@@ -13,6 +13,9 @@ import { useEffect, useRef } from 'react'
  * the visual viewport moving (keyboard, rotation, pinch pan), closes it.
  * Scrolling inside the menu itself never closes it.
  *
+ * No grace period by default: a scroll in the first moments after
+ * opening is exactly the ghost case (page yanked away under a fixed
+ * list), so it must close the menu too (Platon 2026-12-30).
  * Pickers that autofocus a search field pass a longer grace period and
  * closeOnViewportChange:false — the keyboard opening for their own search
  * box must not dismiss them; they reposition instead, and a later outside
@@ -20,7 +23,7 @@ import { useEffect, useRef } from 'react'
  */
 export function useCloseAnchoredMenuOnScroll(isOpen, onClose, panelRef, {
   enabled = true,
-  graceMs = 250,
+  graceMs = 0,
   closeOnViewportChange = true,
 } = {}) {
   const onCloseRef = useRef(onClose)

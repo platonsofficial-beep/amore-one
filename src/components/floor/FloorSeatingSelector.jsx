@@ -30,11 +30,18 @@ export function FloorSeatingSelector({
   const legendPanelRef = useRef(null)
 
   useEffect(() => {
-    const chip = scrollRef.current?.querySelector('.floor-seating-selector-chip.is-active')
-    if (typeof chip?.scrollIntoView === 'function') {
-      chip.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-    }
-  }, [selectedSeatingId, seatings])
+    // Sideways only: scrollIntoView would also scroll the page back
+    // to the chips on every re-render (Platon 2026-12-30).
+    const row = scrollRef.current
+    const chip = row?.querySelector('.floor-seating-selector-chip.is-active')
+    if (!row || !chip) return
+    const rowRect = row.getBoundingClientRect()
+    const rect = chip.getBoundingClientRect()
+    if (rect.left < rowRect.left) row.scrollLeft += rect.left - rowRect.left - 8
+    else if (rect.right > rowRect.right) row.scrollLeft += rect.right - rowRect.right + 8
+    // Seating ids, not array identity.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedSeatingId, seatings?.map((seating) => seating.id).join('|')])
 
   useEffect(() => {
     if (!legendOpen || !legendButtonRef.current) {

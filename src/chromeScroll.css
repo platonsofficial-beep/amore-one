@@ -16,10 +16,11 @@ body.one-chrome-hidden .venue-wizard-bar {
   opacity: 0;
   pointer-events: none;
 }
-/* Hidden guide bar reserves no room at the top either. */
-body:has(> .venue-wizard-bar) .app-shell {
-  transition: padding-top 280ms ease;
-}
+/* Hidden guide bar reserves no room at the top either. The reserve
+   change itself is instant, never transitioned: animating padding /
+   margin resizes the scroller for 280ms while it is moving, which
+   fights iOS scroll anchoring and reads as ghosting/jumping. Only
+   the chrome transforms animate. */
 body.one-chrome-hidden:has(> .venue-wizard-bar) .app-shell {
   padding-top: var(--one-safe-area-top, 0px);
 }
@@ -47,10 +48,6 @@ body.one-chrome-hidden .setup-guide-dock {
 body.one-chrome-hidden .app-shell.is-mobile-shell {
   --one-mobile-bottom-inset: calc(16px + env(safe-area-inset-bottom, 0px));
 }
-.app-shell.is-mobile-shell .mobile-app-content,
-.app-shell.is-mobile-shell .mobile-expanded-scroll {
-  transition: margin-bottom 280ms ease;
-}
 @media (orientation: portrait) {
   body.one-chrome-hidden .app-shell.is-mobile-shell:not(.stock-focus-mode):not(:has(.inventory-count-session)):not(.is-host-only-station) .mobile-manager-app:not(.is-reservations-host-mode) .mobile-app-content,
   body.one-chrome-hidden .app-shell.is-mobile-shell:not(.stock-focus-mode):not(:has(.inventory-count-session)):not(.is-host-only-station) .mobile-manager-app:not(.is-reservations-host-mode) .mobile-expanded-scroll,
@@ -65,10 +62,7 @@ body.one-chrome-hidden .app-shell.is-mobile-shell {
   .app-shell.is-mobile-shell .help-mode-fallback,
   .app-shell.is-mobile-shell .mobile-bottom-nav,
   .venue-wizard-bar,
-  .setup-guide-dock,
-  body:has(> .venue-wizard-bar) .app-shell,
-  .app-shell.is-mobile-shell .mobile-app-content,
-  .app-shell.is-mobile-shell .mobile-expanded-scroll { transition: none; }
+  .setup-guide-dock { transition: none; }
 }
 
 /* Platon 2026-12-27: slightly smaller top circles on portrait phone. */

@@ -23,12 +23,17 @@ export function ModuleSectionTabs({
       else nav.removeAttribute('data-overflow')
     }
     update()
-    // Keep the active tab fully visible: at phone widths the row scrolls
-    // and the active tab (e.g. «Παραγγελίες») otherwise sits half-clipped
-    // at the right edge, under the «Περισσότερα» button's shadow.
+    // Keep the active tab fully visible by scrolling the ROW sideways
+    // only. scrollIntoView also scrolls every ancestor, so on each
+    // re-render (sections array identity changes) it could yank the
+    // page back up to the tabs while the owner worked below them
+    // (Platon 2026-12-30). Horizontal-only, and only when clipped.
     const active = nav.querySelector('.module-section-tab.active')
-    if (active && tabRowOverflows(nav) && typeof active.scrollIntoView === 'function') {
-      active.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    if (active && tabRowOverflows(nav)) {
+      const navRect = nav.getBoundingClientRect()
+      const rect = active.getBoundingClientRect()
+      if (rect.left < navRect.left) nav.scrollLeft += rect.left - navRect.left - 8
+      else if (rect.right > navRect.right) nav.scrollLeft += rect.right - navRect.right + 8
     }
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)
     observer?.observe(nav)
@@ -37,7 +42,10 @@ export function ModuleSectionTabs({
       observer?.disconnect()
       window.removeEventListener('resize', update)
     }
-  }, [sections, activeSection])
+    // Section ids, not the array identity: a rebuilt array with the
+    // same sections must not re-run this.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sections?.map((section) => section.id).join('|'), activeSection])
 
   if (!sections?.length || sections.length < 2) return null
 
