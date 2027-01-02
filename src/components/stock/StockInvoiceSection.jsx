@@ -18,6 +18,7 @@ import { formatStockPurchasePrice } from '../../lib/stockUtils'
 import { loadOrderInvoice, saveOrderInvoice, scanInvoiceFile } from '../../services/stockInvoiceService'
 import { t } from '../../i18n/i18n'
 import { localizedErrorMessage } from '../../lib/localizedErrorMessage'
+import { InvoicePhotoViewer } from './InvoicePhotoViewer'
 import './stockInvoice.css'
 
 function money(value) {
@@ -43,6 +44,7 @@ function InvoiceReview({
 }) {
   const compared = compareInvoiceLines(draft.lines, order.items)
   const fileId = useId()
+  const [viewer, setViewer] = useState(null)
   return (
     <div className="stock-invoice-sheet" role="dialog" aria-modal="true" aria-labelledby="stock-invoice-review-title" data-testid="stock-invoice-review">
       <div className="stock-invoice-sheet-card">
@@ -54,6 +56,23 @@ function InvoiceReview({
             : t("Scan isn't connected. The file will be saved, and you can type the invoice yourself.")}
         </p>
         <p>{t("{{count}} file attached", { count: files.length })}</p>
+        <div className="stock-invoice-thumbs stock-invoice-review-thumbs">
+          {files.filter((file) => file.localUrl).map((file, index) => (
+            <button
+              key={`${file.fileName}-${index}`}
+              type="button"
+              className="stock-invoice-thumb"
+              onClick={() => setViewer(file)}
+              aria-label={t('View {{name}}', { name: file.fileName || t('invoice file') })}
+            >
+              <img src={file.localUrl} alt="" />
+            </button>
+          ))}
+        </div>
+        {viewer ? createPortal(
+          <InvoicePhotoViewer src={viewer.localUrl} alt={viewer.fileName || t('Invoice')} onClose={() => setViewer(null)} />,
+          document.body,
+        ) : null}
         <div className="stock-invoice-fields">
           <label>
             {t("Supplier")}
@@ -316,14 +335,16 @@ export function StockInvoiceSection({
         document.body,
       ) : null}
       {viewer ? createPortal(
-        <div className="stock-invoice-viewer" role="dialog" aria-modal="true" aria-label={t("Invoice file")}>
-          {viewer.contentType === 'application/pdf' ? (
+        viewer.contentType === 'application/pdf' ? (
+          <div className="stock-invoice-viewer" role="dialog" aria-modal="true" aria-label={t("Invoice file")}>
+            <div className="stock-invoice-viewer-bar">
+              <button type="button" className="ghost-btn stock-invoice-viewer-close" onClick={() => setViewer(null)}>{t("Close")}</button>
+            </div>
             <iframe title={viewer.fileName || t("Invoice PDF")} src={viewer.previewUrl} />
-          ) : (
-            <img src={viewer.previewUrl} alt={viewer.fileName || t("Invoice")} />
-          )}
-          <button type="button" className="ghost-btn" onClick={() => setViewer(null)}>{t("Close")}</button>
-        </div>,
+          </div>
+        ) : (
+          <InvoicePhotoViewer src={viewer.previewUrl} alt={viewer.fileName || t('Invoice')} onClose={() => setViewer(null)} />
+        ),
         document.body,
       ) : null}
     </section>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { localeTag, t } from '../../i18n/i18n'
-import { clampZoom, departmentExists, duplicateProductGroups, duplicateProductIds, fillEquation, adjustProposalForOpenOrders, firstLowBackStorageId, lowStockLines, missingDepartmentNames, parseCountQuantity, parseStockQuantity, pinchZoom, productDisplayName, stockSetupHeadingKey, VENUE_STOCK_PRESETS, venueStockPreset } from '../../lib/stockNewMovements'
+import { departmentExists, duplicateProductGroups, duplicateProductIds, fillEquation, adjustProposalForOpenOrders, firstLowBackStorageId, lowStockLines, missingDepartmentNames, parseCountQuantity, parseStockQuantity, productDisplayName, stockSetupHeadingKey, VENUE_STOCK_PRESETS, venueStockPreset } from '../../lib/stockNewMovements'
 import { buildStockOrderMailtoUrl, buildStockOrderPrintHtml, buildStockOrderSendMessage, buildStockOrderSendSubject, buildStockOrderViberUrl, buildStockOrderWhatsAppUrl, formatStockOrderSendText, openStockOrderExternalLink, openStockOrderPrintWindow } from '../../lib/stockOrderSend'
 import { localeTag as currentLocaleTag } from '../../i18n/i18n'
 import {
@@ -11,6 +11,7 @@ import {
 } from '../../services/stockNewMovementService'
 import { buildLibraryRows, filterLibraryRows, libraryStatusCounts } from '../../lib/stockLibrary'
 import { OneSelect } from '../OneSelect'
+import { InvoicePhotoViewer } from './InvoicePhotoViewer'
 import './newStock.css'
 
 const UNIT_PRESETS = [
@@ -772,51 +773,13 @@ function ReceiveForm({ data, orders = [], busy, selectedStorage, onSubmit }) {
 
 function InvoiceZoom({ src }) {
   const [open, setOpen] = useState(false)
-  const [scale, setScale] = useState(1)
-  const [offset, setOffset] = useState({ x: 0, y: 0 })
-  const gesture = useRef(null)
-  function reset() { setScale(1); setOffset({ x: 0, y: 0 }) }
   if (!open) return (
     <button type="button" className="new-stock-invoice-thumb" onClick={function () { setOpen(true) }}>
       <img className="new-stock-invoice-preview" src={src} alt={t('Invoice photo')} />
       <span>{t('Zoom')}</span>
     </button>
   )
-  return (
-    <div className="new-stock-zoom" role="dialog" aria-label={t('Invoice photo')}>
-      <div className="new-stock-zoom-bar">
-        <button type="button" className="ghost-btn" onClick={() => setScale(clampZoom(scale - 0.25))}>{t('Zoom out')}</button>
-        <span>{Math.round(scale * 100)}%</span>
-        <button type="button" className="ghost-btn" onClick={() => setScale(clampZoom(scale + 0.25))}>{t('Zoom in')}</button>
-        <button type="button" className="ghost-btn" onClick={reset}>{t('Zoom to 100%')}</button>
-        <button type="button" className="ghost-btn" onClick={() => { reset(); setOpen(false) }}>{t('Close')}</button>
-      </div>
-      <div className="new-stock-zoom-stage"
-        onTouchStart={(e) => {
-          if (e.touches.length === 2) {
-            const dx = e.touches[0].clientX - e.touches[1].clientX
-            const dy = e.touches[0].clientY - e.touches[1].clientY
-            gesture.current = { distance: Math.hypot(dx, dy), scale }
-          } else if (e.touches.length === 1) {
-            gesture.current = { x: e.touches[0].clientX - offset.x, y: e.touches[0].clientY - offset.y }
-          }
-        }}
-        onTouchMove={(e) => {
-          e.preventDefault()
-          if (e.touches.length === 2 && gesture.current?.distance) {
-            const dx = e.touches[0].clientX - e.touches[1].clientX
-            const dy = e.touches[0].clientY - e.touches[1].clientY
-            setScale(pinchZoom(gesture.current.scale, gesture.current.distance, Math.hypot(dx, dy)))
-          } else if (e.touches.length === 1 && gesture.current?.x != null) {
-            setOffset({ x: e.touches[0].clientX - gesture.current.x, y: e.touches[0].clientY - gesture.current.y })
-          }
-        }}
-        onDoubleClick={() => (scale > 1 ? reset() : setScale(2))}>
-        <img src={src} alt={t('Invoice photo')} draggable={false}
-          style={{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})` }} />
-      </div>
-    </div>
-  )
+  return <InvoicePhotoViewer src={src} alt={t('Invoice photo')} onClose={() => setOpen(false)} />
 }
 
 function CountPanel({ data, busy, storageId, setStorageId, values, setValues, balance, onSubmit }) {

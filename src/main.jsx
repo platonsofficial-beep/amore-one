@@ -12,6 +12,7 @@ import { getSupabaseSetupError } from './lib/supabaseEnv.js'
 import { bindIslandSide } from './lib/islandInsets.js'
 import { applySignupHandoff } from './lib/signupHandoff.js'
 import { parsePublicBookingPath } from './lib/publicBooking.js'
+import { lockPageZoom } from './lib/pageZoomLock.js'
 
 bindIslandSide()
 applySignupHandoff()
@@ -19,6 +20,9 @@ applySignupHandoff()
 const LEGAL_PATHS = ['/privacy', '/terms', '/dpa', '/cookies', '/delete-account']
 const legalPath = LEGAL_PATHS.find((path) => window.location.pathname.replace(/\/+$/, '') === path)
 const bookingPath = parsePublicBookingPath(window.location.pathname)
+// Pinch belongs to the photo/floor plan, never to the whole app
+// (Platon 2027-01-02). Public booking and legal pages stay zoomable.
+if (!legalPath && !bookingPath) lockPageZoom()
 const isAuthDisabled = import.meta.env.VITE_AUTH_DISABLED === 'true'
 const previewParams = import.meta.env.DEV ? new URLSearchParams(window.location.search) : null
 const hoursShot = previewParams?.get('preview') === 'hours'
