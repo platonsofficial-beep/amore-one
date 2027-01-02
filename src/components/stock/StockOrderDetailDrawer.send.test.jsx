@@ -97,6 +97,8 @@ describe('StockOrderDetailDrawer send draft', () => {
     expect(buttonNamed(container, 'Viber').disabled).toBe(false)
     expect(buttonNamed(container, 'Print').disabled).toBe(false)
     expect(container.textContent).toContain('Mark sent')
+    expect(buttonNamed(container, 'Add invoice')).toBeUndefined()
+    expect(container.querySelector('[data-testid="stock-invoice-section"]')).toBeNull()
 
     act(() => { buttonNamed(container, 'Email').click() })
     expect(opened[0]).toContain('mailto:orders@wine.test')
@@ -130,11 +132,29 @@ describe('StockOrderDetailDrawer send draft', () => {
     }))
 
     act(() => { buttonNamed(container, 'Send').click() })
-    expect(buttonNamed(container, 'Email')).toBeUndefined()
-    expect(buttonNamed(container, 'WhatsApp')).toBeUndefined()
-    expect(buttonNamed(container, 'Viber')).toBeUndefined()
+    expect(buttonNamed(container, 'Email').disabled).toBe(true)
+    expect(buttonNamed(container, 'WhatsApp').disabled).toBe(true)
+    expect(buttonNamed(container, 'Viber').disabled).toBe(true)
     expect(buttonNamed(container, 'Print').disabled).toBe(false)
-    expect(container.textContent).toContain('Add an email or phone on this supplier')
+    expect(container.textContent).toContain('This supplier has neither')
+
+    cleanup()
+  })
+
+  it('shows WhatsApp and Viber disabled with the reason when the supplier has no phone', () => {
+    const { container, cleanup } = render(createElement(StockOrderDetailDrawer, {
+      order: draftOrder(),
+      suppliers: [{ id: 'sup-1', companyName: 'Wine Co', email: 'orders@wine.test', phone: '' }],
+      canManage: true,
+      onClose: vi.fn(),
+    }))
+
+    act(() => { buttonNamed(container, 'Send').click() })
+    expect(buttonNamed(container, 'Email').disabled).toBe(false)
+    expect(buttonNamed(container, 'WhatsApp').disabled).toBe(true)
+    expect(buttonNamed(container, 'Viber').disabled).toBe(true)
+    expect(buttonNamed(container, 'Print').disabled).toBe(false)
+    expect(container.textContent).toContain('WhatsApp and Viber need a phone number')
 
     cleanup()
   })
@@ -151,6 +171,7 @@ describe('StockOrderDetailDrawer send draft', () => {
     expect(buttonNamed(container, 'Email')).toBeUndefined()
     expect(buttonNamed(container, 'Print')).toBeUndefined()
     expect(container.textContent).toContain('Review receive')
+    expect(buttonNamed(container, 'Add invoice')).toBeTruthy()
 
     cleanup()
   })

@@ -836,11 +836,11 @@ export function StockOrderDetailDrawer({
   const canMessageSupplier = Boolean(formatSupplierPhoneDigits(supplierPhone))
   let missingContactHint = ''
   if (!canEmailSupplier && !canMessageSupplier) {
-    missingContactHint = t('Add an email or phone on this supplier to send the order. Print still works.')
+    missingContactHint = t('Email needs an email address and WhatsApp/Viber need a phone number. This supplier has neither — add them on the supplier. Print still works.')
   } else if (!canEmailSupplier) {
-    missingContactHint = t('Add an email on this supplier to send by email.')
+    missingContactHint = t('Email needs an email address. This supplier has none — add one on the supplier to use it.')
   } else if (!canMessageSupplier) {
-    missingContactHint = t('Add a phone on this supplier to send by WhatsApp or Viber.')
+    missingContactHint = t('WhatsApp and Viber need a phone number. This supplier has none — add one on the supplier to use them.')
   }
 
   const handleSendEmail = () => {
@@ -919,7 +919,7 @@ export function StockOrderDetailDrawer({
               </div>
             ) : null}
 
-            {canManage ? (
+            {canManage && !isDraft ? (
               <StockInvoiceSection
                 order={order}
                 canManage={canManage}
@@ -1284,9 +1284,6 @@ export function StockOrderDetailDrawer({
               <h3 className="stock-product-history-section-title">{t("Timeline")}</h3>
               <OrderTimeline order={order} timeZone={timeZone} />
             </section>
-            {isEditable && missingContactHint ? (
-              <p className="stock-order-send-hint">{missingContactHint}</p>
-            ) : null}
           </div>
 
           {canManage ? (
@@ -1315,39 +1312,33 @@ export function StockOrderDetailDrawer({
                     </button>
                     {sendMenuOpen ? (
                       <div className="stock-order-action-popover" role="menu" aria-label={t("Send order")}>
-                        {canEmailSupplier ? (
-                          <button
-                            type="button"
-                            className="ghost-btn stock-product-history-action-btn"
-                            role="menuitem"
-                            onClick={handleSendEmail}
-                            disabled={isSaving}
-                          >
-                            {t("Email")}
-                          </button>
-                        ) : null}
-                        {canMessageSupplier ? (
-                          <button
-                            type="button"
-                            className="ghost-btn stock-product-history-action-btn"
-                            role="menuitem"
-                            onClick={handleSendWhatsApp}
-                            disabled={isSaving}
-                          >
-                            {t("WhatsApp")}
-                          </button>
-                        ) : null}
-                        {canMessageSupplier ? (
-                          <button
-                            type="button"
-                            className="ghost-btn stock-product-history-action-btn"
-                            role="menuitem"
-                            onClick={handleSendViber}
-                            disabled={isSaving}
-                          >
-                            {t("Viber")}
-                          </button>
-                        ) : null}
+                        <button
+                          type="button"
+                          className="ghost-btn stock-product-history-action-btn"
+                          role="menuitem"
+                          onClick={handleSendEmail}
+                          disabled={isSaving || !canEmailSupplier}
+                        >
+                          {t("Email")}
+                        </button>
+                        <button
+                          type="button"
+                          className="ghost-btn stock-product-history-action-btn"
+                          role="menuitem"
+                          onClick={handleSendWhatsApp}
+                          disabled={isSaving || !canMessageSupplier}
+                        >
+                          {t("WhatsApp")}
+                        </button>
+                        <button
+                          type="button"
+                          className="ghost-btn stock-product-history-action-btn"
+                          role="menuitem"
+                          onClick={handleSendViber}
+                          disabled={isSaving || !canMessageSupplier}
+                        >
+                          {t("Viber")}
+                        </button>
                         <button
                           type="button"
                           className="ghost-btn stock-product-history-action-btn"
@@ -1357,6 +1348,9 @@ export function StockOrderDetailDrawer({
                         >
                           {t("Print")}
                         </button>
+                        {missingContactHint ? (
+                          <p className="stock-order-send-hint stock-order-send-hint-menu">{missingContactHint}</p>
+                        ) : null}
                       </div>
                     ) : null}
                   </div>

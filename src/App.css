@@ -35121,6 +35121,10 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
   font-size: 0.78rem;
   line-height: 1.4;
 }
+.stock-order-send-hint-menu {
+  max-width: 260px;
+  padding: 6px 10px 8px;
+}
 
 @media (max-width: 768px) {
   .stock-orders-toolbar {
