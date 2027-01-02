@@ -124,20 +124,6 @@ function InvoiceReview({
             </div>
           )
         })}
-        <div className="stock-invoice-fields">
-          <label>
-            {t("Subtotal")}
-            <input inputMode="decimal" value={draft.subtotal} onChange={(event) => onChange({ subtotal: event.target.value })} />
-          </label>
-          <label>
-            {t("VAT")}
-            <input inputMode="decimal" value={draft.vat} onChange={(event) => onChange({ vat: event.target.value })} />
-          </label>
-          <label>
-            {t("Total")}
-            <input inputMode="decimal" value={draft.total} onChange={(event) => onChange({ total: event.target.value })} />
-          </label>
-        </div>
         {notice ? <p className="staff-status-banner" role="status">{notice}</p> : null}
         <div className="stock-invoice-sheet-actions">
           <button type="button" className="ghost-btn" onClick={onAddLine}>{t("Add line")}</button>
@@ -286,11 +272,6 @@ export function StockInvoiceSection({
       {invoice ? (
         <>
           <p>{invoice.supplierName || t("Supplier invoice")}{invoice.invoiceNumber ? ` · ${invoice.invoiceNumber}` : ''}</p>
-          <dl className="stock-invoice-totals">
-            <div><dt>{t("Subtotal")}</dt><dd>{money(invoice.subtotal)}</dd></div>
-            <div><dt>{t("VAT")}</dt><dd>{money(invoice.vat)}</dd></div>
-            <div><dt>{t("Total")}</dt><dd>{money(invoice.total)}</dd></div>
-          </dl>
           <div className="stock-invoice-thumbs">
             {(invoice.files ?? []).map((file) => (
               <button

@@ -66,28 +66,6 @@
   object-fit: cover;
 }
 
-.stock-invoice-totals {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0;
-}
-
-.stock-invoice-totals div {
-  background: var(--one-surface);
-  border-radius: 8px;
-  padding: 8px;
-}
-
-.stock-invoice-totals dt {
-  color: var(--one-text-muted);
-  font-size: 12px;
-}
-
-.stock-invoice-totals dd {
-  margin: 4px 0 0;
-}
-
 .stock-invoice-badge {
   display: inline-flex;
   align-items: center;

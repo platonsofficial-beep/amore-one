@@ -78,6 +78,22 @@ describe('StockInvoiceSection', () => {
     expect(document.querySelector('.is-different')).toBeTruthy()
     view.unmount()
   })
+  it('shows no Subtotal, VAT or Total boxes on a saved invoice or in review', () => {
+    const saved = render(createElement(StockInvoiceSection, {
+      order: { ...order, hasInvoice: true },
+      canManage: true,
+      previewMode: 'saved',
+    }))
+    expect(saved.container.querySelector('.stock-invoice-totals')).toBeNull()
+    expect(saved.container.textContent).not.toContain('Subtotal')
+    expect(saved.container.textContent).not.toContain('VAT')
+    saved.unmount()
+    const review = render(createElement(StockInvoiceSection, { order, canManage: true, previewMode: 'review' }))
+    const labels = [...document.querySelectorAll('label')].map((label) => label.textContent)
+    expect(labels.some((label) => /^(Subtotal|VAT|Total)/.test(label))).toBe(false)
+    review.unmount()
+  })
+
   it('review invoice photo opens the pinch viewer, not a plain image', () => {
     const view = render(createElement(StockInvoiceSection, { order, canManage: true, previewMode: 'review' }))
     const thumb = document.querySelector('.stock-invoice-review-thumbs .stock-invoice-thumb')
