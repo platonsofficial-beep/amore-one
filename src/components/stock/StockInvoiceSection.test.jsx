@@ -50,15 +50,21 @@ describe('StockInvoiceSection', () => {
     view.unmount()
   })
 
-  it('offers a camera capture and a file picker', () => {
+  it('one Add invoice button opens the photo/file choices, with no Choose file button', () => {
     const view = render(createElement(StockInvoiceSection, { order, canManage: true }))
-    const camera = view.container.querySelector('[data-testid="stock-invoice-camera"]')
     const file = view.container.querySelector('[data-testid="stock-invoice-file"]')
-    expect(camera.getAttribute('capture')).toBe('environment')
-    expect(camera.getAttribute('accept')).toBe('image/*')
-    expect(file.getAttribute('accept')).toContain('application/pdf')
+    // No capture attribute: the phone offers photo library, camera and files.
+    expect(file.hasAttribute('capture')).toBe(false)
+    expect(file.getAttribute('accept')).toBe('image/*,application/pdf')
     expect(file.hasAttribute('multiple')).toBe(true)
-    expect(view.container.textContent).toContain('Add invoice')
+    expect(view.container.querySelectorAll('input[type="file"]')).toHaveLength(1)
+    expect(view.container.textContent).not.toContain('Choose file')
+    const buttons = [...view.container.querySelectorAll('.stock-invoice-actions button')]
+    expect(buttons.map((button) => button.textContent)).toEqual(['Add invoice'])
+    const clicked = vi.fn()
+    file.addEventListener('click', clicked)
+    act(() => buttons[0].click())
+    expect(clicked).toHaveBeenCalledTimes(1)
     view.unmount()
   })
 

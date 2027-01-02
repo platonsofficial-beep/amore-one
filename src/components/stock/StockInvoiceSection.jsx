@@ -42,7 +42,6 @@ function InvoiceReview({
   onClose,
 }) {
   const compared = compareInvoiceLines(draft.lines, order.items)
-  const cameraId = useId()
   const fileId = useId()
   return (
     <div className="stock-invoice-sheet" role="dialog" aria-modal="true" aria-labelledby="stock-invoice-review-title" data-testid="stock-invoice-review">
@@ -123,14 +122,12 @@ function InvoiceReview({
         {notice ? <p className="staff-status-banner" role="status">{notice}</p> : null}
         <div className="stock-invoice-sheet-actions">
           <button type="button" className="ghost-btn" onClick={onAddLine}>{t("Add line")}</button>
-          <button type="button" className="ghost-btn" onClick={() => document.getElementById(cameraId)?.click()}>{t("Add photo")}</button>
-          <button type="button" className="ghost-btn" onClick={() => document.getElementById(fileId)?.click()}>{t("Add file")}</button>
+          <button type="button" className="ghost-btn" onClick={() => document.getElementById(fileId)?.click()}>{t("Add page")}</button>
           <button type="button" className="primary-btn stock-invoice-save" onClick={onSave} disabled={isSaving}>
             {isSaving ? t("Saving…") : t("Save invoice")}
           </button>
           <button type="button" className="ghost-btn" onClick={onClose}>{t("Close")}</button>
         </div>
-        <input id={cameraId} className="stock-invoice-file-input" type="file" accept="image/*" capture="environment" onChange={onAddPages} />
         <input id={fileId} className="stock-invoice-file-input" type="file" accept="image/*,application/pdf" multiple onChange={onAddPages} />
       </div>
     </div>
@@ -160,7 +157,6 @@ export function StockInvoiceSection({
   const [notice, setNotice] = useState('')
   const [isSaving, setIsSaving] = useState(false)
   const [viewer, setViewer] = useState(null)
-  const cameraId = useId()
   const fileId = useId()
 
   useEffect(() => {
@@ -298,14 +294,10 @@ export function StockInvoiceSection({
         <p className="stock-invoice-note">{t("Attach the supplier invoice when the delivery arrives.")}</p>
       )}
       <div className="stock-invoice-actions">
-        <button type="button" className="primary-btn" onClick={() => document.getElementById(cameraId)?.click()}>
+        <button type="button" className="primary-btn" onClick={() => document.getElementById(fileId)?.click()}>
           {t("Add invoice")}
         </button>
-        <button type="button" className="ghost-btn" onClick={() => document.getElementById(fileId)?.click()}>
-          {t("Choose file")}
-        </button>
       </div>
-      <input id={cameraId} className="stock-invoice-file-input" data-testid="stock-invoice-camera" type="file" accept="image/*" capture="environment" onChange={addFiles} />
       <input id={fileId} className="stock-invoice-file-input" data-testid="stock-invoice-file" type="file" accept="image/*,application/pdf" multiple onChange={addFiles} />
       {notice && !open ? <p role="status">{notice}</p> : null}
       {open ? createPortal(
