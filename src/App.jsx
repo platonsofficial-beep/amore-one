@@ -24431,6 +24431,26 @@ function App() {
     }
   }
 
+  const handleRestoreStockOrder = async (orderId) => {
+    if (!activeWorkspaceId) {
+      throw new Error(stockWorkspaceSetupMessage || t("Workspace is required to update orders."))
+    }
+
+    setIsSavingStockOrder(true)
+    setStockOrdersNotice('')
+
+    try {
+      await updateStockOrderStatus(activeWorkspaceId, orderId, 'draft')
+      await refreshStockOrders()
+      setStockOrdersNotice(t('Order restored.'))
+    } catch (error) {
+      setStockOrdersNotice(localizedErrorMessage(error, t("Unable to restore order right now.")))
+      throw error
+    } finally {
+      setIsSavingStockOrder(false)
+    }
+  }
+
   const handleCreateOperationsTask = async (payload) => {
     if (!activeWorkspaceId) {
       throw new Error(operationsWorkspaceSetupMessage || t("Workspace is required to create tasks."))
@@ -27470,6 +27490,7 @@ function App() {
             onMarkSent={handleMarkStockOrderSent}
             onReceiveOrder={handleReceiveStockOrder}
             onCancelOrder={handleCancelStockOrder}
+            onRestoreOrder={handleRestoreStockOrder}
             onOrdersChanged={async () => {
               setStockOrdersNotice(t('Purchase order documents deleted. Inventory quantities were not changed.'))
               await refreshStockOrders()

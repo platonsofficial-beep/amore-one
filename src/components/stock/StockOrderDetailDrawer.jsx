@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   buildStockOrderTimeline,
   canCancelStockOrder,
+  canRestoreStockOrder,
   canEditStockOrder,
   canReceiveStockOrder,
   canMarkStockOrderSent,
@@ -449,6 +450,7 @@ export function StockOrderDetailDrawer({
   onMarkSent,
   onReceiveOrder,
   onCancel,
+  onRestore,
   onInvoiceSaved,
   timeZone = '',
 }) {
@@ -456,6 +458,7 @@ export function StockOrderDetailDrawer({
   const isEditable = canManage && isDraft
   const canReceive = canManage && canReceiveStockOrder(order)
   const isReceived = normalizeStockOrderStatus(order.status) === 'received'
+  const isCancelled = normalizeStockOrderStatus(order.status) === 'cancelled'
   const [draftItems, setDraftItems] = useState(order.items ?? [])
   const [notes, setNotes] = useState(order.notes ?? '')
   const [expectedDeliveryDate, setExpectedDeliveryDate] = useState(order.expectedDeliveryDate ?? '')
@@ -799,6 +802,7 @@ export function StockOrderDetailDrawer({
         await onMarkSent()
       }
       if (action === 'cancel') await onCancel()
+      if (action === 'restore') await onRestore()
     } catch (actionError) {
       setError(localizedErrorMessage(actionError, t("Unable to update order right now.")))
     }
@@ -919,7 +923,7 @@ export function StockOrderDetailDrawer({
               </div>
             ) : null}
 
-            {canManage && !isDraft ? (
+            {canManage && !isDraft && !isCancelled ? (
               <StockInvoiceSection
                 order={order}
                 canManage={canManage}
@@ -1400,6 +1404,17 @@ export function StockOrderDetailDrawer({
                     {isSaving ? t("Saving…") : t("Mark sent")}
                   </button>
                 </div>
+              ) : null}
+
+              {isCancelled ? (
+                <button
+                  type="button"
+                  className="primary-btn stock-product-history-action-btn stock-order-primary-action"
+                  onClick={() => handleStatusAction('restore')}
+                  disabled={isSaving || !canRestoreStockOrder(order)}
+                >
+                  {isSaving ? t("Saving…") : t("Restore order")}
+                </button>
               ) : null}
 
               {showReceivingMode ? (

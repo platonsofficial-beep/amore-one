@@ -201,6 +201,7 @@ export function StockOrdersView({
   onMarkSent,
   onReceiveOrder,
   onCancelOrder,
+  onRestoreOrder,
   onOrdersChanged,
   timeZone = '',
 }) {
@@ -462,6 +463,7 @@ export function StockOrdersView({
             orderNumber: selectedOrderRecord.orderNumber,
           })}
           onCancel={() => onCancelOrder(selectedOrderRecord.id)}
+          onRestore={() => onRestoreOrder(selectedOrderRecord.id)}
         />
       ) : null}
 

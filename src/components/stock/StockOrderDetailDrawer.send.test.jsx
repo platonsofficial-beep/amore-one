@@ -175,4 +175,26 @@ describe('StockOrderDetailDrawer send draft', () => {
 
     cleanup()
   })
+
+  it('hides the invoice on a cancelled order and restores it back to draft', async () => {
+    const onRestore = vi.fn(async () => {})
+    const { container, cleanup } = render(createElement(StockOrderDetailDrawer, {
+      order: { ...draftOrder(), status: 'cancelled' },
+      suppliers: [{ id: 'sup-1', companyName: 'Wine Co', email: 'orders@wine.test', phone: '35799000111' }],
+      canManage: true,
+      onClose: vi.fn(),
+      onRestore,
+    }))
+
+    expect(buttonNamed(container, 'Add invoice')).toBeUndefined()
+    expect(container.querySelector('[data-testid="stock-invoice-section"]')).toBeNull()
+    const restore = buttonNamed(container, 'Restore order')
+    expect(restore).toBeTruthy()
+    expect(restore.disabled).toBe(false)
+
+    await act(async () => { restore.click() })
+    expect(onRestore).toHaveBeenCalledTimes(1)
+
+    cleanup()
+  })
 })

@@ -52,6 +52,10 @@ export function canCancelStockOrder(order) {
   return normalizeStockOrderStatus(order?.status) === 'draft'
 }
 
+export function canRestoreStockOrder(order) {
+  return normalizeStockOrderStatus(order?.status) === 'cancelled'
+}
+
 export function computeOrderLineTotal(quantity, costPrice) {
   const qty = Math.max(0, Number(quantity) || 0)
   const cost = Math.max(0, Number(costPrice) || 0)

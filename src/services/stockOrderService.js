@@ -473,11 +473,20 @@ export async function updateStockOrderStatus(workspaceId, orderId, nextStatus, {
     throw new Error('Only draft orders can be cancelled.')
   }
 
+  if (normalizedStatus === 'draft' && existing.status !== 'cancelled') {
+    throw new Error('Only cancelled orders can be restored.')
+  }
+
   const updatePayload = { status: normalizedStatus }
 
   if (normalizedStatus === 'sent') {
     updatePayload.sent_at = new Date().toISOString()
     updatePayload.sent_by = createdBy
+  }
+
+  if (normalizedStatus === 'draft') {
+    updatePayload.sent_at = null
+    updatePayload.sent_by = null
   }
 
   const { error } = await supabase
