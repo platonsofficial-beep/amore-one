@@ -176,6 +176,33 @@ describe('StockOrderDetailDrawer send draft', () => {
     cleanup()
   })
 
+  it('closes the More and Send menus with their X without choosing an action', () => {
+    const { container, cleanup } = render(createElement(StockOrderDetailDrawer, {
+      order: draftOrder(),
+      suppliers: [{ id: 'sup-1', companyName: 'Wine Co', email: 'orders@wine.test', phone: '35799000111' }],
+      canManage: true,
+      onClose: vi.fn(),
+    }))
+
+    act(() => { buttonNamed(container, 'More').click() })
+    expect(buttonNamed(container, 'Save order')).toBeTruthy()
+    expect(buttonNamed(container, 'Cancel order')).toBeTruthy()
+    const moreClose = container.querySelector('[aria-label="More order actions"] [aria-label="Close"]')
+    expect(moreClose).toBeTruthy()
+    act(() => { moreClose.click() })
+    expect(buttonNamed(container, 'Save order')).toBeUndefined()
+    expect(buttonNamed(container, 'Cancel order')).toBeUndefined()
+
+    act(() => { buttonNamed(container, 'Send').click() })
+    expect(buttonNamed(container, 'Email')).toBeTruthy()
+    const sendClose = container.querySelector('[aria-label="Send order"] [aria-label="Close"]')
+    expect(sendClose).toBeTruthy()
+    act(() => { sendClose.click() })
+    expect(buttonNamed(container, 'Email')).toBeUndefined()
+
+    cleanup()
+  })
+
   it('hides the invoice on a cancelled order and restores it back to draft', async () => {
     const onRestore = vi.fn(async () => {})
     const { container, cleanup } = render(createElement(StockOrderDetailDrawer, {

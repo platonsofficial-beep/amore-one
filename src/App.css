@@ -35084,6 +35084,21 @@ input[type='datetime-local']::-webkit-datetime-edit-text {
   white-space: nowrap;
 }
 
+.stock-order-action-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-left: 10px;
+  color: var(--one-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.stock-order-action-popover-close {
+  flex: 0 0 auto;
+}
+
 .stock-order-detail-footer-actions,
 .stock-order-send-row {
   display: grid;

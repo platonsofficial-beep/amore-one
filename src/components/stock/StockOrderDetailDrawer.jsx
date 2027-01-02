@@ -1316,6 +1316,17 @@ export function StockOrderDetailDrawer({
                     </button>
                     {sendMenuOpen ? (
                       <div className="stock-order-action-popover" role="menu" aria-label={t("Send order")}>
+                        <div className="stock-order-action-popover-head">
+                          <span>{t("Send")}</span>
+                          <button
+                            type="button"
+                            className="icon-btn stock-order-action-popover-close"
+                            onClick={() => setSendMenuOpen(false)}
+                            aria-label={t("Close")}
+                          >
+                            ✕
+                          </button>
+                        </div>
                         <button
                           type="button"
                           className="ghost-btn stock-product-history-action-btn"
@@ -1374,6 +1385,17 @@ export function StockOrderDetailDrawer({
                     </button>
                     {orderMoreOpen ? (
                       <div className="stock-order-action-popover" role="menu" aria-label={t("More order actions")}>
+                        <div className="stock-order-action-popover-head">
+                          <span>{t("More")}</span>
+                          <button
+                            type="button"
+                            className="icon-btn stock-order-action-popover-close"
+                            onClick={() => setOrderMoreOpen(false)}
+                            aria-label={t("Close")}
+                          >
+                            ✕
+                          </button>
+                        </div>
                         <button
                           type="button"
                           className="ghost-btn stock-product-history-action-btn"
